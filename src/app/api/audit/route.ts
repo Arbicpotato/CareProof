@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminDb, requireUser } from '@/lib/server';
-import { retrieveGuidelines, queryOllamaLocal, MedicalGuideline } from '@/lib/rag';
+import { retrieveGuidelines, queryOllamaLocal, cosineSimilarity, MedicalGuideline } from '@/lib/rag';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 interface CostAnalysis {
@@ -140,10 +140,138 @@ async function extractBillWithGeminiVision(
   };
 }
 
+function computeTokenCosine(textA: string, textB: string): number {
+  const tokenize = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((t) => t.length > 2);
+  const tokensA = tokenize(textA);
+  const tokensB = tokenize(textB);
+  if (tokensA.length === 0 || tokensB.length === 0) return 0;
+
+  const freqA = new Map<string, number>();
+  const freqB = new Map<string, number>();
+  for (const t of tokensA) freqA.set(t, (freqA.get(t) ?? 0) + 1);
+  for (const t of tokensB) freqB.set(t, (freqB.get(t) ?? 0) + 1);
+
+  let dot = 0;
+  let magA = 0;
+  let magB = 0;
+  for (const [t, c] of freqA.entries()) {
+    magA += c * c;
+    dot += c * (freqB.get(t) ?? 0);
+  }
+  for (const c of freqB.values()) magB += c * c;
+  const denom = Math.sqrt(magA) * Math.sqrt(magB);
+  return denom === 0 ? 0 : dot / denom;
+}
+
+async function detectDuplicateAppeal(params: {
+  title: string;
+  story: string;
+  disease?: string;
+  excludeCampaignId?: string;
+}) {
+  const candidateText = `${params.title} ${params.disease || ''} ${params.story}`.trim();
+  if (candidateText.length < 20) {
+    return { isDuplicate: false, similarityPercent: 0, matchedCampaign: null, method: 'lexical-cosine' as const };
+  }
+
+  const snap = await adminDb().collection('campaigns').limit(25).get();
+  const existing = snap.docs
+    .filter((d) => d.id !== params.excludeCampaignId)
+    .map((d) => {
+      const data = d.data() as { title?: string; story?: string; disease?: string; patientName?: string };
+      return {
+        id: d.id,
+        title: data.title || '',
+        patientName: data.patientName || 'Existing Patient',
+        text: `${data.title || ''} ${data.disease || ''} ${data.story || ''}`.trim(),
+      };
+    })
+    .filter((c) => c.text.length >= 20);
+
+  if (existing.length === 0) {
+    return { isDuplicate: false, similarityPercent: 0, matchedCampaign: null, method: 'lexical-cosine' as const };
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (apiKey && apiKey !== 'mock-key') {
+    try {
+      const genAI = new GoogleGenerativeAI(apiKey);
+      const embedModel = genAI.getGenerativeModel({ model: 'text-embedding-004' });
+      const queryVec = (await embedModel.embedContent(candidateText)).embedding.values;
+
+      let bestScore = 0;
+      let bestMatch: { id: string; title: string; patientName: string } | null = null;
+
+      await Promise.all(
+        existing.map(async (c) => {
+          const vec = (await embedModel.embedContent(c.text)).embedding.values;
+          const sim = cosineSimilarity(queryVec, vec);
+          if (sim > bestScore) {
+            bestScore = sim;
+            bestMatch = { id: c.id, title: c.title, patientName: c.patientName };
+          }
+        })
+      );
+
+      return {
+        isDuplicate: bestScore >= 0.86,
+        similarityPercent: Math.round(bestScore * 100),
+        matchedCampaign: bestScore >= 0.86 ? bestMatch : null,
+        method: 'gemini-embeddings' as const,
+      };
+    } catch {
+      // Fall back to lexical cosine below
+    }
+  }
+
+  let bestScore = 0;
+  let bestMatch: { id: string; title: string; patientName: string } | null = null;
+  for (const c of existing) {
+    const sim = computeTokenCosine(candidateText, c.text);
+    if (sim > bestScore) {
+      bestScore = sim;
+      bestMatch = { id: c.id, title: c.title, patientName: c.patientName };
+    }
+  }
+
+  return {
+    isDuplicate: bestScore >= 0.78,
+    similarityPercent: Math.round(bestScore * 100),
+    matchedCampaign: bestScore >= 0.78 ? bestMatch : null,
+    method: 'lexical-cosine' as const,
+  };
+}
+
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+  }
+
+  // Mode 0: Semantic Duplicate / Copy-Paste Appeal Check
+  if (body.mode === 'duplicate_check') {
+    const user = await requireUser(request);
+    if (user instanceof NextResponse) return user;
+
+    const { title = '', story = '', disease = '', excludeCampaignId } = body as {
+      title?: string;
+      story?: string;
+      disease?: string;
+      excludeCampaignId?: string;
+    };
+
+    try {
+      const dup = await detectDuplicateAppeal({ title, story, disease, excludeCampaignId });
+      return NextResponse.json({ success: true, ...dup });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Duplicate check failed.';
+      return NextResponse.json({ error: message }, { status: 500 });
+    }
   }
 
   // Mode 1: Patient/Donor Multimodal Vision OCR extraction from uploaded bill/prescription

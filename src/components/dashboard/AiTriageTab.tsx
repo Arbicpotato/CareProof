@@ -2,8 +2,10 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Sparkles, Plus } from "lucide-react";
+import { Sparkles, Plus, AlertTriangle, Loader2, Activity } from "lucide-react";
 import { HospitalNode, calculateTriageMetrics } from "@/lib/db";
+import { authFetch } from "@/lib/authFetch";
+import ClinicalHuman3D, { type AnatomicalSystem } from "@/components/ClinicalHuman3D";
 import { AppealPrefill } from "./PatientAppealTab";
 
 interface AiTriageTabProps {
@@ -11,26 +13,102 @@ interface AiTriageTabProps {
   onConvertToAppeal: (prefill: AppealPrefill) => void;
 }
 
+interface TriageResultState {
+  patientName: string;
+  disease: string;
+  symptomSeverity: number;
+  hospitalName: string;
+  icdCode: string;
+  estimatedCostRange: string;
+  suggestedTarget: number;
+  urgencyLevel: string;
+  icuDays: number;
+  recommendedCSR: string;
+  esiLevel: 1 | 2 | 3 | 4 | 5;
+  recommendedDepartment: string;
+  bodySystem: AnatomicalSystem;
+  redFlags: string[];
+  clinicalSummary: string;
+  source: "gemini" | "fallback";
+  timestamp: string;
+}
+
 export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTabProps) {
   const [triagePatientName, setTriagePatientName] = useState("");
   const [triageDisease, setTriageDisease] = useState("Acute Lymphoblastic Leukemia");
+  const [triageSymptoms, setTriageSymptoms] = useState("");
   const [triageSeverity, setTriageSeverity] = useState<number>(7);
   const [triageHospital, setTriageHospital] = useState("");
-  const effectiveHospital = triageHospital || hospitals[0]?.name || "";
   const [isZkAnonymous, setIsZkAnonymous] = useState(false);
-  const [triageResult, setTriageResult] = useState<{
-    patientName: string;
-    disease: string;
-    symptomSeverity: number;
-    hospitalName: string;
-    icdCode: string;
-    estimatedCostRange: string;
-    suggestedTarget: number;
-    urgencyLevel: string;
-    icuDays: number;
-    recommendedCSR: string;
-    timestamp: string;
-  } | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [selectedSystem, setSelectedSystem] = useState<AnatomicalSystem>("all");
+  const [triageResult, setTriageResult] = useState<TriageResultState | null>(null);
+
+  const effectiveHospital = triageHospital || hospitals[0]?.name || "";
+
+  const handleRunTriage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    const patientLabel = triagePatientName || "Emergency Patient";
+
+    try {
+      const res = await authFetch("/api/triage", {
+        mode: "triage",
+        patientName: patientLabel,
+        disease: triageDisease,
+        symptoms: triageSymptoms,
+        severity: triageSeverity,
+        hospitalName: effectiveHospital,
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const bodySystem: AnatomicalSystem = data.bodySystem || "all";
+        setSelectedSystem(bodySystem);
+        setTriageResult({
+          patientName: patientLabel,
+          disease: triageDisease,
+          symptomSeverity: triageSeverity,
+          hospitalName: effectiveHospital,
+          icdCode: data.icd10Code || "ICD-10 General",
+          estimatedCostRange: data.estimatedCostRange,
+          suggestedTarget: data.suggestedTarget,
+          urgencyLevel: data.category || "Moderate",
+          icuDays: data.icuDays,
+          recommendedCSR: data.recommendedCSR,
+          esiLevel: data.esiLevel || 3,
+          recommendedDepartment: data.recommendedDepartment || "Emergency & Critical Care",
+          bodySystem,
+          redFlags: Array.isArray(data.redFlags) ? data.redFlags : [],
+          clinicalSummary: data.clinicalSummary || "",
+          source: data.source || "fallback",
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+    } catch {
+      // Fall back to local metrics below
+    } finally {
+      setIsLoading(false);
+    }
+
+    const metrics = calculateTriageMetrics(triageDisease, triageSeverity, effectiveHospital);
+    setSelectedSystem("all");
+    setTriageResult({
+      patientName: patientLabel,
+      disease: triageDisease,
+      symptomSeverity: triageSeverity,
+      hospitalName: effectiveHospital,
+      ...metrics,
+      esiLevel: triageSeverity >= 8 ? 2 : 3,
+      recommendedDepartment: "Emergency & Critical Care",
+      bodySystem: "all",
+      redFlags: ["Clinical evaluation recommended"],
+      clinicalSummary: `Severity ${triageSeverity}/10 assessment for ${triageDisease}.`,
+      source: "fallback",
+      timestamp: new Date().toISOString(),
+    });
+  };
 
   return (
     <motion.section
@@ -43,14 +121,14 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
     >
       <div className="surface-card p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-lg font-bold text-[#111827]">AI Emergency Triage &amp; Cost Estimator</h2>
+          <h2 className="text-lg font-bold text-[#111827]">AI Emergency Triage &amp; 3D Organ Mapping</h2>
           <p className="text-xs text-[#6B7280] mt-1">
-            Compute ICD-10 medical coding, projected ICU duration, and CSR matching pools.
+            Compute ESI Level (1–5), red-flag alerts, ICD-10 coding, and auto-highlight the affected system on the 3D twin.
           </p>
         </div>
         <span className="text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>RAG AI Triage Active</span>
+          <span>ESI Clinical AI Active</span>
         </span>
       </div>
 
@@ -60,21 +138,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
             Clinical Assessment Intake
           </h3>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const metrics = calculateTriageMetrics(triageDisease, triageSeverity, effectiveHospital);
-              setTriageResult({
-                patientName: triagePatientName || "Emergency Patient",
-                disease: triageDisease,
-                symptomSeverity: triageSeverity,
-                hospitalName: effectiveHospital,
-                ...metrics,
-                timestamp: new Date().toISOString(),
-              });
-            }}
-            className="space-y-4"
-          >
+          <form onSubmit={handleRunTriage} className="space-y-4">
             <div>
               <label className="text-[11px] font-semibold text-[#4B5563] block mb-1.5">
                 Patient Identifier (Optional)
@@ -103,6 +167,19 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                 <option value="Liver Transplant">Liver Transplant (Hepatology)</option>
                 <option value="Severe Burn Trauma">Severe Burn Trauma (Trauma &amp; Plastic)</option>
               </select>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-[#4B5563] block mb-1.5">
+                Symptoms &amp; Vitals (For ESI Classification)
+              </label>
+              <textarea
+                rows={2}
+                placeholder="e.g. Crushing chest pain, SpO2 88%, BP 90/60"
+                value={triageSymptoms}
+                onChange={(e) => setTriageSymptoms(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+              />
             </div>
 
             <div>
@@ -157,22 +234,32 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
 
             <button
               type="submit"
-              className="w-full py-3 bg-[#0F766E] hover:bg-[#115E59] text-white rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
+              disabled={isLoading}
+              className="w-full py-3 bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>Run AI Triage Assessment</span>
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              <span>{isLoading ? "Running ESI Classification..." : "Run AI Triage Assessment"}</span>
             </button>
           </form>
         </div>
 
-        <div className="lg:col-span-2">
-          {triageResult ? (
-            <div className="surface-card p-6 rounded-2xl space-y-6">
-              <div className="flex justify-between items-start border-b border-[#E5E7EB] pb-4">
+        <div className="lg:col-span-2 space-y-6">
+          {triageResult && (
+            <div className="surface-card p-6 rounded-2xl space-y-5">
+              <div className="flex flex-wrap justify-between items-start gap-3 border-b border-[#E5E7EB] pb-4">
                 <div>
-                  <span className="px-2.5 py-1 bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] text-[11px] font-mono font-semibold rounded-md">
-                    {triageResult.icdCode}
-                  </span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-2.5 py-1 bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] text-[11px] font-mono font-semibold rounded-md">
+                      {triageResult.icdCode}
+                    </span>
+                    <span className="px-2.5 py-1 bg-[#0F172A] text-white text-[11px] font-mono font-semibold rounded-md">
+                      ESI Level {triageResult.esiLevel}
+                    </span>
+                    <span className="px-2.5 py-1 bg-[#F1F5F9] text-[#334155] text-[11px] font-medium rounded-md inline-flex items-center gap-1">
+                      <Activity className="w-3 h-3 text-[#0F766E]" />
+                      {triageResult.recommendedDepartment}
+                    </span>
+                  </div>
                   <h3 className="text-lg font-bold text-[#111827] mt-2">
                     {isZkAnonymous
                       ? `ZK-Verified Patient (#${
@@ -201,6 +288,22 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                 </span>
               </div>
 
+              {triageResult.redFlags.length > 0 && (
+                <div className="bg-rose-50/70 border border-rose-200 rounded-xl p-3.5 space-y-1.5">
+                  <div className="text-[11px] font-mono font-semibold uppercase text-rose-800 flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <span>Clinical Red Flags</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {triageResult.redFlags.map((flag, idx) => (
+                      <span key={idx} className="text-[11px] bg-white border border-rose-200 text-rose-900 px-2.5 py-0.5 rounded-full">
+                        {flag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-4 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] space-y-1">
                   <span className="text-[10px] font-mono text-[#6B7280] uppercase">Estimated Expense</span>
@@ -223,8 +326,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                   Clinical Verification Recommendation
                 </h4>
                 <p className="text-xs text-[#111827] leading-relaxed">
-                  Recommended crowdfunding target: ₹{triageResult.suggestedTarget.toLocaleString()}. Releases are tracked in
-                  3 stages (30% admission deposit, 40% surgical execution, 30% discharge clearance).
+                  {triageResult.clinicalSummary} Recommended target: ₹{triageResult.suggestedTarget.toLocaleString()} (3-tranche 30/40/30 escrow).
                 </p>
               </div>
 
@@ -249,16 +351,16 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                 </button>
               </div>
             </div>
-          ) : (
-            <div className="surface-card p-12 rounded-2xl text-center space-y-3 h-full flex flex-col items-center justify-center">
-              <Sparkles className="w-9 h-9 text-[#0F766E]" />
-              <h3 className="text-sm font-bold text-[#111827]">Run AI Triage Assessment</h3>
-              <p className="text-xs text-[#6B7280] max-w-md">
-                Select diagnostic condition and severity score on the left to compute ICD-10 medical coding, ICU
-                duration, and cost estimates.
-              </p>
-            </div>
           )}
+
+          {/* Synced 3D Anatomical Twin */}
+          <ClinicalHuman3D
+            patientName={triageResult?.patientName || "Awaiting Triage"}
+            disease={triageResult?.disease || triageDisease}
+            hospitalName={triageResult?.hospitalName || effectiveHospital || "MediTrust Network"}
+            activeSystem={selectedSystem}
+            onSystemChange={setSelectedSystem}
+          />
         </div>
       </div>
     </motion.section>
