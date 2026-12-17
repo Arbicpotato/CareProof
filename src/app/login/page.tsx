@@ -32,12 +32,12 @@ const ROLE_META: Record<
   patient: {
     label: 'Patient / Donor',
     short: 'Patient',
-    headline: 'Access verified medical appeals and 80G escrow receipts.',
-    summary: 'Submit clinical fundraising appeals or contribute directly to hospital-verified patient milestones.',
+    headline: 'Access verified medical appeals and sample 80G receipts.',
+    summary: 'Submit clinical fundraising appeals or support hospital-verified patient milestones.',
     permissions: [
       'Create & track patient healthcare appeals',
-      'Contribute via UPI, Card, or Web3 escrow',
-      'Download 80G-compliant tax exemption certificates',
+      'Contribute via Web3 escrow (30/40/30) or Razorpay (non-escrow)',
+      'Download sample 80G tax exemption certificates',
     ],
   },
   doctor: {
@@ -55,7 +55,7 @@ const ROLE_META: Record<
     label: 'Hospital Admin',
     short: 'Admin',
     headline: 'Manage hospital billing nodes and smart contract escrow.',
-    summary: 'Oversee institutional compliance, hospital cost splits, and 3-tranche on-chain disbursements.',
+    summary: 'Oversee institutional compliance, hospital cost splits, and 3-stage on-chain disbursements.',
     permissions: [
       'Verify partner hospital billing nodes',
       'Authorize on-chain 30% / 40% / 30% tranches',
@@ -63,6 +63,15 @@ const ROLE_META: Record<
     ],
   },
 };
+
+function getSafeRedirectPath(): string {
+  if (typeof window === 'undefined') return '/dashboard';
+  const param = new URLSearchParams(window.location.search).get('redirect') || '';
+  if (param.startsWith('/') && !param.startsWith('//')) {
+    return param;
+  }
+  return '/dashboard';
+}
 
 export default function LoginPage() {
   const [role, setRole] = useState<Role>('patient');
@@ -78,7 +87,7 @@ export default function LoginPage() {
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       setErrorMsg('Please fill in all required fields.');
       return;
     }
@@ -89,18 +98,19 @@ export default function LoginPage() {
 
     try {
       if (mode === 'signin') {
-        await signInWithEmailAndPassword(auth, email, password);
-        setSuccessMsg(`Signed in as ${activeMeta.label}. Redirecting to console...`);
+        await signInWithEmailAndPassword(auth, email.trim(), password);
+        const target = getSafeRedirectPath();
+        setSuccessMsg(`Signed in as ${activeMeta.label}. Redirecting...`);
         setTimeout(() => {
-          window.location.href = '/dashboard';
-        }, 1000);
+          window.location.href = target;
+        }, 800);
       } else {
-        await createUserWithEmailAndPassword(auth, email, password);
+        await createUserWithEmailAndPassword(auth, email.trim(), password);
         setSuccessMsg(`Account registered for ${activeMeta.label}. You can now sign in.`);
         setTimeout(() => {
           setMode('signin');
           setLoading(false);
-        }, 1500);
+        }, 1200);
       }
     } catch (error: unknown) {
       console.error(error);
@@ -126,10 +136,11 @@ export default function LoginPage() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
+      const target = getSafeRedirectPath();
       setSuccessMsg(`Authenticated with Google as ${activeMeta.label}. Redirecting...`);
       setTimeout(() => {
-        window.location.href = '/dashboard';
-      }, 1000);
+        window.location.href = target;
+      }, 800);
     } catch (error: unknown) {
       console.error(error);
       const err = error as { message?: string };
@@ -139,12 +150,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] grid grid-cols-1 lg:grid-cols-12">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] grid grid-cols-1 lg:grid-cols-12 overflow-x-hidden">
       {/* Left Institutional Panel */}
-      <div className="lg:col-span-5 bg-[#0B1120] text-white p-8 sm:p-10 lg:p-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800">
-        <div className="space-y-10">
+      <aside className="lg:col-span-5 bg-[#0B1120] text-white p-6 sm:p-10 lg:p-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800">
+        <div className="space-y-6 lg:space-y-10">
           <Link href="/" className="inline-flex items-center gap-2.5">
-            <svg className="w-8 h-8" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <svg className="w-8 h-8 shrink-0" viewBox="0 0 32 32" fill="none" aria-hidden="true">
               <rect width="32" height="32" rx="8" fill="#0F766E" />
               <path d="M16 7.5V24.5M7.5 16H24.5" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
               <circle cx="16" cy="16" r="3.5" fill="#0F766E" stroke="#A7F3D0" strokeWidth="1.5" />
@@ -164,22 +175,22 @@ export default function LoginPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.25 }}
-            className="space-y-5"
+            className="space-y-4 sm:space-y-5"
           >
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-500/10 border border-teal-500/25 text-teal-300 text-[11px] font-mono uppercase tracking-wider">
-              <Building2 className="w-3.5 h-3.5" />
-              {activeMeta.label} Access
+              <Building2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{activeMeta.label} Access</span>
             </span>
 
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight leading-snug text-white">
+            <h2 className="text-xl sm:text-3xl font-bold tracking-tight leading-snug text-white">
               {activeMeta.headline}
             </h2>
 
-            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               {activeMeta.summary}
             </p>
 
-            <div className="space-y-3 pt-3 border-t border-slate-800">
+            <div className="hidden sm:block space-y-3 pt-3 border-t border-slate-800">
               <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
                 Portal Capabilities
               </span>
@@ -193,33 +204,33 @@ export default function LoginPage() {
           </motion.div>
         </div>
 
-        <div className="pt-8 mt-8 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
+        <div className="pt-6 lg:pt-8 mt-6 lg:mt-8 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-teal-400" />
             Firebase Auth + Web3
           </span>
           <span className="inline-flex items-center gap-1.5">
             <FileCheck2 className="w-3.5 h-3.5 text-emerald-400" />
-            80G Compliant
+            Sample 80G Receipts
           </span>
         </div>
-      </div>
+      </aside>
 
       {/* Right Auth Form Panel */}
-      <div className="lg:col-span-7 flex flex-col justify-between p-6 sm:p-10 lg:p-12 bg-[#F8FAFC]">
-        <div className="flex items-center justify-between max-w-md w-full mx-auto">
+      <main className="lg:col-span-7 flex flex-col justify-between p-4 sm:p-10 lg:p-12 bg-[#F8FAFC]">
+        <div className="flex items-center justify-between max-w-md w-full mx-auto pt-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#0F172A] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition-colors py-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to overview</span>
+            <span>Back to home</span>
           </Link>
-          <span className="text-[11px] font-mono text-[#64748B]">v3.0 Clinical</span>
+          <span className="text-[11px] font-mono text-[#64748B]">Donors can give as guests</span>
         </div>
 
-        <div className="w-full max-w-md mx-auto my-8">
-          <div className="surface-card rounded-2xl p-7 sm:p-8 space-y-6">
+        <div className="w-full max-w-md mx-auto my-6 sm:my-8">
+          <div className="surface-card rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="space-y-1.5">
               <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] flex items-center justify-center text-[#0F766E] mb-3">
                 <ShieldCheck className="w-5 h-5" />
@@ -232,22 +243,30 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Role Selector with layoutId */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F1F5F9] border border-[#E2E8F0]">
+            {/* Role Selector */}
+            <div
+              role="tablist"
+              aria-label="Account role"
+              className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F1F5F9] border border-[#E2E8F0]"
+            >
               {(['patient', 'doctor', 'admin'] as const).map((r) => {
                 const isSelected = role === r;
                 return (
                   <button
                     key={r}
                     type="button"
+                    role="tab"
+                    aria-selected={isSelected}
                     disabled={loading}
                     onClick={() => {
                       setRole(r);
                       setErrorMsg('');
                       setSuccessMsg('');
                     }}
-                    className={`relative py-2 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                      isSelected ? 'text-[#0F172A]' : 'text-[#64748B] hover:text-[#0F172A] disabled:opacity-50'
+                    className={`relative min-h-[40px] py-2 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'text-[#0F172A]'
+                        : 'text-[#64748B] hover:text-[#0F172A] disabled:opacity-50'
                     }`}
                   >
                     {isSelected && (
@@ -263,16 +282,23 @@ export default function LoginPage() {
               })}
             </div>
 
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
+            <form onSubmit={handleAuthSubmit} className="space-y-4" noValidate>
               {successMsg && (
-                <div className="p-3 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-medium flex items-center gap-2">
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="p-3 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-medium flex items-center gap-2"
+                >
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-[#059669]" />
                   <span>{successMsg}</span>
                 </div>
               )}
 
               {errorMsg && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2">
+                <div
+                  role="alert"
+                  className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2"
+                >
                   <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                   <span>{errorMsg}</span>
                 </div>
@@ -285,12 +311,13 @@ export default function LoginPage() {
                 <input
                   id="email-login"
                   type="email"
+                  autoComplete="email"
                   required
                   disabled={loading}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@hospital.org"
-                  className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3.5 py-2.5 text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] transition-all"
+                  className="w-full min-h-[44px] bg-white border border-[#E5E7EB] rounded-xl px-3.5 py-2.5 text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] transition-all"
                 />
               </div>
 
@@ -302,18 +329,19 @@ export default function LoginPage() {
                   <input
                     id="password-login"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                     required
                     disabled={loading}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full bg-white border border-[#E5E7EB] rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] transition-all"
+                    className="w-full min-h-[44px] bg-white border border-[#E5E7EB] rounded-xl pl-3.5 pr-11 py-2.5 text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-2.5 text-[#6B7280] hover:text-[#111827] cursor-pointer"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-[#6B7280] hover:text-[#111827] cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -323,7 +351,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D625B] disabled:opacity-50 text-white text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+                className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D625B] disabled:opacity-50 text-white text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
               >
                 {loading && (
                   <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -346,9 +374,9 @@ export default function LoginPage() {
               type="button"
               onClick={handleGoogleAuth}
               disabled={loading}
-              className="w-full py-2.5 px-4 rounded-xl bg-white border border-[#E5E7EB] hover:bg-[#F3F1EC] text-[#111827] text-sm font-medium transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-white border border-[#E5E7EB] hover:bg-[#F3F1EC] text-[#111827] text-sm font-medium transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   fill="#4285F4"
                   d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
@@ -378,7 +406,7 @@ export default function LoginPage() {
                   setErrorMsg('');
                   setSuccessMsg('');
                 }}
-                className="text-xs font-semibold text-[#0F766E] hover:text-[#0D625B] cursor-pointer disabled:opacity-50"
+                className="min-h-[40px] px-3 text-xs font-semibold text-[#0F766E] hover:text-[#0D625B] cursor-pointer disabled:opacity-50"
               >
                 {mode === 'signin'
                   ? 'Need an account? Register here'
@@ -388,10 +416,10 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="text-center text-xs text-[#6B7280] max-w-md w-full mx-auto">
+        <footer className="text-center text-xs text-[#6B7280] max-w-md w-full mx-auto pb-2">
           &copy; {new Date().getFullYear()} MediTrust Clinical Portal
-        </div>
-      </div>
+        </footer>
+      </main>
     </div>
   );
 }
