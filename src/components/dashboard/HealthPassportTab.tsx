@@ -734,6 +734,68 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
           </div>
         </div>
       </div>
+
+      {/* Unified Chronological Patient Journey Timeline */}
+      <div className="surface-card p-6 rounded-2xl space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+            <CalendarClock className="w-4 h-4 text-[#0F766E]" />
+            <span>Patient Journey Timeline</span>
+          </h3>
+          <span className="text-[11px] font-mono text-[#64748B]">Chronological EHR View</span>
+        </div>
+        {(() => {
+          const events = [
+            ...(patientProfile
+              ? [
+                  {
+                    date: patientProfile.createdAt.slice(0, 10),
+                    kind: "Registration",
+                    title: `UHID Issued (${patientProfile.uhid})`,
+                    detail: patientProfile.abhaId ? `ABHA Linked: ${patientProfile.abhaId}` : "Digital Health Identity",
+                  },
+                ]
+              : []),
+            ...reports.map((r) => ({
+              date: r.reportDate,
+              kind: "Lab / Report",
+              title: `${r.testType} · ${r.hospitalName}`,
+              detail: r.summary,
+            })),
+            ...followUps.map((f) => ({
+              date: f.followUpDate,
+              kind: f.completed ? "Completed Follow-Up" : "Scheduled Follow-Up",
+              title: `${f.title} · ${f.hospitalName}`,
+              detail: f.notes || "Follow-up consultation",
+            })),
+          ].sort((a, b) => b.date.localeCompare(a.date));
+
+          if (events.length === 0) {
+            return (
+              <p className="text-xs text-[#64748B]">
+                Register your Patient Identity or add diagnostic reports/follow-ups to view your unified journey timeline.
+              </p>
+            );
+          }
+
+          return (
+            <div className="space-y-2.5 border-l-2 border-[#CCFBF1] pl-4 ml-1">
+              {events.slice(0, 10).map((ev, i) => (
+                <div key={i} className="text-xs space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[10px] font-bold text-[#0F766E]">{ev.date}</span>
+                    <span className="px-2 py-0.5 rounded bg-[#F0FDFA] border border-[#CCFBF1] text-[10px] font-semibold text-[#0F766E]">
+                      {ev.kind}
+                    </span>
+                  </div>
+                  <p className="font-semibold text-[#0F172A]">{ev.title}</p>
+                  <p className="text-[#64748B]">{ev.detail}</p>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
+      </div>
     </motion.section>
   );
 }

@@ -7,7 +7,7 @@ import { db, auth } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
 import { TRANCHES } from "@/lib/escrow";
 import { detectFraudRings, type FraudGraphReport } from "@/lib/fraudGraph";
-import { Building2, CheckCircle2, Network, AlertTriangle, Loader2 } from "lucide-react";
+import { Building2, CheckCircle2, Network, AlertTriangle, Loader2, Sparkles, BarChart3 } from "lucide-react";
 import { ActivityLog, calculateTrustScore, calculateUrgencyScore, getUrgencyCategory } from "@/lib/db";
 import { AuditedCampaign, NotificationItem, ShowToastFn } from "./types";
 
@@ -31,6 +31,53 @@ export default function AdminVerificationTab({
     icu: 20,
   });
   const [surgeryStatus, setSurgeryStatus] = useState<"Scheduled" | "In Progress" | "Completed">("Scheduled");
+  const [opsMetrics, setOpsMetrics] = useState<{
+    availableBeds: number;
+    bedOccupancyPct: number;
+    avgOpdWaitMinutes: number;
+    lowStockCount: number;
+    nearExpiryCount: number;
+    pendingClaimsCount: number;
+    equipmentFaultsCount: number;
+  } | null>(null);
+  const [nlQuestion, setNlQuestion] = useState("Which medicines are low on stock and how many claims are pending?");
+  const [nlAnswer, setNlAnswer] = useState<{ answer: string; dataSources: string[] } | null>(null);
+  const [isNlLoading, setIsNlLoading] = useState(false);
+
+  const loadOpsAnalytics = async () => {
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) return;
+      const res = await fetch("/api/ai/orchestrate", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok && data.metrics) setOpsMetrics(data.metrics);
+    } catch {
+      // Silent load
+    }
+  };
+
+  const askAdminAssistant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nlQuestion.trim()) return;
+    setIsNlLoading(true);
+    try {
+      const res = await authFetch("/api/ai/orchestrate", {
+        action: "ask",
+        assistantType: "admin",
+        question: nlQuestion,
+      });
+      const data = await res.json();
+      if (res.ok && data.answer) {
+        setNlAnswer({ answer: data.answer, dataSources: data.dataSources || [] });
+      } else {
+        showToast(data.error || "Admin assistant failed.", "error");
+      }
+    } finally {
+      setIsNlLoading(false);
+    }
+  };
 
   const effectiveCampaignId = adminCampaignId || campaigns[0]?.id || "";
 
@@ -503,6 +550,84 @@ export default function AdminVerificationTab({
                 ))}
               </div>
             )}
+          </div>
+        )}
+      </div>
+
+      {/* Operational Analytics & Natural-Language Admin Assistant */}
+      <div className="surface-card p-6 rounded-2xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3">
+          <div>
+            <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-[#0F766E]" />
+              <span>Operational Analytics &amp; AI Operations Assistant</span>
+            </h2>
+            <p className="text-[11px] text-[#6B7280] mt-0.5">
+              Live hospital bottleneck metrics (bed occupancy, OPD wait times, pharmacy stock, pending claims) + grounded NL assistant.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={loadOpsAnalytics}
+            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold cursor-pointer shrink-0"
+          >
+            Refresh Ops Metrics
+          </button>
+        </div>
+
+        {opsMetrics && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
+              <span className="text-[10px] font-mono text-[#6B7280] block">Bed Occupancy</span>
+              <strong className="text-sm font-mono text-[#0F766E]">{opsMetrics.bedOccupancyPct}%</strong>
+            </div>
+            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
+              <span className="text-[10px] font-mono text-[#6B7280] block">Avail Beds</span>
+              <strong className="text-sm font-mono text-[#111827]">{opsMetrics.availableBeds}</strong>
+            </div>
+            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
+              <span className="text-[10px] font-mono text-[#6B7280] block">Avg OPD Wait</span>
+              <strong className="text-sm font-mono text-[#111827]">{opsMetrics.avgOpdWaitMinutes}m</strong>
+            </div>
+            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
+              <span className="text-[10px] font-mono text-[#6B7280] block">Low-Stock Meds</span>
+              <strong className="text-sm font-mono text-amber-700">{opsMetrics.lowStockCount}</strong>
+            </div>
+            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
+              <span className="text-[10px] font-mono text-[#6B7280] block">Pending Claims</span>
+              <strong className="text-sm font-mono text-[#111827]">{opsMetrics.pendingClaimsCount}</strong>
+            </div>
+            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
+              <span className="text-[10px] font-mono text-[#6B7280] block">Eq. Faults</span>
+              <strong className="text-sm font-mono text-rose-700">{opsMetrics.equipmentFaultsCount}</strong>
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={askAdminAssistant} className="flex flex-col sm:flex-row gap-2 text-xs">
+          <input
+            type="text"
+            value={nlQuestion}
+            onChange={(e) => setNlQuestion(e.target.value)}
+            placeholder="Ask about bed occupancy, OPD wait times, low-stock meds, or pending claims..."
+            className="flex-1 px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6]"
+          />
+          <button
+            type="submit"
+            disabled={isNlLoading}
+            className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            {isNlLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            <span>Ask Operations AI</span>
+          </button>
+        </form>
+
+        {nlAnswer && (
+          <div className="p-4 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-xs space-y-1.5">
+            <p className="text-[#0F172A] leading-relaxed">{nlAnswer.answer}</p>
+            <p className="text-[10px] font-mono text-[#0F766E]">
+              Sources: {nlAnswer.dataSources.join(", ")}
+            </p>
           </div>
         )}
       </div>
