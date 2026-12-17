@@ -5,7 +5,8 @@ import Link from "next/link";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShieldCheck, Sparkles, CheckCircle2, AlertTriangle, X, Menu, LogOut } from "lucide-react";
-import { auth } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "@/lib/firebase";
 import { calculateTrustScore } from "@/lib/db";
 import { DashboardUser, STAFF_TABS, TabId } from "@/components/dashboard/types";
 import { ALL_TABS, NAV_GROUPS } from "@/components/dashboard/nav";
@@ -34,7 +35,12 @@ export default function DashboardPage() {
           return;
         }
         const { role } = (await u.getIdTokenResult(true)).claims;
-        const resolvedRole = typeof role === "string" ? role : "patient";
+        let resolvedRole = typeof role === "string" ? role : "";
+        if (!resolvedRole) {
+          const userSnap = await getDoc(doc(db, "users", u.uid)).catch(() => null);
+          const docRole = userSnap?.data()?.role;
+          resolvedRole = typeof docRole === "string" ? docRole : "patient";
+        }
         setUser({ uid: u.uid, email: u.email, role: resolvedRole, staff: resolvedRole === "admin" || resolvedRole === "doctor" });
       }),
     []

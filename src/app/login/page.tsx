@@ -86,6 +86,11 @@ export default function LoginPage() {
     const existing = await getDoc(userRef);
     const existingData = existing.exists() ? (existing.data() as Partial<UserProfile>) : null;
 
+    const existingRole =
+      existingData?.role === 'patient' || existingData?.role === 'doctor' || existingData?.role === 'admin'
+        ? existingData.role
+        : role;
+
     const profile: UserProfile = {
       uid: authUser.uid,
       email: authUser.email || email,
@@ -95,9 +100,9 @@ export default function LoginPage() {
         existingData?.displayName ||
         (authUser.email || email).split('@')[0] ||
         'MediTrust User',
-      role,
+      role: existingRole,
       licenseId: licenseId.trim() || existingData?.licenseId || '',
-      verified: existingData ? Boolean(existingData.verified) : role === 'patient',
+      verified: existingData ? Boolean(existingData.verified) : existingRole === 'patient',
       createdAt: existingData?.createdAt || new Date().toISOString(),
     };
 
