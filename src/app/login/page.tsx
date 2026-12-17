@@ -59,7 +59,7 @@ const ROLE_META: Record<
     permissions: [
       'Verify partner hospital billing nodes',
       'Authorize 30% / 40% / 30% tranches',
-      'Audit real-time ERP ledger streams',
+      'Review real-time audit logs',
     ],
   },
 };

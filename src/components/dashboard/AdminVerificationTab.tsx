@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { collection, doc, addDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { authFetch } from "@/lib/authFetch";
+import { TRANCHES } from "@/lib/escrow";
 import { Building2, CheckCircle2 } from "lucide-react";
 import { ActivityLog, calculateTrustScore, calculateUrgencyScore, getUrgencyCategory } from "@/lib/db";
 import { AuditedCampaign, NotificationItem, ShowToastFn } from "./types";
@@ -87,6 +89,23 @@ export default function AdminVerificationTab({
     }
   };
 
+  const [releasingId, setReleasingId] = useState<string | null>(null);
+
+  const releaseTranche = async (campaign: AuditedCampaign, tranche: number) => {
+    if (!window.confirm(`Release tranche ${tranche} (${TRANCHES[tranche - 1]}%) for '${campaign.title}'?`)) return;
+    setReleasingId(campaign.id!);
+    try {
+      const res = await authFetch("/api/escrow/release", { campaignId: campaign.id, tranche });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      showToast(`Tranche ${tranche} released: ₹${data.amount.toLocaleString("en-IN")}.`, "success");
+    } catch (err) {
+      showToast(err instanceof Error && err.message ? err.message : "Release failed.", "error");
+    } finally {
+      setReleasingId(null);
+    }
+  };
+
   const saveHospitalAllocations = async () => {
     if (!adminCampaignId) {
       showToast("Select a campaign to update.", "error");
@@ -163,6 +182,24 @@ export default function AdminVerificationTab({
                         </span>
                       )}
                     </span>
+                    {c.isHospitalVerified && !c.isFlagged && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {TRANCHES.map((percent, i) => {
+                          const released = c.releasedTranches ?? 0;
+                          return (
+                            <button
+                              key={i}
+                              type="button"
+                              disabled={i !== released || releasingId !== null || !c.raisedAmount}
+                              onClick={() => releaseTranche(c, i + 1)}
+                              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[#0F766E] text-[#0F766E] cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                            >
+                              {i < released ? `✓ ${percent}% released` : `Release ${percent}%`}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
@@ -312,25 +349,17 @@ export default function AdminVerificationTab({
         </div>
       </div>
 
-      {/* Cryptographic Ledger Stream */}
+      {/* Audit Log */}
       <div className="bg-[#0B1120] text-slate-200 p-6 rounded-2xl shadow-lg font-mono">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
           <div className="flex items-center gap-2 text-emerald-400">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span className="text-xs font-semibold uppercase tracking-wider">MediTrust Transparent Ledger Stream</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">MediTrust Audit Log</span>
           </div>
-          <span className="text-[11px] text-slate-400">Consensus: ACTIVE</span>
         </div>
 
         <div className="space-y-2 text-[11px] max-h-60 overflow-y-auto">
           {logs.map((log) => {
-            const seed =
-              ((log.id || log.timestamp || "hash")
-                .split("")
-                .reduce((acc, c) => acc + c.charCodeAt(0), 0) *
-                1234567) %
-              268435456;
-            const simulatedHash = "0x" + seed.toString(16).padStart(8, "f") + "..." + (seed % 4096).toString(16);
             return (
               <div
                 key={log.id}
@@ -340,9 +369,6 @@ export default function AdminVerificationTab({
                   <span className="text-teal-400">[{new Date(log.timestamp).toLocaleTimeString()}]</span>
                   <span className="text-slate-300">{log.message}</span>
                 </div>
-                <span className="text-slate-500 text-[10px] md:text-right shrink-0 mt-0.5 md:mt-0">
-                  {simulatedHash}
-                </span>
               </div>
             );
           })}

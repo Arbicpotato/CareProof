@@ -9,10 +9,10 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.raisedAmount == 0
         && request.resource.data.isHospitalVerified == false
-        && !('chainCampaignId' in request.resource.data);
+        && !request.resource.data.keys().hasAny(['chainCampaignId', 'releasedTranches', 'releasedAmount']);
       // Money and on-chain links are written by the server only.
       allow update: if staff()
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['raisedAmount', 'chainCampaignId']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['raisedAmount', 'chainCampaignId', 'releasedTranches', 'releasedAmount']);
     }
     match /receipts/{id} {
       allow get: if true; // public verification page

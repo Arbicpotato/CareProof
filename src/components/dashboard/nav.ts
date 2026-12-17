@@ -26,10 +26,10 @@ export const NAV_GROUPS: {
   {
     group: "Governance & Settlement",
     items: [
-      { id: "admin", label: "Verification Hub", subtitle: "Hospital sign-off & ledger stream", icon: ShieldCheck },
+      { id: "admin", label: "Verification Hub", subtitle: "Hospital sign-off & audit log", icon: ShieldCheck },
       { id: "csr", label: "CSR Matching Pools", subtitle: "Corporate 1:1 & 2:1 matching funds", icon: Layers },
       { id: "receipts", label: "ERP & 80G Vault", subtitle: "Tax exemption certificates & hashes", icon: FileText },
-      { id: "leaderboard", label: "Donor Ledger", subtitle: "Top supporters & live contributions", icon: Trophy },
+      { id: "leaderboard", label: "Top Donors", subtitle: "Top supporters & live contributions", icon: Trophy },
     ],
   },
   {

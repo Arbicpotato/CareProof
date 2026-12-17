@@ -419,7 +419,7 @@ export default function AmbulanceDispatchTab({
                       <span className="text-xs font-semibold font-mono">{amb.vehicleNumber}</span>
                       <span
                         className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border ${
-                          amb.status === "In Transit"
+                          amb.status === "In Transit" || amb.status === "en_route"
                             ? "bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4]"
                             : amb.status === "Arrived"
                               ? "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]"

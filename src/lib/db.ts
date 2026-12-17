@@ -9,6 +9,8 @@ export interface Campaign {
   story: string;
   daysLeft: number;
   isHospitalVerified: boolean;
+  releasedTranches?: number; // written only by /api/escrow/release
+  releasedAmount?: number;
   hasDocument: boolean;
   hasAIStory: boolean;
   createdAt: string;
