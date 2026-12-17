@@ -10,14 +10,85 @@ export interface MilestoneTranche {
   txRef?: string;
 }
 
+export type UserRole =
+  | "patient"
+  | "doctor"
+  | "nurse"
+  | "receptionist"
+  | "admin"
+  | "lab_staff"
+  | "pharmacist"
+  | "billing_staff"
+  | "emergency_staff"
+  | "super_admin";
+
 export interface UserProfile {
   uid: string;
   email: string;
   displayName: string;
-  role: "patient" | "doctor" | "admin";
+  role: UserRole;
   licenseId?: string;
+  hospitalId?: string;
+  department?: string;
   verified: boolean;
   createdAt: string;
+}
+
+export interface PatientProfile {
+  uid: string;
+  uhid: string;
+  abhaId?: string;
+  fullName: string;
+  phone: string;
+  email?: string;
+  dateOfBirth?: string;
+  gender?: "male" | "female" | "other";
+  bloodGroup?: string;
+  allergies: string[];
+  chronicConditions: string[];
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  caregiverUids: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConsentRecord {
+  id?: string;
+  patientUid: string;
+  granteeUid?: string;
+  granteeRole: UserRole;
+  granteeName: string;
+  scope: ("records" | "labs" | "prescriptions" | "billing" | "emergency")[];
+  status: "active" | "revoked";
+  expiresAt: string;
+  createdAt: string;
+  revokedAt?: string;
+}
+
+export interface AuditLogEntry {
+  id?: string;
+  actorUid: string;
+  actorRole: UserRole | string;
+  action: string;
+  resourceType: string;
+  resourceId: string;
+  patientUid?: string;
+  outcome: "allowed" | "denied" | "break_glass";
+  details?: string;
+  timestamp: string;
+}
+
+export interface WorkflowInstance {
+  id?: string;
+  eventType: string;
+  idempotencyKey: string;
+  status: "pending" | "completed" | "failed" | "dead_letter";
+  payload: Record<string, unknown>;
+  attempts: number;
+  lastError?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Campaign {
