@@ -54,7 +54,7 @@ export async function POST(request: Request) {
             Continue Spreading Hope &rarr;
           </a>
           <a href="${esc(receiptUrl)}" style="display: inline-block; background: #F1F5F9; color: #0F172A; border: 1px solid #CBD5E1; text-decoration: none; font-size: 13px; font-weight: 600; padding: 11px 18px; border-radius: 8px; margin: 4px;">
-            View Live 80G Receipt &rarr;
+            View Sample Receipt &rarr;
           </a>
         </div>
         <p style="font-size: 12px; color: #64748B; margin-top: 20px;">
