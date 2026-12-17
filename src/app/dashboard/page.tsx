@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged, signOut } from "firebase/auth";
 import { motion, AnimatePresence } from "framer-motion";
-import { ShieldCheck, Sparkles, CheckCircle2, AlertTriangle, X, Menu } from "lucide-react";
-import { auth } from "@/lib/firebase";
+import { ShieldCheck, Sparkles, CheckCircle2, AlertTriangle, X, Menu, LogOut } from "lucide-react";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "@/lib/firebase";
 import { calculateTrustScore } from "@/lib/db";
 import { DashboardUser, STAFF_TABS, TabId } from "@/components/dashboard/types";
 import { ALL_TABS, NAV_GROUPS } from "@/components/dashboard/nav";
@@ -34,7 +35,12 @@ export default function DashboardPage() {
           return;
         }
         const { role } = (await u.getIdTokenResult(true)).claims;
-        const resolvedRole = typeof role === "string" ? role : "patient";
+        let resolvedRole = typeof role === "string" ? role : "";
+        if (!resolvedRole) {
+          const userSnap = await getDoc(doc(db, "users", u.uid)).catch(() => null);
+          const docRole = userSnap?.data()?.role;
+          resolvedRole = typeof docRole === "string" ? docRole : "patient";
+        }
         setUser({ uid: u.uid, email: u.email, role: resolvedRole, staff: resolvedRole === "admin" || resolvedRole === "doctor" });
       }),
     []
@@ -145,12 +151,25 @@ export default function DashboardPage() {
         </div>
         <nav className="flex-1 px-3 py-5 space-y-6 overflow-y-auto">{renderSidebarNav()}</nav>
         <div className="p-4 border-t border-[#E2E8F0] space-y-1.5 text-xs">
+          {user?.email && (
+            <p className="px-3 py-1 text-[11px] font-mono text-[#64748B] truncate" title={user.email}>
+              {user.email}
+            </p>
+          )}
           <Link href="/" className="block px-3 py-2 rounded-lg text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] font-medium">
             Back to Overview
           </Link>
-          <Link href="/login" className="block px-3 py-2 rounded-lg text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] font-medium">
-            Portal Sign In
-          </Link>
+          <button
+            type="button"
+            onClick={async () => {
+              await signOut(auth);
+              window.location.href = "/login";
+            }}
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-rose-700 hover:bg-rose-50 font-medium cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </aside>
 

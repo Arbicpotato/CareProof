@@ -1,40 +1,353 @@
 rules_version = '2';
+
+// ============================================================================
+// Assumed Data Model — MediTrust (CareProof)
+// ============================================================================
+//
+// Collection: users/{uid}
+//   - uid: string (required, immutable, == uid)
+//   - email: string (required, valid email, <= 254 chars)
+//   - displayName: string (required, 1..100 chars)
+//   - role: string (required, 'patient' | 'doctor' | 'admin', immutable by owner)
+//   - licenseId: string (optional, 0..64 chars)
+//   - verified: bool (required, == (role == 'patient') on create, immutable by owner)
+//   - createdAt: string (required, ISO-8601 date string, <= 40 chars, immutable)
+//
+// Collection: campaigns/{id}
+//   - patientName: string (required, 1..120 chars)
+//   - patientPhone: string (optional, 0..32 chars)
+//   - title: string (required, 1..200 chars)
+//   - disease: string (required, 1..120 chars)
+//   - hospitalName: string (required, 1..160 chars)
+//   - targetAmount: number (required, > 0 && <= 100000000)
+//   - raisedAmount: number (required, == 0 on create, immutable by clients)
+//   - story: string (required, 1..5000 chars)
+//   - daysLeft: number (required, 0..3650)
+//   - isHospitalVerified: bool (required, == false on create)
+//   - hasDocument: bool (required)
+//   - hasAIStory: bool (required)
+//   - surgeryStatus: string (optional, 'Scheduled' | 'In Progress' | 'Completed')
+//   - expenseBreakdown: map (optional, { surgery, medicines, icu } in 0..100)
+//   - ipfsUrl: string (optional, "" or valid http(s) URL <= 500 chars)
+//   - ipfsCid: string (optional, 0..128 chars)
+//   - createdAt: string (required, ISO-8601 date string, <= 40 chars, immutable)
+//   - milestones: list (server-only, forbidden on create, immutable on client update)
+//   - aiTrustScore, aiFraudProbability, aiAuditReport, lastAuditedAt,
+//     chainCampaignId, icdCode, icd10Code, bodySystem, esiLevel (optional server/staff metadata)
+//
+// Collection: hospitals/{id}
+//   - name: string (required, 1..160 chars)
+//   - lat: number (required, -90..90)
+//   - lng: number (required, -180..180)
+//   - phone: string (required, 1..32 chars)
+//   - address: string (required, 1..300 chars)
+//   - availableIcuBeds: number (optional, 0..10000, immutable on client update)
+//
+// Collection: receipts/{id} — server-written; public get, staff/owner list
+// Collection: donors/{id} — server-written; public read
+// Collection: donor_contacts/{id} — server-only (default deny)
+//
+// Collection: logs/{id}
+//   - type: string (required, 'verification' | 'creation' | 'transit' on client)
+//   - message: string (required, 1..1000 chars)
+//   - timestamp: string (required, ISO-8601 date string, <= 40 chars)
+//
+// Collection: csr_pools/{id}
+//   - sponsorName: string (required, 1..120 chars)
+//   - title: string (required, 1..200 chars)
+//   - focusDisease: string (required, 1..120 chars)
+//   - matchRatio: number (required, > 0 && <= 10)
+//   - totalBudget: number (required, > 0 && <= 1000000000, immutable)
+//   - remainingBudget: number (required, == totalBudget on create, immutable on client update)
+//   - active: bool (required)
+//   - createdAt: string (required, ISO-8601 date string, <= 40 chars, immutable)
+//
+// Collection: ambulances/{id}
+//   - vehicleNumber: string (required, 1..32 chars)
+//   - driverName: string (required, 1..100 chars)
+//   - driverPhone: string (required, 1..32 chars)
+//   - lat: number (required, -90..90)
+//   - lng: number (required, -180..180)
+//   - status: string (required, 'Standby' | 'In Transit' | 'Arrived')
+//   - step: number (optional, 0..10000)
+//
+// Collection: notifications/{id} — server-written; staff read
+// ============================================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function staff() { return signedIn() && request.auth.token.get('role', '') in ['admin', 'doctor']; }
+
+    // ========================================================================
+    // Helper Functions
+    // ========================================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function userDocRole() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : 'patient';
+    }
+
+    function role() {
+      return request.auth.token.get('role', userDocRole());
+    }
+
+    function staff() {
+      return isAuthenticated() && role() in ['admin', 'doctor'];
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 254
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string
+        && url.size() <= 500
+        && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string
+        && dateStr.size() <= 40
+        && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data)
+        || (request.resource.data[field] is string
+            && request.resource.data[field].size() >= minLen
+            && request.resource.data[field].size() <= maxLen);
+    }
+
+    // ========================================================================
+    // Domain Validators
+    // ========================================================================
+
+    function isValidUser(data, uid) {
+      return hasOnlyAllowedFields([
+          'uid', 'email', 'displayName', 'role', 'licenseId', 'verified', 'createdAt'
+        ])
+        && hasRequiredFields(['uid', 'email', 'displayName', 'role', 'verified', 'createdAt'])
+        && data.uid is string && data.uid == uid && data.uid.size() > 0 && data.uid.size() <= 128
+        && isValidEmail(data.email)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['patient', 'doctor', 'admin']
+        && isValidOptionalString('licenseId', 0, 64)
+        && data.verified is bool
+        && isValidDateString(data.createdAt);
+    }
+
+    function isValidExpenseBreakdown(eb) {
+      return eb is map
+        && eb.keys().hasOnly(['surgery', 'medicines', 'icu'])
+        && eb.keys().hasAll(['surgery', 'medicines', 'icu'])
+        && eb.surgery is number && eb.surgery >= 0 && eb.surgery <= 100
+        && eb.medicines is number && eb.medicines >= 0 && eb.medicines <= 100
+        && eb.icu is number && eb.icu >= 0 && eb.icu <= 100;
+    }
+
+    function isValidCampaign(data) {
+      return hasOnlyAllowedFields([
+          'patientName', 'patientPhone', 'title', 'disease', 'hospitalName',
+          'targetAmount', 'raisedAmount', 'story', 'daysLeft',
+          'isHospitalVerified', 'hasDocument', 'hasAIStory',
+          'surgeryStatus', 'expenseBreakdown', 'ipfsUrl', 'ipfsCid', 'createdAt',
+          'chainCampaignId', 'icdCode', 'icd10Code', 'bodySystem', 'esiLevel',
+          'milestones', 'aiTrustScore', 'aiFraudProbability', 'aiAuditReport', 'lastAuditedAt'
+        ])
+        && hasRequiredFields([
+          'patientName', 'title', 'disease', 'hospitalName',
+          'targetAmount', 'raisedAmount', 'story', 'daysLeft',
+          'isHospitalVerified', 'hasDocument', 'hasAIStory', 'createdAt'
+        ])
+        && data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 120
+        && isValidOptionalString('patientPhone', 0, 32)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.disease is string && data.disease.size() >= 1 && data.disease.size() <= 120
+        && data.hospitalName is string && data.hospitalName.size() >= 1 && data.hospitalName.size() <= 160
+        && data.targetAmount is number && data.targetAmount > 0 && data.targetAmount <= 100000000
+        && data.raisedAmount is number && data.raisedAmount >= 0 && data.raisedAmount <= 1000000000
+        && data.story is string && data.story.size() >= 1 && data.story.size() <= 5000
+        && data.daysLeft is number && data.daysLeft >= 0 && data.daysLeft <= 3650
+        && data.isHospitalVerified is bool
+        && data.hasDocument is bool
+        && data.hasAIStory is bool
+        && isValidDateString(data.createdAt)
+        && (!('surgeryStatus' in data) || data.surgeryStatus in ['Scheduled', 'In Progress', 'Completed'])
+        && (!('expenseBreakdown' in data) || isValidExpenseBreakdown(data.expenseBreakdown))
+        && (!('ipfsUrl' in data) || (data.ipfsUrl is string && (data.ipfsUrl == '' || isValidUrl(data.ipfsUrl))))
+        && isValidOptionalString('ipfsCid', 0, 128)
+        && isValidOptionalString('icdCode', 0, 32)
+        && isValidOptionalString('icd10Code', 0, 32)
+        && (!('bodySystem' in data) || data.bodySystem in ['all', 'cardiac', 'neuro', 'spine'])
+        && (!('esiLevel' in data) || (data.esiLevel is number && data.esiLevel >= 1 && data.esiLevel <= 5))
+        && (!('chainCampaignId' in data) || (data.chainCampaignId is number && data.chainCampaignId >= 0))
+        && (!('aiTrustScore' in data) || (data.aiTrustScore is number && data.aiTrustScore >= 0 && data.aiTrustScore <= 100))
+        && (!('aiFraudProbability' in data) || (data.aiFraudProbability is number && data.aiFraudProbability >= 0 && data.aiFraudProbability <= 100))
+        && isValidOptionalString('aiAuditReport', 0, 5000)
+        && (!('lastAuditedAt' in data) || isValidDateString(data.lastAuditedAt));
+    }
+
+    function isValidHospital(data) {
+      return hasOnlyAllowedFields(['name', 'lat', 'lng', 'phone', 'address', 'availableIcuBeds'])
+        && hasRequiredFields(['name', 'lat', 'lng', 'phone', 'address'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 32
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 300
+        && (!('availableIcuBeds' in data) || (data.availableIcuBeds is number && data.availableIcuBeds >= 0 && data.availableIcuBeds <= 10000));
+    }
+
+    function isValidLog(data) {
+      return hasOnlyAllowedFields(['type', 'message', 'timestamp'])
+        && hasRequiredFields(['type', 'message', 'timestamp'])
+        && data.type in ['verification', 'creation', 'transit']
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
+        && isValidDateString(data.timestamp);
+    }
+
+    function isValidCsrPool(data) {
+      return hasOnlyAllowedFields([
+          'sponsorName', 'title', 'focusDisease', 'matchRatio',
+          'totalBudget', 'remainingBudget', 'active', 'createdAt'
+        ])
+        && hasRequiredFields([
+          'sponsorName', 'title', 'focusDisease', 'matchRatio',
+          'totalBudget', 'remainingBudget', 'active', 'createdAt'
+        ])
+        && data.sponsorName is string && data.sponsorName.size() >= 1 && data.sponsorName.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.focusDisease is string && data.focusDisease.size() >= 1 && data.focusDisease.size() <= 120
+        && data.matchRatio is number && data.matchRatio > 0 && data.matchRatio <= 10
+        && data.totalBudget is number && data.totalBudget > 0 && data.totalBudget <= 1000000000
+        && data.remainingBudget is number && data.remainingBudget >= 0 && data.remainingBudget <= data.totalBudget
+        && data.active is bool
+        && isValidDateString(data.createdAt);
+    }
+
+    function isValidAmbulance(data) {
+      return hasOnlyAllowedFields([
+          'vehicleNumber', 'driverName', 'driverPhone', 'lat', 'lng', 'status', 'step'
+        ])
+        && hasRequiredFields(['vehicleNumber', 'driverName', 'driverPhone', 'lat', 'lng', 'status'])
+        && data.vehicleNumber is string && data.vehicleNumber.size() >= 1 && data.vehicleNumber.size() <= 32
+        && data.driverName is string && data.driverName.size() >= 1 && data.driverName.size() <= 100
+        && data.driverPhone is string && data.driverPhone.size() >= 1 && data.driverPhone.size() <= 32
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.status in ['Standby', 'In Transit', 'Arrived']
+        && (!('step' in data) || (data.step is number && data.step >= 0 && data.step <= 10000));
+    }
+
+    // ========================================================================
+    // Collection Rules
+    // ========================================================================
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || staff();
+      allow create: if isOwner(uid)
+        && isValidUser(request.resource.data, uid)
+        && request.resource.data.verified == (request.resource.data.role == 'patient');
+      // Owner may update profile fields (via setDoc merge on repeat sign-in)
+      // without escalating role/verified or altering uid/createdAt.
+      allow update: if isValidUser(request.resource.data, uid)
+        && (staff() || (
+          isOwner(uid)
+          && areImmutableFieldsUnchanged(['uid', 'role', 'verified', 'createdAt'])
+        ));
+      allow delete: if false;
+    }
 
     match /campaigns/{id} {
-      allow read: if true; // public home page
-      allow create: if signedIn()
+      allow read: if true; // Public home page & donor feed
+      allow create: if isAuthenticated()
+        && isValidCampaign(request.resource.data)
         && request.resource.data.raisedAmount == 0
         && request.resource.data.isHospitalVerified == false
-        && !('chainCampaignId' in request.resource.data);
-      // Money and on-chain links are written by the server only.
+        && !('milestones' in request.resource.data);
+      // Money and milestone tranches are written by server transactions only.
       allow update: if staff()
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['raisedAmount', 'chainCampaignId']);
+        && isValidCampaign(request.resource.data)
+        && areImmutableFieldsUnchanged(['raisedAmount', 'milestones', 'createdAt']);
+      allow delete: if false;
     }
-    match /receipts/{id} {
-      allow get: if true; // public verification page
-      allow list: if staff() || (signedIn() && resource.data.donorUid == request.auth.uid);
-    }
-    match /donors/{id} { allow read: if true; } // names and amounts only
-    match /logs/{id} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.type != 'donation';
-    }
-    match /csr_pools/{id} {
-      allow read: if signedIn();
-      allow write: if staff();
-    }
-    match /ambulances/{id} {
-      allow read: if signedIn();
-      allow write: if staff();
-    }
+
     match /hospitals/{id} {
-      allow read: if signedIn();
-      allow write: if staff();
+      allow read: if isAuthenticated();
+      allow create: if staff() && isValidHospital(request.resource.data);
+      // Protect availableIcuBeds on updates so server transactions handle atomic decrements.
+      allow update: if staff()
+        && isValidHospital(request.resource.data)
+        && areImmutableFieldsUnchanged(['availableIcuBeds']);
+      allow delete: if staff();
     }
-    match /notifications/{id} { allow read: if staff(); }
+
+    match /receipts/{id} {
+      allow get: if true; // Public /verify/[receiptId] page
+      allow list: if staff() || (isAuthenticated() && resource.data.donorUid == request.auth.uid);
+      allow write: if false; // Server-written only
+    }
+
+    match /donors/{id} {
+      allow read: if true;
+      allow write: if false; // Server-written only
+    }
+
+    match /logs/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidLog(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /csr_pools/{id} {
+      allow read: if isAuthenticated();
+      allow create: if staff()
+        && isValidCsrPool(request.resource.data)
+        && request.resource.data.remainingBudget == request.resource.data.totalBudget;
+      // Protect remainingBudget and totalBudget from client tampering; server transactions deduct.
+      allow update: if staff()
+        && isValidCsrPool(request.resource.data)
+        && areImmutableFieldsUnchanged(['totalBudget', 'remainingBudget', 'createdAt']);
+      allow delete: if false;
+    }
+
+    match /ambulances/{id} {
+      allow read: if isAuthenticated();
+      allow create: if staff() && isValidAmbulance(request.resource.data);
+      allow update: if staff() && isValidAmbulance(request.resource.data);
+      allow delete: if staff();
+    }
+
+    match /notifications/{id} {
+      allow read: if staff();
+      allow write: if false; // Server-written only
+    }
+
+    // Default deny for all other collections (including donor_contacts)
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
 }
