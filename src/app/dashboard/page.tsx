@@ -98,13 +98,6 @@ export default function DashboardPage() {
       </div>
     ));
 
-  const kpis = [
-    { label: "Total Escrowed", value: `₹${totalRaised.toLocaleString()}`, sub: `${fundingProgress}%`, subCls: "font-mono text-[#0F766E]" },
-    { label: "Verified Cases", value: String(totalVerified), sub: "Hospital Signed", subCls: "text-[#059669] font-medium" },
-    { label: "Active Supporters", value: String(uniqueDonorsCount), sub: "Verified", subCls: "text-[#64748B] font-medium" },
-    { label: "Avg. Trust Index", value: `${averageTrust}%`, sub: "AI Audited", subCls: "text-[#059669] font-medium" },
-  ];
-
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased font-sans flex">
       <AnimatePresence>
