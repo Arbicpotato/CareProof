@@ -5,17 +5,12 @@ import Link from 'next/link';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { authFetch } from '@/lib/authFetch';
-import DonateOnChain from '@/components/DonateOnChain';
-import { getEtherscanTxUrl } from '@/lib/web3Config';
 import type { PublicCampaign } from '@/lib/demoCampaigns';
 import {
   AlertCircle,
   CheckCircle2,
   ExternalLink,
-  Info,
-  Link2,
   Lock,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 
@@ -36,15 +31,10 @@ export default function GuestDonateModal({
   const [donorName, setDonorName] = useState('');
   const [donorEmail, setDonorEmail] = useState('');
   const [amountInr, setAmountInr] = useState<number>(2500);
-  const [channel, setChannel] = useState<'blockchain' | 'razorpay'>(
-    campaign.chainCampaignId ? 'blockchain' : 'razorpay'
-  );
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [completedTxHash, setCompletedTxHash] = useState('');
+  const [paymentId, setPaymentId] = useState('');
   const [completedReceiptId, setCompletedReceiptId] = useState('');
-  const [guestNote, setGuestNote] = useState('');
-
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
@@ -82,7 +72,6 @@ export default function GuestDonateModal({
 
   const handleRazorpayGuestFlow = async () => {
     setErrorMsg('');
-    setGuestNote('');
 
     if (!amountInr || amountInr <= 0) {
       setErrorMsg('Please enter an amount greater than ₹0.');
@@ -114,14 +103,6 @@ export default function GuestDonateModal({
           });
 
       const orderData = await orderRes.json().catch(() => ({}));
-      if (orderRes.status === 401) {
-        setErrorMsg(
-          'Razorpay guest checkout is waiting on Member 3 API support (/api/razorpay/order currently requires sign-in). You can donate via Web3 Wallet without logging in, or sign in below.'
-        );
-        setIsProcessing(false);
-        return;
-      }
-
       if (!orderRes.ok) {
         setErrorMsg(orderData.error || 'Unable to initialize Razorpay order.');
         setIsProcessing(false);
@@ -168,7 +149,7 @@ export default function GuestDonateModal({
           const verifyData = await verifyRes.json().catch(() => ({}));
           if (verifyRes.ok && verifyData.verified) {
             setCompletedReceiptId(verifyData.receipt?.receiptId || '');
-            setCompletedTxHash(response.razorpay_payment_id);
+            setPaymentId(response.razorpay_payment_id);
           } else {
             setErrorMsg(verifyData.error || 'Payment verification failed.');
           }
@@ -183,46 +164,6 @@ export default function GuestDonateModal({
       console.error('Guest Razorpay flow error:', err);
       setErrorMsg('Could not start Razorpay checkout. Please try again.');
       setIsProcessing(false);
-    }
-  };
-
-  const handleOnChainDonationSuccess = async (txHash: string) => {
-    setErrorMsg('');
-    setCompletedTxHash(txHash);
-    setGuestNote('');
-
-    try {
-      const res = user
-        ? await authFetch('/api/donations/chain', {
-            txHash,
-            campaignId: campaign.id,
-            donorName: effectiveName,
-            donorEmail: donorEmail.trim(),
-          })
-        : await fetch('/api/donations/chain', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              txHash,
-              campaignId: campaign.id,
-              donorName: effectiveName,
-              donorEmail: donorEmail.trim(),
-              guest: true,
-            }),
-          });
-
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.receipt?.receiptId) {
-        setCompletedReceiptId(data.receipt.receiptId);
-      } else if (res.status === 401) {
-        setGuestNote(
-          'Your on-chain escrow transaction succeeded! Note: Firestore donor-list sync (/api/donations/chain) currently requires sign-in until Member 3 enables guest receipt recording.'
-        );
-      }
-    } catch {
-      setGuestNote(
-        'Your on-chain escrow transaction succeeded. Could not sync a sample 80G receipt automatically.'
-      );
     }
   };
 
@@ -253,23 +194,16 @@ export default function GuestDonateModal({
           </button>
         </div>
 
-        {completedTxHash ? (
+        {paymentId ? (
           <div className="space-y-4 py-2">
             <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-4 flex items-start gap-3">
               <CheckCircle2 className="w-5 h-5 text-[#059669] shrink-0 mt-0.5" />
               <div className="space-y-1 text-xs text-[#065F46]">
                 <p className="font-bold text-sm">Thank you, {effectiveName}!</p>
                 <p>Your contribution of ₹{amountInr.toLocaleString()} has been recorded.</p>
-                <p className="font-mono break-all text-[11px] pt-1">Ref: {completedTxHash}</p>
+                <p className="font-mono break-all text-[11px] pt-1">Ref: {paymentId}</p>
               </div>
             </div>
-
-            {guestNote && (
-              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 text-xs text-[#475569] flex items-start gap-2">
-                <Info className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
-                <span>{guestNote}</span>
-              </div>
-            )}
 
             <div className="flex flex-col sm:flex-row gap-2.5">
               {completedReceiptId && (
@@ -277,20 +211,9 @@ export default function GuestDonateModal({
                   href={`/verify/${encodeURIComponent(completedReceiptId)}`}
                   className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                 >
-                  <span>View Sample 80G Receipt</span>
+                  <span>View Sample Receipt</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
-              )}
-              {completedTxHash.startsWith('0x') && (
-                <a
-                  href={getEtherscanTxUrl(completedTxHash)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
-                >
-                  <span>View On-Chain Tx</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
               )}
               <button
                 type="button"
@@ -364,45 +287,6 @@ export default function GuestDonateModal({
               />
             </div>
 
-            {/* Payment method switch */}
-            <div className="space-y-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold block">
-                Payment Channel
-              </span>
-              <div className="grid grid-cols-2 gap-1.5 bg-[#F1F5F9] p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setChannel('blockchain');
-                    setErrorMsg('');
-                  }}
-                  className={`min-h-[40px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                    channel === 'blockchain'
-                      ? 'bg-white text-[#0F766E] shadow-2xs'
-                      : 'text-[#64748B] hover:text-[#0F172A]'
-                  }`}
-                >
-                  <Link2 className="w-3.5 h-3.5" />
-                  <span>Web3 Escrow (30/40/30)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setChannel('razorpay');
-                    setErrorMsg('');
-                  }}
-                  className={`min-h-[40px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                    channel === 'razorpay'
-                      ? 'bg-white text-[#0F766E] shadow-2xs'
-                      : 'text-[#64748B] hover:text-[#0F172A]'
-                  }`}
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Razorpay (INR)</span>
-                </button>
-              </div>
-            </div>
-
             {errorMsg && (
               <div
                 role="alert"
@@ -423,57 +307,25 @@ export default function GuestDonateModal({
               </div>
             )}
 
-            {channel === 'blockchain' ? (
-              campaign.isDemo ? (
-                <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 text-xs text-[#475569] space-y-1.5">
-                  <p className="font-semibold text-[#0F172A]">Demo Showcase Campaign</p>
-                  <p>
-                    Wallet donations execute on Hardhat/Sepolia for live Firestore campaigns registered on-chain.
-                  </p>
-                </div>
-              ) : campaign.chainCampaignId ? (
-                <div className="space-y-3">
-                  <p className="text-[11px] text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl px-3 py-2">
-                    Wallet donations enter the smart contract and release in three verified stages (30%, 40%, 30%).
-                  </p>
-                  <DonateOnChain
-                    campaignId={campaign.chainCampaignId}
-                    onSuccess={handleOnChainDonationSuccess}
-                    donationAmountInInr={amountInr}
-                  />
-                </div>
-              ) : (
-                <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-800 space-y-1">
-                  <p className="font-semibold">Not Yet Registered On-Chain</p>
-                  <p>
-                    The hospital has not linked this campaign to a smart contract ID yet. You can check back after verification or use Razorpay.
-                  </p>
-                </div>
-              )
-            ) : (
-              <div className="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 space-y-3">
-                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900 leading-relaxed">
-                  <strong>Honest Escrow Notice:</strong> Razorpay payments (UPI / Card / NetBanking) are <strong>NOT held by the smart contract</strong>. Only Web3 wallet donations use 30% / 40% / 30% milestone escrow.
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleRazorpayGuestFlow}
-                  disabled={isProcessing}
-                  className="w-full min-h-[44px] bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white py-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
-                >
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>
-                    {isProcessing
-                      ? 'Initializing Razorpay...'
-                      : `Donate ₹${amountInr.toLocaleString()} via Razorpay`}
-                  </span>
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={handleRazorpayGuestFlow}
+              disabled={isProcessing}
+              className="w-full min-h-[44px] bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white py-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>
+                {isProcessing
+                  ? 'Initializing Razorpay...'
+                  : `Donate ₹${amountInr.toLocaleString()} via Razorpay`}
+              </span>
+            </button>
+            <p className="text-[11px] text-[#475569] text-center">
+              Paid by UPI, card or net banking through Razorpay. Payments are not held in escrow.
+            </p>
 
             <p className="text-[11px] text-[#64748B] text-center">
-              Any 80G tax receipt generated on MediTrust is a <strong>sample</strong> certificate unless issued by a registered organisation.
+              Receipts are <strong>samples</strong> and are not valid for tax claims.
             </p>
           </div>
         )}

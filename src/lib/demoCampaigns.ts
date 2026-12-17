@@ -15,7 +15,7 @@ export interface PublicCampaign extends Campaign {
 }
 
 export interface PublicDonor extends Donor {
-  paymentMethod?: 'upi' | 'card' | 'blockchain' | 'razorpay';
+  paymentMethod?: 'upi' | 'card' | 'razorpay';
   paymentType?: string;
 }
 
@@ -117,7 +117,7 @@ export const DEMO_DONORS: Record<string, PublicDonor[]> = {
       campaignId: 'demo-aarav-cardiac',
       campaignTitle: 'Pediatric Congenital Heart Repair for 7-Year-Old Aarav',
       timestamp: '2026-12-16T10:15:00.000Z',
-      paymentMethod: 'blockchain',
+      paymentMethod: 'upi',
     },
     {
       id: 'demo-d2',
@@ -135,7 +135,7 @@ export const DEMO_DONORS: Record<string, PublicDonor[]> = {
       campaignId: 'demo-aarav-cardiac',
       campaignTitle: 'Pediatric Congenital Heart Repair for 7-Year-Old Aarav',
       timestamp: '2026-12-14T08:20:00.000Z',
-      paymentMethod: 'blockchain',
+      paymentMethod: 'upi',
     },
   ],
   'demo-meera-oncology': [
@@ -146,7 +146,7 @@ export const DEMO_DONORS: Record<string, PublicDonor[]> = {
       campaignId: 'demo-meera-oncology',
       campaignTitle: 'Targeted Chemotherapy & Bone Marrow Care for Meera',
       timestamp: '2026-12-16T07:50:00.000Z',
-      paymentMethod: 'blockchain',
+      paymentMethod: 'upi',
     },
     {
       id: 'demo-d5',

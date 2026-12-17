@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { CheckCircle2, Clock, Lock, ShieldCheck, Stethoscope } from 'lucide-react';
+import { CheckCircle2, Clock, ShieldCheck, Stethoscope } from 'lucide-react';
 
 export interface TreatmentUpdateItem {
   id?: string;
@@ -15,7 +15,6 @@ interface MilestoneTimelineProps {
   targetAmount: number;
   releasedAmount?: number;
   isVerified: boolean;
-  chainCampaignId?: number;
   surgeryStatus?: 'Scheduled' | 'In Progress' | 'Completed';
   releasedSteps?: boolean[]; // [step0, step1, step2] optional from Member 3
   treatmentUpdates?: TreatmentUpdateItem[]; // optional from Member 4
@@ -26,22 +25,22 @@ const STAGES = [
     step: 0,
     label: 'Stage 1',
     percent: 30,
-    title: 'Admission Deposit & ICU Lock',
-    desc: 'Initial 30% tranche released to the hospital billing node once clinical admission and verification are confirmed.',
+    title: 'Admission Deposit',
+    desc: 'Initial 30% tranche recorded once clinical admission and verification are confirmed.',
   },
   {
     step: 1,
     label: 'Stage 2',
     percent: 40,
     title: 'Surgical / Therapy Execution',
-    desc: '40% tranche unlocked when the primary medical procedure or therapy cycle is initiated.',
+    desc: '40% tranche recorded when the primary medical procedure or therapy cycle is initiated.',
   },
   {
     step: 2,
     label: 'Stage 3',
     percent: 30,
-    title: 'Post-Op & Discharge Settlement',
-    desc: 'Final 30% tranche settled upon post-operative recovery and hospital discharge summary.',
+    title: 'Post-Op & Discharge',
+    desc: 'Final 30% tranche recorded after post-operative recovery and hospital discharge summary.',
   },
 ];
 
@@ -50,7 +49,6 @@ export default function MilestoneTimeline({
   targetAmount,
   releasedAmount,
   isVerified,
-  chainCampaignId,
   surgeryStatus,
   releasedSteps,
   treatmentUpdates,
@@ -74,23 +72,12 @@ export default function MilestoneTimeline({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
         <div>
           <span className="text-[11px] font-mono uppercase tracking-widest text-[#0F766E] font-semibold block">
-            Escrow &amp; Milestone Timeline
+            Milestone Timeline
           </span>
           <h2 id="milestone-timeline-heading" className="text-lg font-bold text-[#0F172A] mt-0.5">
             30% / 40% / 30% Release Breakdown
           </h2>
         </div>
-
-        <span
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium self-start sm:self-auto ${
-            chainCampaignId
-              ? 'bg-[#F0FDFA] text-[#0F766E] border border-[#99F6E4]'
-              : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0]'
-          }`}
-        >
-          <Lock className="w-3.5 h-3.5" />
-          <span>{chainCampaignId ? `On-Chain Escrow #${chainCampaignId}` : 'Escrow Registration Pending'}</span>
-        </span>
       </div>
 
       {/* Raised / Released / Remaining summary */}
@@ -109,21 +96,21 @@ export default function MilestoneTimeline({
 
         <div className="rounded-xl bg-[#ECFDF5]/60 border border-[#A7F3D0] p-4">
           <span className="text-[11px] font-mono uppercase tracking-wider text-[#047857] block">
-            Released to Hospital
+            Recorded as Released
           </span>
           <p className="text-lg font-bold text-[#059669] tabular-nums mt-1">
             {hasExplicitReleased ? `₹${safeReleased.toLocaleString()}` : '₹0 (Pending Sync)'}
           </p>
           <span className="text-[11px] text-[#047857]">
             {hasExplicitReleased
-              ? 'Verified milestone payouts'
-              : 'Synced when on-chain tranche is released'}
+              ? 'Recorded by platform staff'
+              : 'Updated when a release is recorded'}
           </span>
         </div>
 
         <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4">
           <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] block">
-            Remaining in Custody
+            Not Yet Released
           </span>
           <p className="text-lg font-bold text-[#0F172A] tabular-nums mt-1">
             ₹{remainingAmount.toLocaleString()}
@@ -180,7 +167,7 @@ export default function MilestoneTimeline({
                   ) : (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] text-[11px] font-medium">
                       <Clock className="w-3 h-3" />
-                      {isVerified ? 'Locked Until Milestone' : 'Awaiting Verification'}
+                      {isVerified ? 'Waiting for Milestone' : 'Awaiting Verification'}
                     </span>
                   )}
                 </div>

@@ -40,21 +40,21 @@ const ClinicalHuman3D = dynamic(() => import('@/components/ClinicalHuman3D'), {
 
 const easeOutExpo = [0.22, 1, 0.36, 1] as const;
 
-const ESCROW_STAGES = [
+const RELEASE_STAGES = [
   {
     index: '01',
     title: 'Hospital Verification First',
-    body: 'Admission records and treatment estimates are reviewed by the hospital before milestone escrow tranches can be unlocked.',
+    body: 'Admission records and treatment estimates are reviewed by the hospital before milestone releases can be recorded.',
   },
   {
     index: '02',
-    title: 'Multi-Rail Escrow Custody',
-    body: 'Contributions via UPI or card are held in milestone-based escrow. Every transaction issues an 80G-compliant receipt.',
+    title: 'Payments Through Razorpay',
+    body: 'UPI and card payments are processed by Razorpay and are not held in escrow. Each donation gets a sample receipt, not a tax certificate.',
   },
   {
     index: '03',
     title: 'Three-Stage Release (30% / 40% / 30%)',
-    body: 'Escrowed funds disburse in three verified stages: 30% on admission, 40% during surgical/therapy execution, and 30% at discharge.',
+    body: 'Staff record releases in three stages: 30% on admission, 40% during surgery/therapy, and 30% at discharge.',
   },
 ];
 
@@ -86,7 +86,6 @@ export default function MediTrustLanding() {
             hasDocument: Boolean(raw.hasDocument),
             hasAIStory: Boolean(raw.hasAIStory),
             createdAt: String(raw.createdAt || ''),
-            chainCampaignId: typeof raw.chainCampaignId === 'number' ? raw.chainCampaignId : undefined,
             aiTrustScore: typeof raw.aiTrustScore === 'number' ? raw.aiTrustScore : undefined,
             verificationStatus:
               raw.verificationStatus === 'verified' ||
@@ -171,7 +170,7 @@ export default function MediTrustLanding() {
               Active Cases
             </a>
             <a href="#how-it-works" className="hover:text-[#0F172A] transition-colors">
-              Escrow Model
+              How It Works
             </a>
             <a href="#metrics" className="hover:text-[#0F172A] transition-colors">
               Transparency
@@ -228,7 +227,7 @@ export default function MediTrustLanding() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="block px-3 py-2.5 rounded-lg text-[#334155] hover:bg-[#F8FAFC]"
                 >
-                  Escrow Model (30/40/30)
+                  Release Stages (30/40/30)
                 </a>
                 <a
                   href="#metrics"
@@ -269,7 +268,7 @@ export default function MediTrustLanding() {
                 className="lg:col-span-5 space-y-6"
               >
                 <p className="text-xs font-mono uppercase tracking-widest text-[#0F766E] font-semibold">
-                  Milestone Escrow Medical Crowdfunding
+                  Verified Medical Crowdfunding
                 </p>
 
                 <h1 className="text-3xl sm:text-[44px] font-bold tracking-tight text-[#0F172A] leading-[1.1]">
@@ -277,7 +276,7 @@ export default function MediTrustLanding() {
                 </h1>
 
                 <p className="text-[15px] text-[#475569] leading-relaxed max-w-lg">
-                  MediTrust pairs hospital-signed admission records with 3-tranche verified escrow, so funds settle to verified treatment, never personal accounts.
+                  MediTrust checks hospital admission records and tracks releases in three treatment stages.
                 </p>
 
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
@@ -303,11 +302,11 @@ export default function MediTrustLanding() {
                   </div>
                   <div>
                     <div className="text-xl font-bold text-[#0F172A] tabular-nums">30/40/30</div>
-                    <div className="text-xs text-[#64748B] mt-0.5">Tranche Escrow</div>
+                    <div className="text-xs text-[#64748B] mt-0.5">Release Stages</div>
                   </div>
                   <div>
                     <div className="text-xl font-bold text-[#0F172A] tabular-nums">Sample</div>
-                    <div className="text-xs text-[#64748B] mt-0.5">80G Tax Receipt</div>
+                    <div className="text-xs text-[#64748B] mt-0.5">Tax Receipt</div>
                   </div>
                 </div>
               </motion.div>
@@ -368,7 +367,7 @@ export default function MediTrustLanding() {
               <p className="text-sm text-[#64748B] mt-1">
                 {isUsingDemo
                   ? 'Showing demo patient cases until live appeals are published in Firestore.'
-                  : 'Select any campaign to inspect milestone escrow progress, donor ledger, and donate without logging in.'}
+                  : 'Select any campaign to inspect milestone progress, donor ledger, and donate without logging in.'}
               </p>
             </div>
             <Link
@@ -468,7 +467,7 @@ export default function MediTrustLanding() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
             <div className="max-w-2xl mb-10 sm:mb-12">
               <p className="text-xs font-mono uppercase tracking-widest text-[#0F766E] font-semibold">
-                Escrow Architecture
+                How It Works
               </p>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] mt-2">
                 How funds move from donor to hospital (30% / 40% / 30%)
@@ -476,7 +475,7 @@ export default function MediTrustLanding() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10">
-              {ESCROW_STAGES.map((stage) => (
+              {RELEASE_STAGES.map((stage) => (
                 <div key={stage.index} className="border-t-2 border-[#0F766E] pt-5 space-y-2.5">
                   <span className="text-xs font-mono font-semibold text-[#0F766E]">{stage.index}</span>
                   <h3 className="text-base font-semibold text-[#0F172A]">{stage.title}</h3>
@@ -527,8 +526,8 @@ export default function MediTrustLanding() {
               <div className="divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]">
                 {[
                   { icon: FileCheck2, label: 'ICD-10 Document Auditing', desc: 'Prescriptions and bills cross-checked before publishing.' },
-                  { icon: Lock, label: 'Milestone-Locked Smart Escrow', desc: 'Zero lump-sum transfers to personal bank accounts.' },
-                  { icon: ReceiptText, label: '80G Receipts', desc: 'Downloadable tax certificates for every contribution.' },
+                  { icon: Lock, label: 'Milestone Tracking', desc: 'Releases are recorded in three treatment stages.' },
+                  { icon: ReceiptText, label: 'Sample Receipts', desc: 'For reference only; not valid for tax claims.' },
                   { icon: ShieldCheck, label: 'Hospital Authority Sign-Off', desc: 'Direct billing node confirmation for each tranche.' },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -570,9 +569,9 @@ export default function MediTrustLanding() {
           <div className="space-y-2.5">
             <span className="font-semibold text-[#0F172A] block">Compliance</span>
             <ul className="space-y-2 text-[#64748B]">
-              <li><a href="#how-it-works" className="hover:text-[#0F172A]">30/40/30 Escrow Model</a></li>
+              <li><a href="#how-it-works" className="hover:text-[#0F172A]">30/40/30 Release Stages</a></li>
               <li><a href="#metrics" className="hover:text-[#0F172A]">Live Metrics</a></li>
-              <li><span>Sample 80G Tax Receipts</span></li>
+              <li><span>Sample Receipts</span></li>
             </ul>
           </div>
         </div>
@@ -580,7 +579,7 @@ export default function MediTrustLanding() {
         <div className="border-t border-[#E2E8F0] py-5">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#64748B]">
             <p>&copy; {new Date().getFullYear()} MediTrust. All rights reserved.</p>
-            <span className="font-mono text-[11px]">ICD-10 &middot; AI Audit &middot; 3-Tranche Escrow</span>
+            <span className="font-mono text-[11px]">ICD-10 &middot; AI Audit &middot; 3-Stage Tracking</span>
           </div>
         </div>
       </footer>

@@ -18,7 +18,7 @@ export const NAV_GROUPS: {
   {
     group: "Clinical Operations",
     items: [
-      { id: "donor", label: "Active Cases", subtitle: "Verified medical appeals & escrow funding", icon: HeartHandshake },
+      { id: "donor", label: "Active Cases", subtitle: "Verified medical appeals & funding", icon: HeartHandshake },
       { id: "patient", label: "Submit Appeal", subtitle: "Create a new hospital-backed campaign", icon: Plus },
       { id: "triage", label: "AI Triage", subtitle: "ICD-10 coding & cost estimation", icon: Sparkles },
     ],
@@ -28,7 +28,7 @@ export const NAV_GROUPS: {
     items: [
       { id: "admin", label: "Verification Hub", subtitle: "Hospital sign-off & audit log", icon: ShieldCheck },
       { id: "csr", label: "CSR Matching Pools", subtitle: "Corporate 1:1 & 2:1 matching funds", icon: Layers },
-      { id: "receipts", label: "ERP & 80G Vault", subtitle: "Tax exemption certificates & hashes", icon: FileText },
+      { id: "receipts", label: "Receipts Vault", subtitle: "Sample receipts & references", icon: FileText },
       { id: "leaderboard", label: "Top Donors", subtitle: "Top supporters & live contributions", icon: Trophy },
     ],
   },

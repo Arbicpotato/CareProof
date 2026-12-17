@@ -37,7 +37,6 @@ export interface Campaign {
   hasAIStory: boolean;
   createdAt: string;
   patientPhone?: string;
-  chainCampaignId?: number;
   ipfsCid?: string;
   icdCode?: string;
   icd10Code?: string;
@@ -109,8 +108,7 @@ export interface MedicalReceipt {
   icdCode: string;
   amountInr: number;
   csrMatchedAmount?: number;
-  amountEth: string;
-  paymentMethod: "upi" | "card" | "netbanking" | "blockchain";
+  paymentMethod: "upi" | "card" | "netbanking";
   taxExemptionCode: string;
   timestamp: string;
   qrChecksum: string;
@@ -202,7 +200,7 @@ export function calculateTriageMetrics(
   const csrFunds = [
     `Tata Trusts Emergency Healthcare Fund (${_hospitalName || "Partner Hospital"})`,
     "Reliance Foundation Medical Relief Pool",
-    "Apollo Care Philanthropic Escrow",
+    "Apollo Care Philanthropic Fund",
     "PM National Relief Healthcare Reserve"
   ];
   const hashIndex = cleanDisease.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % csrFunds.length;

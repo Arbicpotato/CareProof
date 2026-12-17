@@ -5,7 +5,7 @@ const MILESTONE_LABELS: Record<number, { title: string; percent: number; summary
   0: {
     title: 'Admission Deposit',
     percent: 30,
-    summary: 'Patient has been admitted and initial clinical intake & ICU stabilization deposit has been settled to the hospital.',
+    summary: 'Patient has been admitted and initial clinical intake & ICU stabilization deposit release has been recorded.',
   },
   1: {
     title: 'Surgical Execution',
@@ -13,9 +13,9 @@ const MILESTONE_LABELS: Record<number, { title: string; percent: number; summary
     summary: 'The primary surgical/medical procedure has been executed and verified by the treating hospital team.',
   },
   2: {
-    title: 'Post-Op Settlement',
+    title: 'Post-Op & Discharge',
     percent: 30,
-    summary: 'Post-operative recovery is complete and final hospital discharge settlement has been cleared.',
+    summary: 'Post-operative recovery is complete and the final release has been recorded.',
   },
 };
 
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
 
     const recipients = Array.from(donorMap.values());
     const resendApiKey = process.env.RESEND_API_KEY;
-    const fromEmail = process.env.RESEND_FROM_EMAIL || 'MediTrust Escrow <onboarding@resend.dev>';
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'MediTrust <onboarding@resend.dev>';
     const webhookUrl = process.env.EMAIL_WEBHOOK_URL;
 
     let emailsSent = 0;
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
           <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px; font-size: 12px; color: #475569;">
             <div><strong>Patient:</strong> ${patientName || 'Verified Patient'} (${disease || 'Clinical Care'})</div>
             <div><strong>Hospital:</strong> ${hospitalName || 'Partner Hospital'}</div>
-            ${txHash ? `<div style="word-break: break-all;"><strong>Escrow Tx Hash:</strong> ${txHash}</div>` : ''}
+            ${txHash ? `<div style="word-break: break-all;"><strong>Reference:</strong> ${txHash}</div>` : ''}
           </div>
           <p style="font-size: 12px; color: #64748B; margin-top: 20px;">
             Thank you for making verified healthcare possible.

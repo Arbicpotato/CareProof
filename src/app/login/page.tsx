@@ -35,12 +35,12 @@ const ROLE_META: Record<
   patient: {
     label: 'Patient / Donor',
     short: 'Patient',
-    headline: 'Access verified medical appeals and sample 80G receipts.',
+    headline: 'Access verified medical appeals and sample receipts.',
     summary: 'Submit clinical fundraising appeals or support hospital-verified patient milestones.',
     permissions: [
       'Create & track patient healthcare appeals',
-      'Contribute via UPI or card into escrow',
-      'Download 80G-compliant tax exemption certificates',
+      'Contribute via UPI or card through Razorpay',
+      'Download sample donation receipts',
     ],
   },
   doctor: {
@@ -51,14 +51,14 @@ const ROLE_META: Record<
     permissions: [
       'Review & digitally sign patient admission records',
       'Run RAG AI clinical alignment audits',
-      'Confirm surgical completion for escrow payout',
+      'Confirm surgical completion to record a release',
     ],
   },
   admin: {
     label: 'Hospital Admin',
     short: 'Admin',
-    headline: 'Manage hospital billing nodes and 3-tranche escrow.',
-    summary: 'Oversee institutional compliance, hospital cost splits, and 3-tranche disbursements.',
+    headline: 'Manage hospital billing nodes and 3-stage releases.',
+    summary: 'Oversee institutional compliance, hospital cost splits, and 3-stage release records.',
     permissions: [
       'Verify partner hospital billing nodes',
       'Authorize 30% / 40% / 30% tranches',
@@ -247,7 +247,7 @@ export default function LoginPage() {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <FileCheck2 className="w-3.5 h-3.5 text-emerald-400" />
-            Sample 80G Receipts
+            Sample Receipts
           </span>
         </div>
       </aside>

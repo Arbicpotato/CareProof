@@ -15,10 +15,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MediTrust — Verified Medical Crowdfunding & Clinical Escrow",
+  title: "MediTrust — Verified Medical Crowdfunding",
   description:
-    "Institutional-grade medical crowdfunding powered by AI document verification, milestone-locked clinical escrow, and real-time hospital settlement.",
-  keywords: ["hospital", "healthcare", "medical", "crowdfunding", "escrow", "ai-audit"],
+    "Institutional-grade medical crowdfunding powered by AI document verification and milestone tracking.",
+  keywords: ["hospital", "healthcare", "medical", "crowdfunding", "ai-audit"],
 };
 
 export default function RootLayout({

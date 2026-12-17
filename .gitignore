@@ -44,8 +44,4 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# blockchain
-blockchain/node_modules
-blockchain/artifacts
-blockchain/cache
 

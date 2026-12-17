@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Heart, Link2, ShieldCheck, Users } from 'lucide-react';
+import { Heart, ShieldCheck, Users } from 'lucide-react';
 import type { PublicDonor } from '@/lib/demoCampaigns';
 
 interface DonorListProps {
@@ -9,19 +9,9 @@ interface DonorListProps {
   loading?: boolean;
 }
 
-function formatPaymentBadge(donor: PublicDonor): {
-  label: string;
-  isEscrow: boolean;
-} | null {
+function formatPaymentBadge(donor: PublicDonor): { label: string } | null {
   const raw = (donor.paymentMethod || donor.paymentType || '').toLowerCase().trim();
-  if (!raw) return null;
-  if (raw === 'blockchain' || raw === 'web3' || raw === 'eth' || raw === 'wallet') {
-    return { label: 'Web3 Escrow', isEscrow: true };
-  }
-  if (raw === 'upi' || raw === 'card' || raw === 'razorpay' || raw === 'netbanking') {
-    return { label: 'Razorpay (Non-Escrow)', isEscrow: false };
-  }
-  return { label: raw.toUpperCase(), isEscrow: false };
+  return raw ? { label: 'Razorpay' } : null;
 }
 
 function formatTimestamp(ts: string): string {
@@ -96,18 +86,8 @@ export default function DonorList({ donors, loading = false }: DonorListProps) {
                         {displayName}
                       </span>
                       {badge && (
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                            badge.isEscrow
-                              ? 'bg-[#F0FDFA] text-[#0F766E] border border-[#99F6E4]'
-                              : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0]'
-                          }`}
-                        >
-                          {badge.isEscrow ? (
-                            <Link2 className="w-2.5 h-2.5" />
-                          ) : (
-                            <ShieldCheck className="w-2.5 h-2.5" />
-                          )}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0]">
+                          <ShieldCheck className="w-2.5 h-2.5" />
                           <span>{badge.label}</span>
                         </span>
                       )}

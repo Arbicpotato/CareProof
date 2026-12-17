@@ -70,7 +70,6 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
             hasDocument: Boolean(raw.hasDocument),
             hasAIStory: Boolean(raw.hasAIStory),
             createdAt: String(raw.createdAt || ''),
-            chainCampaignId: typeof raw.chainCampaignId === 'number' ? raw.chainCampaignId : undefined,
             icdCode: typeof raw.icdCode === 'string' ? raw.icdCode : undefined,
             aiTrustScore: typeof raw.aiTrustScore === 'number' ? raw.aiTrustScore : undefined,
             surgeryStatus:
@@ -442,24 +441,24 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
               </div>
             </article>
 
-            {/* Honest Milestone Escrow Notice */}
+            {/* Payment notice */}
             <section
-              aria-label="Milestone Escrow Disclosure"
+              aria-label="Payment disclosure"
               className="rounded-2xl border border-[#99F6E4] bg-[#F0FDFA] p-5 space-y-2.5"
             >
               <div className="flex items-center gap-2 text-sm font-bold text-[#0F766E]">
                 <Lock className="w-4 h-4 shrink-0" />
-                <span>How Milestone Escrow Works on This Campaign</span>
+                <span>How Payments Work on This Campaign</span>
               </div>
               <ul className="text-xs text-[#134E4A] space-y-1.5 leading-relaxed list-disc pl-5">
                 <li>
-                  <strong>Web3 Wallet Donations:</strong> Held directly by the MediTrust smart contract and released to the hospital in three verified stages (<strong>30%</strong> admission, <strong>40%</strong> surgery/therapy, <strong>30%</strong> post-op discharge).
+                  <strong>Payments:</strong> UPI, card and net banking payments go through Razorpay. They are <strong>not held in escrow</strong>.
                 </li>
                 <li>
-                  <strong>Razorpay Payments (UPI / Card / NetBanking):</strong> Processed via Razorpay and <strong>NOT held by the smart contract</strong>.
+                  <strong>Releases:</strong> Staff record releases in three stages (<strong>30%</strong> admission, <strong>40%</strong> surgery/therapy, <strong>30%</strong> discharge). This is a record only and does not move money.
                 </li>
                 <li>
-                  <strong>Tax Receipts:</strong> Any 80G tax receipt displayed or downloaded is a <strong>sample</strong> certificate unless issued by a registered organisation.
+                  <strong>Tax Receipts:</strong> Receipts are <strong>samples</strong> and are not valid for tax claims.
                 </li>
               </ul>
             </section>
@@ -470,7 +469,6 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
               targetAmount={safeTarget}
               releasedAmount={campaign.releasedAmount}
               isVerified={isVerified}
-              chainCampaignId={campaign.chainCampaignId}
               surgeryStatus={campaign.surgeryStatus}
               treatmentUpdates={campaign.treatmentUpdates}
             />
@@ -524,7 +522,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
               </button>
 
               <p className="text-[11px] text-[#64748B] text-center leading-relaxed">
-                Web3 wallet donations lock in 30% / 40% / 30% escrow. Razorpay payments are not smart-contract held.
+                Payments go through Razorpay and are not held in escrow.
               </p>
             </div>
 

@@ -126,7 +126,7 @@ export default function DonorFeedTab({
       if (res.ok && data.thankYouMessage) {
         setThankYouBanner(data.thankYouMessage);
         if (data.emailStatus === "sent") {
-          showToast(`Thank-you email & 80G receipt sent to ${params.donorEmail}.`, "success");
+          showToast(`Thank-you email & sample receipt sent to ${params.donorEmail}.`, "success");
         } else {
           showToast("Thank-you receipt logged in Firestore (configure RESEND_API_KEY for SMTP/email delivery).", "info");
         }
@@ -167,7 +167,7 @@ export default function DonorFeedTab({
 
   const processRazorpayDonation = async () => {
     if (!donorName || !donorEmail) {
-      showToast("Please enter your full name and email for the 80G receipt.", "error");
+      showToast("Please enter your full name and email for your receipt.", "error");
       return;
     }
     if (donationAmount <= 0 || !selectedCampaign) return;
@@ -201,8 +201,8 @@ export default function DonorFeedTab({
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: "MediTrust Clinical Escrow",
-        description: `Escrow support for ${selectedCampaign.patientName}`,
+        name: "MediTrust",
+        description: `Support for ${selectedCampaign.patientName}`,
         order_id: orderData.orderId,
         prefill: {
           name: donorName,
@@ -745,10 +745,10 @@ export default function DonorFeedTab({
                   <Loader2 className="w-10 h-10 text-[#0F766E] animate-spin" />
                   <div className="space-y-1">
                     <h3 className="text-sm font-bold text-[#0F172A] uppercase tracking-wider font-mono">
-                      Finalizing Escrow Settlement
+                      Confirming Payment
                     </h3>
                     <p className="text-xs text-[#64748B]">
-                      Verifying payment, updating Firestore, and sending 80G receipt...
+                      Verifying payment, updating Firestore, and sending your sample receipt...
                     </p>
                   </div>
                 </div>
@@ -771,13 +771,13 @@ export default function DonorFeedTab({
                   <div className="print-receipt-only border border-dashed border-[#D1D5DB] rounded-2xl p-6 bg-[#FAF9F6] space-y-5 text-[#111827]">
                     <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-4">
                       <div>
-                        <h4 className="text-sm font-bold text-[#111827]">MediTrust Escrow Receipt</h4>
+                        <h4 className="text-sm font-bold text-[#111827]">MediTrust Sample Receipt</h4>
                         <span className="text-[10px] font-mono text-[#6B7280] uppercase">
-                          Verified Clinical Escrow
+                          Payment Verified
                         </span>
                       </div>
                       <span className="border border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] px-2.5 py-1 rounded-md text-[10px] font-semibold">
-                        Escrow Signed
+                        Recorded
                       </span>
                     </div>
 
@@ -820,10 +820,10 @@ export default function DonorFeedTab({
                       <div className="border-t border-[#E5E7EB] pt-4 flex items-center justify-between gap-4">
                         <div className="space-y-1">
                           <span className="text-[10px] font-mono uppercase tracking-wider text-[#0F766E] font-semibold block">
-                            QR-Verified 80G Receipt
+                            QR-Verified Sample Receipt
                           </span>
                           <p className="text-[11px] text-[#6B7280] leading-snug">
-                            Scan to verify Firestore &amp; ledger hash publicly.
+                            Scan to verify Firestore &amp; payment reference publicly.
                           </p>
                           <Link
                             href={`/verify/${encodeURIComponent(latestReceiptId)}`}
@@ -838,7 +838,7 @@ export default function DonorFeedTab({
                           src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(
                             `${typeof window !== "undefined" ? window.location.origin : ""}/verify/${encodeURIComponent(latestReceiptId)}`
                           )}&color=0F766E`}
-                          alt="80G Receipt Verification QR"
+                          alt="Receipt verification QR"
                           width={68}
                           height={68}
                           unoptimized
@@ -881,7 +881,7 @@ export default function DonorFeedTab({
                   <div>
                     <h3 className="text-base font-bold text-[#111827]">Secure Medical Contribution</h3>
                     <p className="text-xs text-[#6B7280] mt-0.5">
-                      100% of funds settle directly to hospital-verified escrow milestones.
+                      Paid through Razorpay. Payments are not held in escrow.
                     </p>
                   </div>
 
@@ -943,7 +943,7 @@ export default function DonorFeedTab({
 
                   <div>
                     <label className="text-[11px] font-semibold text-[#4B5563] block mb-1">
-                      Email Address (For Automated Thank-You &amp; 80G Receipt)
+                      Email Address (For Automated Thank-You &amp; Sample Receipt)
                     </label>
                     <input
                       type="email"
@@ -978,7 +978,7 @@ export default function DonorFeedTab({
                       <span className="font-mono text-[11px] text-[#0F766E]">UPI · Cards · NetBanking</span>
                     </div>
                     <p className="text-[11px] text-[#64748B] leading-relaxed">
-                      Opens the official Razorpay payment modal, verifies the HMAC signature on the server, and emails your 80G receipt automatically.
+                      Opens the official Razorpay payment modal, verifies the HMAC signature on the server, and emails your sample receipt automatically.
                     </p>
                     <button
                       type="button"

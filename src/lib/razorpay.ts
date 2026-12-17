@@ -1,5 +1,4 @@
 import { recordDonation } from './donations';
-import { INR_TO_ETH_RATE } from './rates';
 
 /** Reads amount and campaign from Razorpay itself, never from the browser. */
 export async function recordRazorpayPayment(paymentId: string) {
@@ -17,7 +16,6 @@ export async function recordRazorpayPayment(paymentId: string) {
     paymentRef: payment.id,
     campaignId: notes.campaignId,
     amountInr,
-    amountEth: `${(amountInr / INR_TO_ETH_RATE).toFixed(4)} ETH`,
     method: 'upi',
     donorUid: notes.donorUid,
     donorName: notes.donorName,
