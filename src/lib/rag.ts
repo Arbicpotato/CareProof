@@ -76,6 +76,87 @@ export const medicalGuidelines: MedicalGuideline[] = [
     guidelineText: "Management of third-degree burn trauma spanning over 30% body surface area requires sterile burn ICU isolation, fluid resuscitation protocols (Parkland formula), daily enzymatic debridement, split-thickness skin grafts, and systemic broad-spectrum antibiotics.",
     averageCostRange: "₹4,00,000 - ₹8,00,000",
     verifiableCriteria: ["debridement", "skin graft", "burn icu", "fluid resuscitation", "antibiotic", "plastic surgery"]
+  },
+  {
+    id: "guide_angioplasty",
+    disease: "Coronary Angioplasty (PTCA & Stent)",
+    category: "Cardiology",
+    icdCode: "ICD-10 I25.1",
+    guidelineText: "Percutaneous transluminal coronary angioplasty (PTCA) requires coronary angiography, drug-eluting stents (DES), balloon catheterization, cath-lab consumables, cardiac ICU monitoring, and dual antiplatelet therapy (Ticagrelor or Clopidogrel).",
+    averageCostRange: "₹1,50,000 - ₹3,50,000",
+    verifiableCriteria: ["angioplasty", "ptca", "stent", "angiography", "cath lab", "ticagrelor", "cardiology"]
+  },
+  {
+    id: "guide_valve_replacement",
+    disease: "Cardiac Valve Replacement (AVR/MVR)",
+    category: "Cardiology",
+    icdCode: "ICD-10 I35.0",
+    guidelineText: "Aortic or mitral valve replacement requires prosthetic mechanical or bioprosthetic valve implants, cardiopulmonary bypass perfusion, transesophageal echocardiography (TEE), ICU ventilation, and lifelong anticoagulation monitoring (Warfarin/INR).",
+    averageCostRange: "₹4,50,000 - ₹8,50,000",
+    verifiableCriteria: ["valve", "avr", "mvr", "prosthetic", "echocardiography", "warfarin", "cardiopulmonary"]
+  },
+  {
+    id: "guide_laminectomy",
+    disease: "Spine Laminectomy & Discectomy",
+    category: "Orthopedics & Spine",
+    icdCode: "ICD-10 M51.1",
+    guidelineText: "Lumbar or cervical laminectomy and microdiscectomy for severe disc prolapse or cord compression requires MRI spine confirmation, operating microscope, neural decompression, C-arm fluoroscopy, and structured neuro-rehabilitation.",
+    averageCostRange: "₹2,20,000 - ₹4,50,000",
+    verifiableCriteria: ["laminectomy", "discectomy", "mri", "decompression", "spine", "fluoroscopy", "rehab"]
+  },
+  {
+    id: "guide_nicu_preterm",
+    disease: "NICU Preterm & Neonatal Intensive Care",
+    category: "Pediatrics & Neonatology",
+    icdCode: "ICD-10 P07.3",
+    guidelineText: "Preterm neonatal care (<32 weeks gestation or <1500g birth weight) requires Level-III NICU incubator warming, surfactant therapy, CPAP/mechanical ventilation, phototherapy, parenteral nutrition, and sepsis screening panels.",
+    averageCostRange: "₹3,00,000 - ₹7,50,000",
+    verifiableCriteria: ["nicu", "preterm", "surfactant", "cpap", "incubator", "phototherapy", "neonatal"]
+  },
+  {
+    id: "guide_dialysis_renal",
+    disease: "Hemodialysis & AV Fistula Access",
+    category: "Nephrology",
+    icdCode: "ICD-10 N18.5",
+    guidelineText: "End-stage renal disease maintenance requires arteriovenous (AV) fistula creation or tunneled dialysis catheter placement, thrice-weekly hemodialysis sessions, erythropoietin injections, and monthly renal electrolyte monitoring.",
+    averageCostRange: "₹1,20,000 - ₹3,00,000",
+    verifiableCriteria: ["hemodialysis", "dialysis", "fistula", "nephrology", "erythropoietin", "creatinine"]
+  },
+  {
+    id: "guide_ortho_trauma",
+    disease: "Orthopedic Polytrauma & Joint Reconstruction",
+    category: "Orthopedics",
+    icdCode: "ICD-10 S72.0",
+    guidelineText: "Complex femur, pelvic, or joint fractures require open reduction internal fixation (ORIF), titanium locking plates or intramedullary nails, modular joint prostheses, C-arm imaging, blood transfusions, and post-op DVT prophylaxis.",
+    averageCostRange: "₹2,50,000 - ₹6,00,000",
+    verifiableCriteria: ["orif", "titanium", "fracture", "implant", "prosthesis", "orthopedic", "physiotherapy"]
+  },
+  {
+    id: "guide_pediatric_chd",
+    disease: "Pediatric Congenital Heart Defect Repair",
+    category: "Pediatric Cardiology",
+    icdCode: "ICD-10 Q21.0",
+    guidelineText: "Surgical correction of Tetralogy of Fallot, VSD, or ASD in infants requires pediatric cardiopulmonary bypass, intracardiac patch closure, pediatric ICU ventilation, inotropic support, and serial 2D echocardiography.",
+    averageCostRange: "₹3,50,000 - ₹7,00,000",
+    verifiableCriteria: ["vsd", "asd", "fallot", "congenital", "pediatric icu", "echocardiography", "cardiac"]
+  },
+  {
+    id: "guide_stroke_icu",
+    disease: "Acute Ischemic Stroke & Neuro-ICU",
+    category: "Neurology",
+    icdCode: "ICD-10 I63.9",
+    guidelineText: "Acute stroke intervention requires emergency CT/MRI brain angiography, IV thrombolysis (Alteplase/Tenecteplase) or mechanical thrombectomy, neuro-ICU monitoring, airway management, and early neuro-rehabilitation.",
+    averageCostRange: "₹3,00,000 - ₹7,00,000",
+    verifiableCriteria: ["stroke", "thrombolysis", "thrombectomy", "neuro icu", "ct brain", "alteplase", "tenecteplase"]
+  },
+  {
+    id: "guide_sepsis_ards",
+    disease: "Septic Shock & ARDS Critical Care",
+    category: "Critical Care",
+    icdCode: "ICD-10 R65.2",
+    guidelineText: "Severe sepsis with Acute Respiratory Distress Syndrome requires prolonged ICU ventilator support, vasopressor infusions (Norepinephrine), broad-spectrum IV carbapenems/antifungals, arterial line monitoring, and serial procalcitonin cultures.",
+    averageCostRange: "₹3,50,000 - ₹8,50,000",
+    verifiableCriteria: ["sepsis", "ards", "ventilator", "vasopressor", "norepinephrine", "icu", "culture"]
   }
 ];
 
@@ -98,44 +179,79 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   return dotProduct(a, b) / (magA * magB);
 }
 
+/** BM25-inspired IDF-weighted keyword & disease match score normalized to [0, 1]. */
+function computeBm25KeywordScore(
+  guide: MedicalGuideline,
+  disease: string,
+  targetText: string,
+  keywordIdf: Map<string, number>
+): number {
+  const cleanDisease = disease.toLowerCase().trim();
+  const guideDisease = guide.disease.toLowerCase();
+  let diseaseBoost = 0;
+
+  if (cleanDisease && (guideDisease.includes(cleanDisease) || cleanDisease.includes(guideDisease))) {
+    diseaseBoost = 0.45;
+  } else if (cleanDisease) {
+    const tokens = cleanDisease.split(/\s+/).filter((t) => t.length > 3);
+    const hits = tokens.filter((t) => guideDisease.includes(t) || guide.category.toLowerCase().includes(t)).length;
+    if (tokens.length > 0) diseaseBoost = (hits / tokens.length) * 0.35;
+  }
+
+  let matchedWeight = 0;
+  let totalWeight = 0;
+  const k1 = 1.2;
+
+  for (const keyword of guide.verifiableCriteria) {
+    const kw = keyword.toLowerCase();
+    const idf = keywordIdf.get(kw) ?? 1;
+    totalWeight += idf;
+
+    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const tf = (targetText.match(new RegExp(escaped, 'g')) || []).length;
+    if (tf > 0) {
+      const tfNorm = (tf * (k1 + 1)) / (tf + k1);
+      matchedWeight += idf * Math.min(1, tfNorm / 1.5);
+    }
+  }
+
+  const kwScore = totalWeight > 0 ? (matchedWeight / totalWeight) * 0.55 : 0;
+  return Math.min(1, diseaseBoost + kwScore);
+}
+
+function buildKeywordIdfMap(): Map<string, number> {
+  const docFreq = new Map<string, number>();
+  for (const guide of medicalGuidelines) {
+    for (const kw of new Set(guide.verifiableCriteria.map((k) => k.toLowerCase()))) {
+      docFreq.set(kw, (docFreq.get(kw) ?? 0) + 1);
+    }
+  }
+  const n = medicalGuidelines.length;
+  const idfMap = new Map<string, number>();
+  for (const [kw, df] of docFreq.entries()) {
+    idfMap.set(kw, Math.log(1 + (n - df + 0.5) / (df + 0.5)));
+  }
+  return idfMap;
+}
+
 function retrieveGuidelinesByKeyword(
   disease: string,
   ocrText: string
 ): { guideline: MedicalGuideline; score: number }[] {
   const targetText = `${disease} ${ocrText}`.toLowerCase();
-  const results = medicalGuidelines.map((guide) => {
-    let score = 0;
-    // Weight 1: Exact disease match or partial string matching
-    if (guide.disease.toLowerCase().includes(disease.toLowerCase()) || disease.toLowerCase().includes(guide.disease.toLowerCase())) {
-      score += 0.5;
-    }
+  const idfMap = buildKeywordIdfMap();
 
-    // Weight 2: Count keyword overlaps in scanned OCR text
-    let overlaps = 0;
-    guide.verifiableCriteria.forEach((keyword) => {
-      if (targetText.includes(keyword)) {
-        overlaps++;
-      }
-    });
-
-    const overlapScore = guide.verifiableCriteria.length > 0
-      ? (overlaps / guide.verifiableCriteria.length) * 0.5
-      : 0;
-
-    return {
-      guideline: guide,
-      score: score + overlapScore
-    };
-  });
-
-  // Sort descending by calculated score and return top 2
-  return results
+  return medicalGuidelines
+    .map((guideline) => ({
+      guideline,
+      score: computeBm25KeywordScore(guideline, disease, targetText, idfMap),
+    }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, 2);
+    .slice(0, 3);
 }
 
 // -------------------------------------------------------------
-// RAG Retrieval Engine (Google Gemini Version)
+// Hybrid RAG Retrieval Engine (Gemini Embeddings + BM25 Keywords)
 // -------------------------------------------------------------
 export async function retrieveGuidelines(
   disease: string,
@@ -143,49 +259,46 @@ export async function retrieveGuidelines(
 ): Promise<{ guideline: MedicalGuideline; score: number }[]> {
   const apiKey = process.env.GEMINI_API_KEY;
   const targetText = `${disease} ${ocrText}`.toLowerCase();
+  const idfMap = buildKeywordIdfMap();
 
-  // --- FALLBACK MODE: Pure TF-IDF/Keyword Matching if Gemini API Key is not set ---
+  // --- FALLBACK MODE: Pure BM25 Keyword Matching if Gemini API Key is not set ---
   if (!apiKey || apiKey === "mock-key" || apiKey.trim() === "") {
-    console.log("Gemini RAG Engine operating in offline Keyword Similarity Fallback mode.");
+    console.log("Gemini RAG Engine operating in offline BM25 Keyword Similarity Fallback mode.");
     return retrieveGuidelinesByKeyword(disease, ocrText);
   }
 
-  // --- VECTOR MODE: Google Gemini 768-dimensional Embeddings & Cosine Similarity ---
+  // --- HYBRID VECTOR + BM25 MODE: 65% Dense Cosine Similarity + 35% BM25 Keyword Score ---
   try {
     const genAI = new GoogleGenerativeAI(apiKey);
     const embeddingModel = genAI.getGenerativeModel({ model: "text-embedding-004" });
 
-    // 1. Generate query embedding vector using Gemini text-embedding-004
     const queryResponse = await embeddingModel.embedContent(targetText);
     const queryVector = queryResponse.embedding.values;
 
-    // 2. Load or compute embeddings for each reference guideline
     const results = await Promise.all(
       medicalGuidelines.map(async (guide) => {
         let guideVector = embeddingsCache[guide.id];
 
         if (!guideVector) {
-          // Embed the clinical reference text using Gemini
           const guideResponse = await embeddingModel.embedContent(
-            `${guide.disease} ${guide.category} ${guide.guidelineText}`
+            `${guide.disease} ${guide.category} ${guide.icdCode} ${guide.guidelineText}`
           );
           guideVector = guideResponse.embedding.values;
-          embeddingsCache[guide.id] = guideVector; // cache in memory
+          embeddingsCache[guide.id] = guideVector;
         }
 
-        // Calculate cosine distance
-        const score = cosineSimilarity(queryVector, guideVector);
-        return { guideline: guide, score };
+        const vectorScore = Math.max(0, cosineSimilarity(queryVector, guideVector));
+        const bm25Score = computeBm25KeywordScore(guide, disease, targetText, idfMap);
+        const hybridScore = vectorScore * 0.65 + bm25Score * 0.35;
+        return { guideline: guide, score: hybridScore };
       })
     );
 
-    // Sort descending by cosine similarity score
     return results
       .sort((a, b) => b.score - a.score)
-      .slice(0, 2);
+      .slice(0, 3);
   } catch (error) {
-    console.error("Gemini RAG embedding generation failed, falling back to keywords:", error);
-    // Graceful secondary fallback directly to keyword matching (avoids recursive Gemini retry)
+    console.error("Gemini RAG embedding generation failed, falling back to BM25 keywords:", error);
     return retrieveGuidelinesByKeyword(disease, ocrText);
   }
 }

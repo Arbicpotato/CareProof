@@ -74,33 +74,38 @@ export async function POST(request: Request) {
     let emailsSent = 0;
     const deliveryResults: { email: string; status: string }[] = [];
 
+    const esc = (v: unknown) => String(v ?? '').replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const safePatient = esc(patientName || 'this patient');
+    const safeHospital = esc(hospitalName || 'the partner hospital');
+    const safeDisease = esc(disease || 'Clinical Care');
+    const safeTxHash = esc(txHash || '');
+
     for (const recipient of recipients) {
-      const thankYouNote = `Thank you, ${recipient.name}, for your ₹${recipient.totalAmount.toLocaleString()} contribution toward ${
-        patientName || 'this patient'
-      }'s care. Because of your support, ${hospitalName || 'the partner hospital'} has just signed off on Milestone ${
-        typeof step === 'number' ? step + 1 : ''
-      }: ${milestoneInfo.title} (${milestoneInfo.percent}%).`;
+      const safeRecipientName = esc(recipient.name);
+      const thankYouNote = `Blessings and heartfelt thanks, ${safeRecipientName}! Your ₹${recipient.totalAmount.toLocaleString()} gift just helped unlock ${safePatient}'s ${milestoneInfo.title} (${milestoneInfo.percent}% Tranche Released) at ${safeHospital}. Because of your compassion, real healing is happening right now.`;
 
       const htmlBody = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0F172A; border: 1px solid #E2E8F0; border-radius: 12px;">
           <div style="border-bottom: 1px solid #E2E8F0; padding-bottom: 16px; margin-bottom: 20px;">
-            <strong style="font-size: 18px; color: #0F766E;">MediTrust Clinical Progress Update</strong>
-            <div style="font-size: 12px; color: #64748B; margin-top: 4px;">Milestone ${
+            <strong style="font-size: 18px; color: #0F766E;">MediTrust Impact Update</strong>
+            <div style="font-size: 12px; color: #64748B; margin-top: 4px;">Tranche ${
               typeof step === 'number' ? `0${step + 1}` : ''
-            } Signed by ${hospitalName || 'Partner Hospital'}</div>
+            } Verified by ${safeHospital}</div>
           </div>
-          <h2 style="font-size: 17px; margin: 0 0 12px;">${milestoneInfo.title} (${milestoneInfo.percent}% Tranche Released)</h2>
-          <p style="font-size: 14px; line-height: 1.6; color: #334155;">${thankYouNote}</p>
+          <h2 style="font-size: 17px; margin: 0 0 12px;">Your ₹${recipient.totalAmount.toLocaleString()} gift unlocked ${safePatient}&rsquo;s ${esc(milestoneInfo.title)}!</h2>
+          <p style="font-size: 14px; line-height: 1.65; color: #334155;">${thankYouNote}</p>
           <div style="background: #F0FDFA; border: 1px solid #CCFBF1; border-radius: 8px; padding: 14px; margin: 18px 0; font-size: 13px; color: #115E59;">
-            <strong>Clinical Update:</strong> ${milestoneInfo.summary}
+            <strong>Clinical Update:</strong> ${esc(milestoneInfo.summary)}
           </div>
           <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px; font-size: 12px; color: #475569;">
-            <div><strong>Patient:</strong> ${patientName || 'Verified Patient'} (${disease || 'Clinical Care'})</div>
-            <div><strong>Hospital:</strong> ${hospitalName || 'Partner Hospital'}</div>
-            ${txHash ? `<div style="word-break: break-all;"><strong>Reference:</strong> ${txHash}</div>` : ''}
+            <div><strong>Patient:</strong> ${safePatient} (${safeDisease})</div>
+            <div><strong>Hospital:</strong> ${safeHospital}</div>
+            <div><strong>Tranche Released:</strong> ${milestoneInfo.percent}% (${esc(milestoneInfo.title)})</div>
+            ${safeTxHash ? `<div style="word-break: break-all;"><strong>Reference:</strong> ${safeTxHash}</div>` : ''}
           </div>
           <p style="font-size: 12px; color: #64748B; margin-top: 20px;">
-            Thank you for making verified healthcare possible.
+            May your kindness return to you with health and blessings.<br/>
+            <strong style="color: #0F766E;">Team MediTrust</strong>
           </p>
         </div>
       `;
@@ -117,7 +122,7 @@ export async function POST(request: Request) {
             body: JSON.stringify({
               from: fromEmail,
               to: [recipient.email],
-              subject: `Clinical Update: ${milestoneInfo.title} completed for ${patientName || 'Patient'}`,
+              subject: `Your ₹${recipient.totalAmount.toLocaleString()} gift unlocked ${milestoneInfo.title} for ${patientName || 'a patient'}`,
               html: htmlBody,
             }),
           });

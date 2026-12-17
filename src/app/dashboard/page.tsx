@@ -19,6 +19,7 @@ import CsrPoolsTab from "@/components/dashboard/CsrPoolsTab";
 import ReceiptsVaultTab from "@/components/dashboard/ReceiptsVaultTab";
 import LeaderboardTab from "@/components/dashboard/LeaderboardTab";
 import AmbulanceDispatchTab from "@/components/dashboard/AmbulanceDispatchTab";
+import CareServicesTab from "@/components/dashboard/CareServicesTab";
 
 export default function DashboardPage() {
   const [user, setUser] = useState<DashboardUser | null>(null);
@@ -92,8 +93,10 @@ export default function DashboardPage() {
                 setActiveTab(tab.id);
                 if (closeOnClick) setSidebarOpen(false);
               }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
-                isActive ? "bg-[#F0FDFA] text-[#0F766E] font-semibold" : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all cursor-pointer ${
+                isActive
+                  ? "bg-[#F0FDFA] text-[#0F766E] font-semibold border border-[#CCFBF1] shadow-2xs"
+                  : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] border border-transparent"
               }`}
             >
               <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-[#0F766E]" : "text-[#64748B]"}`} />
@@ -150,11 +153,19 @@ export default function DashboardPage() {
           </Link>
         </div>
         <nav className="flex-1 px-3 py-5 space-y-6 overflow-y-auto">{renderSidebarNav()}</nav>
-        <div className="p-4 border-t border-[#E2E8F0] space-y-1.5 text-xs">
+        <div className="p-4 border-t border-[#E2E8F0] space-y-2 text-xs">
           {user?.email && (
-            <p className="px-3 py-1 text-[11px] font-mono text-[#64748B] truncate" title={user.email}>
-              {user.email}
-            </p>
+            <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+              <div className="w-7 h-7 rounded-full bg-[#0F766E] text-white text-[11px] font-bold flex items-center justify-center shrink-0 uppercase">
+                {user.email.slice(0, 2)}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-mono text-[#0F172A] font-medium truncate" title={user.email}>
+                  {user.email}
+                </p>
+                <span className="text-[10px] font-mono uppercase text-[#0F766E]">{user.role}</span>
+              </div>
+            </div>
           )}
           <Link href="/" className="block px-3 py-2 rounded-lg text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] font-medium">
             Back to Overview
@@ -191,7 +202,7 @@ export default function DashboardPage() {
       </AnimatePresence>
 
       <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
-        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] px-4 sm:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-16 bg-white/80 backdrop-blur-xl border-b border-[#E2E8F0]/80 px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open navigation" className="lg:hidden p-2 rounded-lg border border-[#E2E8F0] text-[#0F172A] cursor-pointer">
               <Menu className="w-4 h-4" />
@@ -218,10 +229,10 @@ export default function DashboardPage() {
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-8 space-y-8">
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {kpis.map((k) => (
-              <div key={k.label} className="surface-card rounded-xl p-4 sm:p-5">
+              <div key={k.label} className="surface-card surface-card-hover rounded-2xl p-4 sm:p-5">
                 <span className="text-[11px] font-medium text-[#64748B] block">{k.label}</span>
-                <div className="flex items-baseline justify-between mt-1.5">
-                  <span className="text-xl sm:text-2xl font-bold text-[#0F172A] tabular-nums">{k.value}</span>
+                <div className="flex items-baseline justify-between mt-2">
+                  <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] tabular-nums">{k.value}</span>
                   <span className={`text-[11px] ${k.subCls}`}>{k.sub}</span>
                 </div>
               </div>
@@ -229,7 +240,7 @@ export default function DashboardPage() {
           </section>
 
           <AnimatePresence mode="wait">
-            {activeTab === "donor" && <DonorFeedTab campaigns={campaigns} csrPools={csrPools} showToast={showToast} setActiveTab={setActiveTab} />}
+            {activeTab === "donor" && <DonorFeedTab campaigns={campaigns} donors={donors} csrPools={csrPools} showToast={showToast} setActiveTab={setActiveTab} />}
             {activeTab === "patient" && (
               <PatientAppealTab prefill={appealPrefill} onClearPrefill={() => setAppealPrefill(null)} showToast={showToast} setActiveTab={setActiveTab} />
             )}
@@ -247,6 +258,7 @@ export default function DashboardPage() {
             {activeTab === "receipts" && <ReceiptsVaultTab receipts={receipts} />}
             {activeTab === "leaderboard" && <LeaderboardTab donors={donors} />}
             {activeTab === "ambulance" && <AmbulanceDispatchTab ambulances={ambulances} hospitals={hospitals} showToast={showToast} />}
+            {activeTab === "care" && <CareServicesTab showToast={showToast} />}
           </AnimatePresence>
         </main>
 

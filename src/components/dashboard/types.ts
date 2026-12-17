@@ -58,6 +58,7 @@ export type TabId =
   | "ambulance"
   | "receipts"
   | "triage"
+  | "care"
   | "csr";
 
 export type ShowToastFn = (message: string, type?: "success" | "error" | "info") => void;

@@ -8,6 +8,7 @@ import {
   FileText,
   Sparkles,
   Layers,
+  Stethoscope,
 } from "lucide-react";
 import { TabId } from "./types";
 
@@ -21,6 +22,7 @@ export const NAV_GROUPS: {
       { id: "donor", label: "Active Cases", subtitle: "Verified medical appeals & funding", icon: HeartHandshake },
       { id: "patient", label: "Submit Appeal", subtitle: "Create a new hospital-backed campaign", icon: Plus },
       { id: "triage", label: "AI Triage", subtitle: "ICD-10 coding & cost estimation", icon: Sparkles },
+      { id: "care", label: "Beds, Labs & Doctors", subtitle: "Nearby ICU beds, lab rates & specialist ratings", icon: Stethoscope },
     ],
   },
   {

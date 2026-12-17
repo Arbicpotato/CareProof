@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { collection, addDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
+import { authFetch } from "@/lib/authFetch";
 import {
   FileText,
   Loader2,
@@ -56,6 +57,7 @@ export default function PatientAppealTab({
   const [isIpfsUploading, setIsIpfsUploading] = useState(false);
   const [ipfsUrl, setIpfsUrl] = useState("");
   const [ipfsCid, setIpfsCid] = useState("");
+  const [duplicateWarning, setDuplicateWarning] = useState<string>("");
 
   const handleDocumentParse = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -95,10 +97,54 @@ export default function PatientAppealTab({
           } from uploaded file.`,
         ]);
       } else {
-        setOcrLog((prev) => [
-          ...prev,
-          `[ATTACH] Clinical document verified & attached (${file.type || "binary"}). Complete or verify fields below.`,
-        ]);
+        setOcrLog((prev) => [...prev, `[VISION] Sending ${file.type || "scan"} to Gemini Vision OCR...`]);
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = typeof reader.result === "string" ? reader.result : "";
+            resolve(res.includes(",") ? res.split(",")[1] : res);
+          };
+          reader.onerror = () => reject(new Error("Failed to read file bytes"));
+          reader.readAsDataURL(file);
+        });
+
+        const res = await authFetch("/api/audit", {
+          mode: "extract",
+          imageBase64: base64,
+          mimeType: file.type || "image/jpeg",
+        });
+        const data = await res.json();
+
+        if (res.ok && data.extracted) {
+          const ext = data.extracted as {
+            hospitalName?: string;
+            patientName?: string;
+            disease?: string;
+            icd10Code?: string;
+            lineItems?: { item: string; amount: number }[];
+            totalAmount?: number;
+            clinicalSummary?: string;
+          };
+          if (ext.patientName) setPatientName(ext.patientName);
+          if (ext.disease) setDisease(ext.disease);
+          if (ext.hospitalName) setHospitalName(ext.hospitalName);
+          if (ext.totalAmount && ext.totalAmount > 0) setTargetAmount(ext.totalAmount);
+          if (ext.clinicalSummary && !story) setStory(ext.clinicalSummary);
+          if (ext.disease && !title) setTitle(`Urgent Medical Care for ${ext.disease}`);
+
+          setOcrLog((prev) => [
+            ...prev,
+            `[GEMINI VISION] Extracted: ${ext.patientName || "Patient"} | ${ext.disease || "Diagnosis"} (${ext.icd10Code || "ICD-10"}) | ${ext.hospitalName || "Hospital"} | ₹${(ext.totalAmount || 0).toLocaleString()}`,
+            ...(ext.lineItems?.length
+              ? [`[LINE ITEMS] ${ext.lineItems.slice(0, 5).map((li) => `${li.item}: ₹${Number(li.amount || 0).toLocaleString()}`).join(" · ")}`]
+              : []),
+          ]);
+        } else {
+          setOcrLog((prev) => [
+            ...prev,
+            `[ATTACH] Document attached (${data.error || "Gemini Vision unavailable"}). Complete or verify fields below.`,
+          ]);
+        }
       }
 
       setHasDocument(true);
@@ -168,6 +214,27 @@ export default function PatientAppealTab({
     if (!patientName || !title || !disease || !hospitalName || targetAmount <= 0) {
       showToast("Please complete all required patient and target fields.", "error");
       return;
+    }
+
+    setDuplicateWarning("");
+    try {
+      const dupRes = await authFetch("/api/audit", {
+        mode: "duplicate_check",
+        title,
+        story,
+        disease,
+      });
+      if (dupRes.ok) {
+        const dup = await dupRes.json();
+        if (dup.isDuplicate && dup.matchedCampaign) {
+          const msg = `Possible duplicate appeal (${dup.similarityPercent}% semantic match with "${dup.matchedCampaign.title}" for ${dup.matchedCampaign.patientName}). Please provide unique clinical details.`;
+          setDuplicateWarning(msg);
+          showToast("Duplicate or recycled appeal detected.", "error");
+          return;
+        }
+      }
+    } catch {
+      // Non-fatal if duplicate check service is unreachable
     }
 
     const newCampaign: Campaign & { ipfsUrl?: string; ipfsCid?: string } = {
@@ -455,6 +522,12 @@ export default function PatientAppealTab({
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
             />
           </div>
+
+          {duplicateWarning && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+              {duplicateWarning}
+            </div>
+          )}
 
           <button
             type="submit"

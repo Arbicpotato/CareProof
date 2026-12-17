@@ -155,7 +155,7 @@ export default function MediTrustLanding() {
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#0F172A] flex flex-col overflow-x-hidden">
       {/* Clean Editorial Header */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
+      <header className="sticky top-0 z-40 w-full bg-white/80 backdrop-blur-xl border-b border-[#E2E8F0]/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -189,7 +189,7 @@ export default function MediTrustLanding() {
             </Link>
             <a
               href="#cases"
-              className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-[13px] font-semibold transition-colors inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-[13px] font-semibold shadow-sm shadow-[#0F766E]/20 transition-all inline-flex items-center gap-1.5"
             >
               <span>Browse Cases</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -258,38 +258,39 @@ export default function MediTrustLanding() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-20">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <section className="border-b border-[#E2E8F0] bg-grid-clinical">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-24">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, ease: easeOutExpo }}
                 className="lg:col-span-5 space-y-6"
               >
-                <p className="text-xs font-mono uppercase tracking-widest text-[#0F766E] font-semibold">
-                  Verified Medical Crowdfunding
-                </p>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F0FDFA] border border-[#99F6E4] text-[11px] font-mono uppercase tracking-wider text-[#0F766E] font-semibold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#059669] animate-pulse" />
+                  <span>Verified Medical Crowdfunding</span>
+                </div>
 
-                <h1 className="text-3xl sm:text-[44px] font-bold tracking-tight text-[#0F172A] leading-[1.1]">
+                <h1 className="text-3xl sm:text-[46px] font-bold tracking-[-0.025em] text-[#0F172A] leading-[1.08]">
                   Medical crowdfunding verified at every clinical milestone.
                 </h1>
 
                 <p className="text-[15px] text-[#475569] leading-relaxed max-w-lg">
-                  MediTrust checks hospital admission records and tracks releases in three treatment stages.
+                  MediTrust audits hospital admission records with Gemini Vision + RAG and tracks every rupee across three clinical treatment stages.
                 </p>
 
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                   <a
                     href="#cases"
-                    className="min-h-[46px] px-5 py-3 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
+                    className="min-h-[46px] px-5 py-3 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold shadow-md shadow-[#0F766E]/20 transition-all inline-flex items-center justify-center gap-2"
                   >
                     <span>Browse Active Cases</span>
                     <ArrowRight className="w-4 h-4" />
                   </a>
                   <Link
                     href="/login"
-                    className="min-h-[46px] px-5 py-3 rounded-lg bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#0F172A] border border-[#E2E8F0] text-sm font-medium transition-colors inline-flex items-center justify-center"
+                    className="min-h-[46px] px-5 py-3 rounded-xl bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] shadow-2xs text-sm font-medium transition-all inline-flex items-center justify-center"
                   >
                     Hospital / Patient Sign In
                   </Link>
@@ -532,10 +533,12 @@ export default function MediTrustLanding() {
                 ].map((item) => {
                   const Icon = item.icon;
                   return (
-                    <div key={item.label} className="py-3.5 flex items-start gap-3">
-                      <Icon className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+                    <div key={item.label} className="py-3.5 flex items-start gap-3.5">
+                      <div className="w-8 h-8 rounded-lg bg-[#F0FDFA] border border-[#CCFBF1] flex items-center justify-center shrink-0 mt-0.5">
+                        <Icon className="w-4 h-4 text-[#0F766E]" />
+                      </div>
                       <div>
-                        <div className="text-sm font-medium text-[#0F172A]">{item.label}</div>
+                        <div className="text-sm font-semibold text-[#0F172A]">{item.label}</div>
                         <div className="text-xs text-[#64748B] mt-0.5 leading-relaxed">{item.desc}</div>
                       </div>
                     </div>
