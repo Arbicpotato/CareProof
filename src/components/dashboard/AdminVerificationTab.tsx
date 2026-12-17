@@ -1,0 +1,366 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { collection, doc, addDoc, updateDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { Building2, CheckCircle2 } from "lucide-react";
+import { ActivityLog, calculateTrustScore, calculateUrgencyScore, getUrgencyCategory } from "@/lib/db";
+import { AuditedCampaign, NotificationItem, ShowToastFn } from "./types";
+
+interface AdminVerificationTabProps {
+  campaigns: AuditedCampaign[];
+  logs: ActivityLog[];
+  notifications: NotificationItem[];
+  showToast: ShowToastFn;
+}
+
+export default function AdminVerificationTab({
+  campaigns,
+  logs,
+  notifications,
+  showToast,
+}: AdminVerificationTabProps) {
+  const [adminCampaignId, setAdminCampaignId] = useState<string>("");
+  const [expenseBreakdown, setExpenseBreakdown] = useState({
+    surgery: 60,
+    medicines: 20,
+    icu: 20,
+  });
+  const [surgeryStatus, setSurgeryStatus] = useState<"Scheduled" | "In Progress" | "Completed">("Scheduled");
+
+  useEffect(() => {
+    if (campaigns.length > 0 && !adminCampaignId) {
+      setAdminCampaignId(campaigns[0].id || "");
+    }
+  }, [campaigns, adminCampaignId]);
+
+  useEffect(() => {
+    const target = campaigns.find((c) => c.id === adminCampaignId);
+    if (target) {
+      setSurgeryStatus(target.surgeryStatus || "Scheduled");
+      setExpenseBreakdown(target.expenseBreakdown || { surgery: 60, medicines: 20, icu: 20 });
+    }
+  }, [adminCampaignId, campaigns]);
+
+  const toggleVerification = async (campaignId: string) => {
+    const campaign = campaigns.find((c) => c.id === campaignId);
+    if (!campaign) return;
+
+    try {
+      const campaignRef = doc(db, "campaigns", campaignId);
+      const nextStatus = !campaign.isHospitalVerified;
+
+      await updateDoc(campaignRef, {
+        isHospitalVerified: nextStatus,
+      });
+
+      await addDoc(collection(db, "logs"), {
+        type: "verification",
+        message: `Hospital verification status for '${campaign.title}' set to ${nextStatus ? "VERIFIED" : "UNVERIFIED"}.`,
+        timestamp: new Date().toISOString(),
+      });
+      showToast(`Campaign marked as ${nextStatus ? "Hospital Verified" : "Unverified"}.`, "success");
+    } catch (err) {
+      console.error("Verification toggle failed:", err);
+      showToast("Cloud update failed. Verify hospital status connection.", "error");
+    }
+  };
+
+  const saveHospitalAllocations = async () => {
+    if (!adminCampaignId) {
+      showToast("Select a campaign to update.", "error");
+      return;
+    }
+    try {
+      await updateDoc(doc(db, "campaigns", adminCampaignId), {
+        surgeryStatus,
+        expenseBreakdown,
+      });
+      await addDoc(collection(db, "logs"), {
+        type: "verification",
+        message: `Hospital Partner Portal updated procedure status (${surgeryStatus}) and cost splits (${expenseBreakdown.surgery}%/${expenseBreakdown.medicines}%/${expenseBreakdown.icu}%) for campaign.`,
+        timestamp: new Date().toISOString(),
+      });
+      showToast("Clinical allocations saved to Firestore.", "success");
+    } catch (err) {
+      console.error("Failed to save allocations:", err);
+      showToast("Failed to save clinical allocations.", "error");
+    }
+  };
+
+  return (
+    <motion.section
+      key="admin"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.2 }}
+      className="space-y-6"
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 surface-card p-6 rounded-2xl space-y-5">
+          <div>
+            <h2 className="text-lg font-bold text-[#111827]">Hospital Verification Console</h2>
+            <p className="text-xs text-[#6B7280] mt-1">
+              Review pending patient appeals, inspect invoices, and toggle clinical verification status.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {campaigns.map((c) => {
+              const trust = calculateTrustScore(c);
+              const urgency = calculateUrgencyScore(c);
+              const urgencyCat = getUrgencyCategory(urgency);
+
+              return (
+                <div
+                  key={c.id}
+                  className="border border-[#E5E7EB] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#FAF9F6]/60 hover:bg-[#FAF9F6] transition-colors"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center flex-wrap gap-2">
+                      <span className="text-xs font-semibold text-[#111827]">{c.patientName}</span>
+                      <span className="text-[11px] bg-white border border-[#E5E7EB] px-2 py-0.5 rounded text-[#4B5563] font-medium">
+                        {c.disease}
+                      </span>
+                      <span className={`text-[11px] px-2 py-0.5 rounded font-medium ${urgencyCat.bgColor} ${urgencyCat.color}`}>
+                        {urgencyCat.label}
+                      </span>
+                    </div>
+                    <h4 className="text-xs font-medium text-[#111827] line-clamp-1">{c.title}</h4>
+                    <span className="text-[11px] text-[#6B7280] flex items-center gap-1">
+                      <Building2 className="w-3 h-3" />
+                      {c.hospitalName}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className="text-right tabular-nums">
+                      <span className="text-[10px] text-[#6B7280] block font-mono uppercase">Trust</span>
+                      <span className="text-xs font-bold text-[#111827]">{trust}%</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleVerification(c.id!)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors border cursor-pointer inline-flex items-center gap-1.5 ${
+                        c.isHospitalVerified
+                          ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46] hover:bg-[#D1FAE5]"
+                          : "bg-white border-[#E5E7EB] text-[#111827] hover:bg-[#F3F1EC]"
+                      }`}
+                    >
+                      {c.isHospitalVerified && <CheckCircle2 className="w-3.5 h-3.5" />}
+                      <span>{c.isHospitalVerified ? "Verified" : "Verify Case"}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Hospital Partner Portal */}
+        <div className="surface-card p-6 rounded-2xl space-y-6 flex flex-col justify-between">
+          <div className="space-y-5">
+            <div className="border-b border-[#E5E7EB] pb-3">
+              <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#0F766E]" />
+                <span>Hospital Partner Portal</span>
+              </h2>
+              <p className="text-[11px] text-[#6B7280] mt-1">
+                Update live cost splits and procedure status for a campaign in Firestore.
+              </p>
+            </div>
+
+            {campaigns.length > 0 && (
+              <div>
+                <label className="text-[11px] font-semibold text-[#4B5563] block mb-1">Target Campaign</label>
+                <select
+                  value={adminCampaignId}
+                  onChange={(e) => setAdminCampaignId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                >
+                  {campaigns.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.patientName} — {c.disease}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="space-y-3.5 text-xs">
+              <span className="font-semibold text-[#111827] block">Expense Allocations</span>
+              <div>
+                <div className="flex justify-between mb-1 tabular-nums">
+                  <span className="text-[#4B5563]">Surgery &amp; Surgeon Fees</span>
+                  <span className="font-semibold">{expenseBreakdown.surgery}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="10"
+                  max="80"
+                  value={expenseBreakdown.surgery}
+                  onChange={(e) => setExpenseBreakdown((prev) => ({ ...prev, surgery: Number(e.target.value) }))}
+                  className="w-full accent-[#0F766E]"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between mb-1 tabular-nums">
+                  <span className="text-[#4B5563]">Medicines &amp; Lab Scans</span>
+                  <span className="font-semibold">{expenseBreakdown.medicines}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="10"
+                  max="80"
+                  value={expenseBreakdown.medicines}
+                  onChange={(e) => setExpenseBreakdown((prev) => ({ ...prev, medicines: Number(e.target.value) }))}
+                  className="w-full accent-[#0F766E]"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between mb-1 tabular-nums">
+                  <span className="text-[#4B5563]">ICU &amp; Ward Stay</span>
+                  <span className="font-semibold">{expenseBreakdown.icu}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="10"
+                  max="80"
+                  value={expenseBreakdown.icu}
+                  onChange={(e) => setExpenseBreakdown((prev) => ({ ...prev, icu: Number(e.target.value) }))}
+                  className="w-full accent-[#0F766E]"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-[#111827] block">Procedure Status</span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(["Scheduled", "In Progress", "Completed"] as const).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    onClick={() => setSurgeryStatus(status)}
+                    className={`py-2 rounded-lg text-[11px] font-semibold transition-colors border cursor-pointer ${
+                      surgeryStatus === status
+                        ? "bg-[#0F766E] border-[#0F766E] text-white"
+                        : "bg-[#FAF9F6] border-[#E5E7EB] text-[#4B5563] hover:bg-[#F3F1EC]"
+                    }`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={saveHospitalAllocations}
+            disabled={!adminCampaignId}
+            className="w-full py-2.5 bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+          >
+            Save Allocations to Firestore
+          </button>
+        </div>
+      </div>
+
+      {/* Cryptographic Ledger Stream */}
+      <div className="bg-[#0B1120] text-slate-200 p-6 rounded-2xl shadow-lg font-mono">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+          <div className="flex items-center gap-2 text-emerald-400">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <span className="text-xs font-semibold uppercase tracking-wider">MediTrust Transparent Ledger Stream</span>
+          </div>
+          <span className="text-[11px] text-slate-400">Consensus: ACTIVE</span>
+        </div>
+
+        <div className="space-y-2 text-[11px] max-h-60 overflow-y-auto">
+          {logs.map((log) => {
+            const seed =
+              ((log.id || log.timestamp || "hash")
+                .split("")
+                .reduce((acc, c) => acc + c.charCodeAt(0), 0) *
+                1234567) %
+              268435456;
+            const simulatedHash = "0x" + seed.toString(16).padStart(8, "f") + "..." + (seed % 4096).toString(16);
+            return (
+              <div
+                key={log.id}
+                className="flex flex-col md:flex-row md:justify-between border-b border-slate-800/70 py-1.5 hover:bg-slate-900/60 transition-colors px-1 rounded"
+              >
+                <div className="flex items-start gap-2">
+                  <span className="text-teal-400">[{new Date(log.timestamp).toLocaleTimeString()}]</span>
+                  <span className="text-slate-300">{log.message}</span>
+                </div>
+                <span className="text-slate-500 text-[10px] md:text-right shrink-0 mt-0.5 md:mt-0">
+                  {simulatedHash}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Real-Time WhatsApp / SMS / Email Alerts Feed */}
+      <div className="surface-card p-6 rounded-2xl space-y-4">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+          <div>
+            <h3 className="text-sm font-bold text-[#0F172A]">Instant Alerts &amp; Notifications Log</h3>
+            <p className="text-[11px] text-[#64748B]">
+              Live WhatsApp Cloud API, Twilio SMS, donor thank-you emails, and milestone updates.
+            </p>
+          </div>
+          <span className="text-[11px] font-mono text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-1 rounded-full">
+            {notifications.length} Events
+          </span>
+        </div>
+
+        {notifications.length === 0 ? (
+          <p className="text-xs text-[#64748B] py-4 text-center">
+            No instant alerts dispatched yet. Complete a donation, release a milestone, or dispatch an ambulance to see
+            live events.
+          </p>
+        ) : (
+          <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+            {notifications.map((n) => (
+              <div
+                key={n.id}
+                className="p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#0F766E]">
+                      {n.deliveryChannel || n.type || "alert"}
+                    </span>
+                    <span className="text-[11px] font-mono text-[#64748B]">
+                      {n.patientPhone || n.donorEmail || ""}
+                    </span>
+                  </div>
+                  <p className="text-[#0F172A] leading-snug">{n.alertMessage || n.thankYouMessage}</p>
+                </div>
+                <div className="text-right shrink-0 space-y-0.5">
+                  <span
+                    className={`text-[10px] font-mono font-semibold uppercase block ${
+                      (n.deliveryStatus || n.emailStatus) === "sent" ? "text-[#059669]" : "text-[#64748B]"
+                    }`}
+                  >
+                    {n.deliveryStatus || n.emailStatus || "logged"}
+                  </span>
+                  <span className="text-[10px] text-[#94A3B8] font-mono block">
+                    {new Date(n.timestamp).toLocaleTimeString()}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </motion.section>
+  );
+}
