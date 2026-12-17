@@ -61,6 +61,9 @@ export type TabId =
   | "care"
   | "medicines"
   | "passport"
+  | "doctor_workspace"
+  | "lab_portal"
+  | "pharmacy_portal"
   | "csr";
 
 export type ShowToastFn = (message: string, type?: "success" | "error" | "info") => void;
@@ -79,5 +82,12 @@ export interface SharedDashboardProps {
   setActiveTab: (tab: TabId) => void;
 }
 
-export const STAFF_TABS: TabId[] = ["admin", "ambulance", "csr"];
+export const STAFF_TABS: TabId[] = [
+  "admin",
+  "ambulance",
+  "csr",
+  "doctor_workspace",
+  "lab_portal",
+  "pharmacy_portal",
+];
 

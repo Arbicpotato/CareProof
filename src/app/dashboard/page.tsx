@@ -22,6 +22,9 @@ import AmbulanceDispatchTab from "@/components/dashboard/AmbulanceDispatchTab";
 import CareServicesTab from "@/components/dashboard/CareServicesTab";
 import MedicineRemindersTab from "@/components/dashboard/MedicineRemindersTab";
 import HealthPassportTab from "@/components/dashboard/HealthPassportTab";
+import DoctorWorkspaceTab from "@/components/dashboard/DoctorWorkspaceTab";
+import LabPortalTab from "@/components/dashboard/LabPortalTab";
+import PharmacyPortalTab from "@/components/dashboard/PharmacyPortalTab";
 
 export default function DashboardPage() {
   const [user, setUser] = useState<DashboardUser | null>(null);
@@ -44,7 +47,18 @@ export default function DashboardPage() {
           const docRole = userSnap?.data()?.role;
           resolvedRole = typeof docRole === "string" ? docRole : "patient";
         }
-        setUser({ uid: u.uid, email: u.email, role: resolvedRole, staff: resolvedRole === "admin" || resolvedRole === "doctor" });
+        const isStaffRole = [
+          "admin",
+          "doctor",
+          "nurse",
+          "receptionist",
+          "lab_staff",
+          "pharmacist",
+          "billing_staff",
+          "emergency_staff",
+          "super_admin",
+        ].includes(resolvedRole);
+        setUser({ uid: u.uid, email: u.email, role: resolvedRole, staff: isStaffRole });
       }),
     []
   );
@@ -263,6 +277,9 @@ export default function DashboardPage() {
             {activeTab === "care" && <CareServicesTab showToast={showToast} />}
             {activeTab === "medicines" && <MedicineRemindersTab showToast={showToast} />}
             {activeTab === "passport" && <HealthPassportTab showToast={showToast} />}
+            {activeTab === "doctor_workspace" && <DoctorWorkspaceTab showToast={showToast} />}
+            {activeTab === "lab_portal" && <LabPortalTab showToast={showToast} />}
+            {activeTab === "pharmacy_portal" && <PharmacyPortalTab showToast={showToast} />}
           </AnimatePresence>
         </main>
 
