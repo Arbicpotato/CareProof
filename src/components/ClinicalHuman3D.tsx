@@ -210,16 +210,20 @@ export default function ClinicalHuman3D({
           -center.z * scale
         );
 
+        const meshes: THREE.Mesh[] = [];
         model.traverse((child) => {
           if ((child as THREE.Mesh).isMesh) {
-            const mesh = child as THREE.Mesh;
-            mesh.material = bodyShaderMat;
-            mesh.renderOrder = 2;
-
-            const wireOverlay = new THREE.Mesh(mesh.geometry, wireframeMat);
-            wireOverlay.scale.setScalar(1.001);
-            mesh.add(wireOverlay);
+            meshes.push(child as THREE.Mesh);
           }
+        });
+
+        meshes.forEach((mesh) => {
+          mesh.material = bodyShaderMat;
+          mesh.renderOrder = 2;
+
+          const wireOverlay = new THREE.Mesh(mesh.geometry, wireframeMat);
+          wireOverlay.scale.setScalar(1.001);
+          mesh.add(wireOverlay);
         });
 
         humanGroup.add(model);
@@ -513,11 +517,10 @@ export default function ClinicalHuman3D({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveSystem(tab.id)}
-                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  isActive
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${isActive
                     ? 'bg-white text-[#111827] shadow-2xs border border-[#E5E7EB]/80'
                     : 'text-[#6B7280] hover:text-[#111827]'
-                }`}
+                  }`}
               >
                 <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#0F766E]' : ''}`} />
                 <span>{tab.label}</span>
