@@ -73,3 +73,6 @@ export interface SharedDashboardProps {
   showToast: ShowToastFn;
   setActiveTab: (tab: TabId) => void;
 }
+
+export const STAFF_TABS: TabId[] = ["admin", "ambulance", "csr"];
+
