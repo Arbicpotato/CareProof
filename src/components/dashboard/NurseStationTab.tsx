@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Activity, BedDouble, Pill, CheckCircle2, LogOut } from "lucide-react";
+import { Activity, BedDouble, Pill, CheckCircle2, LogOut, Wrench } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
 import type { AdmissionRecord } from "@/app/api/nursing/route";
+import type { EquipmentRecord } from "@/app/api/equipment/route";
 import { ShowToastFn } from "./types";
 
 interface NurseStationTabProps {
@@ -19,17 +20,26 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
   const [bedCode, setBedCode] = useState("ICU-104");
   const [vitalsDraft, setVitalsDraft] = useState<Record<string, { spo2: number; hr: number; bp: string; tempC: number }>>({});
   const [marDraft, setMarDraft] = useState<Record<string, { medicine: string; dose: string }>>({});
+  const [equipment, setEquipment] = useState<(EquipmentRecord & { isCalibrationDue?: boolean })[]>([]);
+  const [eqName, setEqName] = useState("");
+  const [eqWard, setEqWard] = useState("ICU Ward A");
 
   const loadAdmissions = useCallback(async () => {
     try {
       const token = await auth.currentUser?.getIdToken();
       if (!token) return;
-      const res = await fetch("/api/nursing", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (Array.isArray(data.admissions)) setAdmissions(data.admissions);
+      const [res, eqRes] = await Promise.all([
+        fetch("/api/nursing", { headers: { Authorization: `Bearer ${token}` } }),
+        fetch("/api/equipment", { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.admissions)) setAdmissions(data.admissions);
+      }
+      if (eqRes.ok) {
+        const eqData = await eqRes.json();
+        if (Array.isArray(eqData.equipment)) setEquipment(eqData.equipment);
+      }
     } catch {
       // Silent load
     }
@@ -41,12 +51,19 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
       try {
         const token = await auth.currentUser?.getIdToken();
         if (!token || !active) return;
-        const res = await fetch("/api/nursing", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok || !active) return;
-        const data = await res.json();
-        if (active && Array.isArray(data.admissions)) setAdmissions(data.admissions);
+        const [res, eqRes] = await Promise.all([
+          fetch("/api/nursing", { headers: { Authorization: `Bearer ${token}` } }),
+          fetch("/api/equipment", { headers: { Authorization: `Bearer ${token}` } }),
+        ]);
+        if (!active) return;
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.admissions)) setAdmissions(data.admissions);
+        }
+        if (eqRes.ok) {
+          const eqData = await eqRes.json();
+          if (Array.isArray(eqData.equipment)) setEquipment(eqData.equipment);
+        }
       } catch {
         // Silent load
       }
@@ -296,6 +313,107 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
             </div>
           );
         })}
+      </div>
+
+      {/* Medical Equipment Inventory & Calibration */}
+      <div className="surface-card p-6 rounded-2xl space-y-4">
+        <div className="border-b border-[#E5E7EB] pb-3">
+          <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+            <Wrench className="w-4 h-4 text-[#0F766E]" />
+            <span>Medical Equipment Inventory, Calibration &amp; Breakdowns</span>
+          </h3>
+        </div>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!eqName.trim()) return;
+            const res = await authFetch("/api/equipment", {
+              action: "add_equipment",
+              name: eqName,
+              ward: eqWard,
+            });
+            if (res.ok) {
+              setEqName("");
+              showToast("Equipment added to ward inventory.", "success");
+              await loadAdmissions();
+            }
+          }}
+          className="flex flex-wrap gap-2 text-xs"
+        >
+          <input
+            type="text"
+            placeholder="Equipment (e.g. Ventilator, Defibrillator)"
+            value={eqName}
+            onChange={(e) => setEqName(e.target.value)}
+            className="flex-1 px-3 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6]"
+          />
+          <input
+            type="text"
+            placeholder="Ward"
+            value={eqWard}
+            onChange={(e) => setEqWard(e.target.value)}
+            className="w-36 px-3 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6]"
+          />
+          <button type="submit" className="px-4 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer">
+            Add Equipment
+          </button>
+        </form>
+
+        {equipment.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+            {equipment.map((eq) => (
+              <div key={eq.id} className="p-3 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] flex items-center justify-between gap-2">
+                <div>
+                  <span className="font-bold text-[#111827]">{eq.name}</span>
+                  <span className="text-[#6B7280] block font-mono text-[10px]">
+                    {eq.ward} · {eq.serialNo} · Cal: {eq.nextCalibrationDate}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ${
+                      eq.status === "breakdown"
+                        ? "bg-rose-100 text-rose-800"
+                        : "bg-emerald-50 text-emerald-700"
+                    }`}
+                  >
+                    {eq.status}
+                  </span>
+                  {eq.status !== "breakdown" ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await authFetch("/api/equipment", { action: "update_status", id: eq.id, status: "breakdown" });
+                        showToast("Breakdown reported.", "info");
+                        await loadAdmissions();
+                      }}
+                      className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold cursor-pointer"
+                    >
+                      Report Fault
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await authFetch("/api/equipment", {
+                          action: "update_status",
+                          id: eq.id,
+                          status: "available",
+                          calibrated: true,
+                        });
+                        showToast("Equipment calibrated & available.", "success");
+                        await loadAdmissions();
+                      }}
+                      className="px-2 py-1 rounded bg-[#0F766E] text-white font-semibold cursor-pointer"
+                    >
+                      Mark Calibrated
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </motion.section>
   );
