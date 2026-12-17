@@ -19,7 +19,8 @@ import {
   Sparkles,
   BellRing,
 } from "lucide-react";
-import { auth } from "@/lib/firebase";
+import { collection, onSnapshot } from "firebase/firestore";
+import { auth, db } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
 import {
   HOSPITAL_BED_DIRECTORY,
@@ -76,6 +77,7 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
     Record<string, { icuBedsAvailable: number; normalBedsAvailable: number }>
   >({});
   const [doctorQueues, setDoctorQueues] = useState<Record<string, DoctorQueueInfo>>({});
+  const [isLiveSynced, setIsLiveSynced] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // Filters & selections
@@ -131,8 +133,62 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
         // Ignore silent load errors
       }
     })();
+
+    const unsubBeds = onSnapshot(
+      collection(db, "hospital_bed_inventory"),
+      (snap) => {
+        if (!active) return;
+        const nextBeds: Record<string, { icuBedsAvailable: number; normalBedsAvailable: number }> = {};
+        snap.docs.forEach((d) => {
+          const data = d.data() as { icuBedsAvailable?: number; normalBedsAvailable?: number };
+          nextBeds[d.id] = {
+            icuBedsAvailable: Number(data.icuBedsAvailable ?? 0),
+            normalBedsAvailable: Number(data.normalBedsAvailable ?? 0),
+          };
+        });
+        setBedOverrides(nextBeds);
+        setIsLiveSynced(true);
+      },
+      () => {
+        // Graceful fallback to API snapshot if rules aren't deployed yet
+      }
+    );
+
+    const unsubQueues = onSnapshot(
+      collection(db, "doctor_queues"),
+      (snap) => {
+        if (!active) return;
+        const nextQueues: Record<string, DoctorQueueInfo> = {};
+        snap.docs.forEach((d) => {
+          const q = d.data() as {
+            currentServingToken?: number;
+            lastIssuedToken?: number;
+            ewmaConsultMinutes?: number;
+          };
+          const serving = Number(q.currentServingToken ?? 1);
+          const issued = Number(q.lastIssuedToken ?? 1);
+          const ewma = Number(q.ewmaConsultMinutes ?? 10);
+          const ahead = Math.max(0, issued - serving);
+          nextQueues[d.id] = {
+            currentServingToken: serving,
+            lastIssuedToken: issued,
+            ewmaConsultMinutes: ewma,
+            patientsAhead: ahead,
+            estWaitMinutes: Math.max(5, Math.round(ahead * ewma)),
+          };
+        });
+        setDoctorQueues(nextQueues);
+        setIsLiveSynced(true);
+      },
+      () => {
+        // Graceful fallback to API snapshot if rules aren't deployed yet
+      }
+    );
+
     return () => {
       active = false;
+      unsubBeds();
+      unsubQueues();
     };
   }, []);
 
@@ -370,6 +426,22 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
           })}
         </div>
 
+        <div className="flex items-center gap-2">
+          <span
+            className={`px-2.5 py-1.5 rounded-xl text-[10px] font-mono font-bold uppercase inline-flex items-center gap-1.5 border ${
+              isLiveSynced
+                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                : "bg-slate-50 border-slate-200 text-slate-600"
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                isLiveSynced ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+              }`}
+            />
+            {isLiveSynced ? "Live Sync" : "Snapshot"}
+          </span>
+
         <button
           type="button"
           onClick={detectLocation}
@@ -383,6 +455,7 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
               : "Turn On Location (Find Nearby)"}
           </span>
         </button>
+        </div>
       </div>
 
       {/* 1. HOSPITAL BED BOOKING */}

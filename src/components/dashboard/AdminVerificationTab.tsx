@@ -3,10 +3,11 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { collection, doc, addDoc, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { db, auth } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
 import { TRANCHES } from "@/lib/escrow";
-import { Building2, CheckCircle2 } from "lucide-react";
+import { detectFraudRings, type FraudGraphReport } from "@/lib/fraudGraph";
+import { Building2, CheckCircle2, Network, AlertTriangle, Loader2 } from "lucide-react";
 import { ActivityLog, calculateTrustScore, calculateUrgencyScore, getUrgencyCategory } from "@/lib/db";
 import { AuditedCampaign, NotificationItem, ShowToastFn } from "./types";
 
@@ -87,6 +88,45 @@ export default function AdminVerificationTab({
   };
 
   const [releasingId, setReleasingId] = useState<string | null>(null);
+  const [graphReport, setGraphReport] = useState<FraudGraphReport | null>(null);
+  const [isGraphScanning, setIsGraphScanning] = useState(false);
+
+  const runFraudGraphScan = async () => {
+    setIsGraphScanning(true);
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (token) {
+        const res = await fetch("/api/fraud-graph", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          setGraphReport(data);
+          showToast(
+            data.suspiciousRings?.length
+              ? `Graph scan detected ${data.suspiciousRings.length} suspicious cluster(s).`
+              : "Graph scan complete: no fraud rings detected.",
+            data.suspiciousRings?.length ? "info" : "success"
+          );
+          return;
+        }
+      }
+      const localReport = detectFraudRings(
+        campaigns.filter((c): c is AuditedCampaign & { id: string } => Boolean(c.id))
+      );
+      setGraphReport(localReport);
+      showToast(
+        localReport.suspiciousRings.length
+          ? `Graph scan detected ${localReport.suspiciousRings.length} suspicious cluster(s).`
+          : "Graph scan complete: no fraud rings detected.",
+        localReport.suspiciousRings.length ? "info" : "success"
+      );
+    } catch {
+      showToast("Could not complete fraud graph scan.", "error");
+    } finally {
+      setIsGraphScanning(false);
+    }
+  };
 
   const releaseTranche = async (campaign: AuditedCampaign, tranche: number) => {
     if (!window.confirm(`Release tranche ${tranche} (${TRANCHES[tranche - 1]}%) for '${campaign.title}'?`)) return;
@@ -370,6 +410,101 @@ export default function AdminVerificationTab({
             );
           })}
         </div>
+      </div>
+
+      {/* Graph-Based Fraud Ring Detection */}
+      <div className="surface-card p-6 rounded-2xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3">
+          <div>
+            <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+              <Network className="w-4 h-4 text-[#0F766E]" />
+              <span>Entity-Link Fraud Ring Graph Analysis</span>
+            </h2>
+            <p className="text-[11px] text-[#6B7280] mt-0.5">
+              BFS connected-component clustering across campaigns, patientPhone, donors, and hospitalName to catch Sybil appeals and circular self-donations.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={runFraudGraphScan}
+            disabled={isGraphScanning}
+            className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0"
+          >
+            {isGraphScanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Network className="w-3.5 h-3.5" />}
+            <span>{isGraphScanning ? "Scanning Graph..." : "Scan Entity-Link Graph"}</span>
+          </button>
+        </div>
+
+        {graphReport && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
+              <span className="px-2.5 py-1 rounded-lg bg-[#FAF9F6] border border-[#E5E7EB]">
+                Nodes: <strong>{graphReport.totalNodes}</strong>
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-[#FAF9F6] border border-[#E5E7EB]">
+                Edges: <strong>{graphReport.totalEdges}</strong>
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-[#FAF9F6] border border-[#E5E7EB]">
+                Campaigns: <strong>{graphReport.campaignCount}</strong>
+              </span>
+              <span
+                className={`px-2.5 py-1 rounded-lg border font-bold ${
+                  graphReport.suspiciousRings.length > 0
+                    ? "bg-rose-50 border-rose-200 text-rose-700"
+                    : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                }`}
+              >
+                Suspicious Rings: {graphReport.suspiciousRings.length}
+              </span>
+            </div>
+
+            {graphReport.suspiciousRings.length === 0 ? (
+              <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                No multi-appeal phone clusters or circular self-donation rings detected across current campaigns.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {graphReport.suspiciousRings.map((ring) => (
+                  <div
+                    key={ring.clusterId}
+                    className="p-4 rounded-xl border border-rose-200 bg-rose-50/70 space-y-2 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 font-bold text-rose-900">
+                        <AlertTriangle className="w-4 h-4 text-rose-600" />
+                        <span>
+                          {ring.clusterId}: {ring.ringType}
+                        </span>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-mono font-bold">
+                        Risk {ring.riskScore}% ({ring.severity})
+                      </span>
+                    </div>
+                    <p className="text-rose-950 leading-relaxed">{ring.evidence}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {ring.sharedEntities.map((ent, idx) => (
+                        <span
+                          key={idx}
+                          className="px-2 py-0.5 rounded bg-white border border-rose-200 text-[10px] font-mono text-rose-800"
+                        >
+                          {ent}
+                        </span>
+                      ))}
+                      {ring.campaignTitles.map((title, idx) => (
+                        <span
+                          key={`t-${idx}`}
+                          className="px-2 py-0.5 rounded bg-white border border-[#E5E7EB] text-[10px] font-medium text-[#111827]"
+                        >
+                          Appeal: {title}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Real-Time WhatsApp / SMS / Email Alerts Feed */}

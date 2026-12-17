@@ -346,6 +346,16 @@ service cloud.firestore {
       allow write: if false; // Server-written only
     }
 
+    match /doctor_queues/{id} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Server-written via /api/care/book
+    }
+
+    match /hospital_bed_inventory/{id} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Server-written via /api/care/book
+    }
+
     // Default deny for all other collections (including donor_contacts)
     match /{document=**} {
       allow read, write: if false;
