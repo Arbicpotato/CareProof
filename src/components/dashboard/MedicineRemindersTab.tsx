@@ -13,10 +13,13 @@ import {
   Loader2,
   Send,
   Languages,
+  TrendingDown,
+  Sparkles,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
 import type { MedicineScheduleItem } from "@/app/api/medicines/route";
+import type { LstmAdherenceResult } from "@/lib/sequenceModel";
 import { ShowToastFn } from "./types";
 
 interface MedicineRemindersTabProps {
@@ -43,6 +46,8 @@ export default function MedicineRemindersTab({ showToast }: MedicineRemindersTab
     jargonExplained: { term: string; simpleMeaning: string }[];
   } | null>(null);
   const [translatingId, setTranslatingId] = useState<string | null>(null);
+  const [adherenceForecast, setAdherenceForecast] = useState<LstmAdherenceResult | null>(null);
+  const [isForecasting, setIsForecasting] = useState(false);
   const notifiedIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -57,6 +62,7 @@ export default function MedicineRemindersTab({ showToast }: MedicineRemindersTab
         if (!res.ok || !active) return;
         const data = await res.json();
         if (active && Array.isArray(data.items)) setItems(data.items);
+        if (active && data.adherenceForecast) setAdherenceForecast(data.adherenceForecast);
       } catch {
         // Ignore silent load errors
       }
@@ -256,6 +262,31 @@ export default function MedicineRemindersTab({ showToast }: MedicineRemindersTab
     }
   };
 
+  const runAdherenceForecast = async (triggerEarlyNudge: boolean) => {
+    setIsForecasting(true);
+    try {
+      const res = await authFetch("/api/medicines", {
+        action: "forecast_adherence",
+        triggerEarlyNudge,
+      });
+      const data = await res.json();
+      if (res.ok && data.adherenceForecast) {
+        setAdherenceForecast(data.adherenceForecast);
+        if (data.earlyNudgeSent && data.adherenceForecast.highestRiskDose) {
+          const hr = data.adherenceForecast.highestRiskDose;
+          showToast(
+            `LSTM Early Nudge scheduled at ${hr.recommendedNudgeTime} for ${hr.medicineName} (${hr.missProbability}% miss risk).`,
+            "success"
+          );
+        } else {
+          showToast("LSTM adherence forecast updated.", "info");
+        }
+      }
+    } finally {
+      setIsForecasting(false);
+    }
+  };
+
   const takenCount = items.filter((i) => i.takenToday).length;
   const adherencePct = items.length > 0 ? Math.round((takenCount / items.length) * 100) : 0;
 
@@ -328,6 +359,101 @@ export default function MedicineRemindersTab({ showToast }: MedicineRemindersTab
             <span>{notifPermission === "granted" ? "Alerts Enabled" : "Enable Browser Alerts"}</span>
           </button>
         </div>
+      </div>
+
+      {/* LSTM Medication Non-Adherence Forecasting */}
+      <div className="surface-card p-5 rounded-2xl space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#0F766E] uppercase">
+              <TrendingDown className="w-4 h-4" />
+              <span>LSTM Medication Non-Adherence Forecast</span>
+            </div>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Sequence model over your <code className="font-mono">lastTakenAt</code> history &amp; time-of-day windows to predict doses at risk of being missed and trigger earlier nudges.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => runAdherenceForecast(false)}
+              disabled={isForecasting || items.length === 0}
+              className="px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] disabled:opacity-50 text-xs font-semibold text-[#0F172A] cursor-pointer"
+            >
+              {isForecasting ? "Running..." : "Refresh Forecast"}
+            </button>
+            <button
+              type="button"
+              onClick={() => runAdherenceForecast(true)}
+              disabled={isForecasting || items.length === 0}
+              className="px-3.5 py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Trigger Early Nudge</span>
+            </button>
+          </div>
+        </div>
+
+        {adherenceForecast && adherenceForecast.forecasts.length > 0 ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-2.5 text-xs">
+              <span>
+                Predicted Daily Adherence:{" "}
+                <strong className="text-[#0F766E] font-mono">
+                  {adherenceForecast.overallAdherenceForecastPct}%
+                </strong>
+              </span>
+              {adherenceForecast.highestRiskDose && (
+                <span className="text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg font-medium">
+                  Highest Miss Risk: <strong>{adherenceForecast.highestRiskDose.medicineName}</strong> (
+                  {adherenceForecast.highestRiskDose.missProbability}% at{" "}
+                  {adherenceForecast.highestRiskDose.scheduledTime}) &rarr; Nudge at{" "}
+                  <strong>{adherenceForecast.highestRiskDose.recommendedNudgeTime}</strong>
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {adherenceForecast.forecasts.map((f) => (
+                <div key={f.id} className="p-3 rounded-xl border border-[#E2E8F0] bg-white space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#0F172A]">
+                      {f.medicineName} <span className="text-[#64748B] font-normal">({f.scheduledTime})</span>
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                        f.riskBand === "High"
+                          ? "bg-rose-50 text-rose-700 border border-rose-200"
+                          : f.riskBand === "Elevated"
+                          ? "bg-amber-50 text-amber-700 border border-amber-200"
+                          : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      }`}
+                    >
+                      {f.missProbability}% miss risk · Nudge {f.recommendedNudgeTime}
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${
+                        f.riskBand === "High"
+                          ? "bg-rose-600"
+                          : f.riskBand === "Elevated"
+                          ? "bg-amber-500"
+                          : "bg-emerald-600"
+                      }`}
+                      style={{ width: `${f.missProbability}%` }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-[#64748B]">{f.reason}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-[#64748B]">
+            Add at least one medicine schedule below to compute LSTM miss-risk probabilities and early nudge times.
+          </p>
+        )}
       </div>
 
       {/* Medical Terminology Plain-Language Translator */}

@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 import { adminDb, requireUser } from '@/lib/server';
-import { retrieveGuidelines, queryOllamaLocal, cosineSimilarity, MedicalGuideline } from '@/lib/rag';
+import {
+  retrieveGuidelines,
+  queryOllamaLocal,
+  cosineSimilarity,
+  extractClinicalEntities,
+  MedicalGuideline,
+} from '@/lib/rag';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 interface CostAnalysis {
@@ -352,8 +358,22 @@ export async function POST(request: Request) {
       }
     }
     const costAnalysis = analyzeCostOutlier(claimedAmount, primaryMatch?.guideline.averageCostRange);
-    const retrievedContext = primaryMatch 
-      ? `Disease: ${primaryMatch.guideline.disease} (${primaryMatch.guideline.icdCode || 'ICD-10 Unclassified'})\nGuideline: ${primaryMatch.guideline.guidelineText}\nAverage Cost: ${primaryMatch.guideline.averageCostRange}${costAnalysis ? `\nStatistical Cost Check: ${costAnalysis.summary}` : ''}`
+    const nerEntities = primaryMatch?.nerEntities || extractClinicalEntities(`${disease} ${effectiveOcrText}`);
+    const nerSummary = [
+      nerEntities.drugs.length
+        ? `Drugs: ${nerEntities.drugs.map((d) => `${d.name} ${d.dosage}${d.frequency ? ` ${d.frequency}` : ''}`).join(', ')}`
+        : '',
+      nerEntities.labs.length
+        ? `Labs: ${nerEntities.labs.map((l) => `${l.test} ${l.value}${l.unit}`).join(', ')}`
+        : '',
+      nerEntities.icd10Entities.length ? `ICD-10: ${nerEntities.icd10Entities.join(', ')}` : '',
+      nerEntities.procedures.length ? `Procedures: ${nerEntities.procedures.join(', ')}` : '',
+    ]
+      .filter(Boolean)
+      .join(' | ');
+
+    const retrievedContext = primaryMatch
+      ? `Disease: ${primaryMatch.guideline.disease} (${primaryMatch.guideline.icdCode || 'ICD-10 Unclassified'})\nGuideline: ${primaryMatch.guideline.guidelineText}\nAverage Cost: ${primaryMatch.guideline.averageCostRange}${costAnalysis ? `\nStatistical Cost Check: ${costAnalysis.summary}` : ''}${nerSummary ? `\nExtracted Clinical NER: ${nerSummary}` : ''}`
       : "No precise clinical matching guidelines found in local vector repository.";
 
     let auditResult = {
@@ -482,6 +502,15 @@ export async function POST(request: Request) {
       campaignId,
       retrievedGuide: primaryMatch?.guideline.disease || "Standard",
       icdCode: primaryMatch?.guideline.icdCode || "ICD-10 General",
+      rerank: primaryMatch
+        ? {
+            method: primaryMatch.rerankMethod || "entity-cross-encoder",
+            stage1Score: primaryMatch.stage1Score ?? primaryMatch.score,
+            rerankScore: primaryMatch.rerankScore ?? primaryMatch.score,
+            finalScore: primaryMatch.score,
+          }
+        : null,
+      nerEntities,
       audit: auditResult,
       costAnalysis,
       trustScore: calculatedTrust,

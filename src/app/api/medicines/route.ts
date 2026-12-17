@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { adminDb, requireUser } from "@/lib/server";
+import { runLstmAdherenceModel } from "@/lib/sequenceModel";
 
 export interface MedicineScheduleItem {
   id: string;
@@ -33,7 +34,9 @@ export async function GET(request: Request) {
       .map((d) => ({ id: d.id, ...(d.data() as Omit<MedicineScheduleItem, "id">) }))
       .sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime));
 
-    return NextResponse.json({ items });
+    const adherenceForecast = runLstmAdherenceModel(items);
+
+    return NextResponse.json({ items, adherenceForecast });
   } catch (err) {
     console.error("Failed to fetch medicine schedules:", err);
     return NextResponse.json({ error: "Could not load medicine schedules." }, { status: 500 });
@@ -330,6 +333,37 @@ export async function POST(request: Request) {
       }).catch(() => null);
 
       return NextResponse.json({ success: true, emailStatus });
+    }
+
+    if (body.action === "forecast_adherence") {
+      const snap = await db
+        .collection("medicine_schedules")
+        .where("userUid", "==", user.uid)
+        .get();
+      const items = snap.docs
+        .map((d) => ({ id: d.id, ...(d.data() as Omit<MedicineScheduleItem, "id">) }))
+        .sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime));
+
+      const adherenceForecast = runLstmAdherenceModel(items);
+      let earlyNudgeSent = false;
+
+      if (body.triggerEarlyNudge && adherenceForecast.highestRiskDose) {
+        const target = adherenceForecast.highestRiskDose;
+        const toEmail = user.email || items.find((i) => i.id === target.id)?.patientEmail;
+        await db.collection("notifications").add({
+          type: "lstm_early_nudge",
+          patientEmail: toEmail || "",
+          medicineName: target.medicineName,
+          scheduledTime: target.scheduledTime,
+          recommendedNudgeTime: target.recommendedNudgeTime,
+          missProbability: target.missProbability,
+          alertMessage: `[LSTM Early Nudge] ${target.medicineName} (${target.scheduledTime}) has ${target.missProbability}% miss risk — nudging early at ${target.recommendedNudgeTime}.`,
+          timestamp: now,
+        }).catch(() => null);
+        earlyNudgeSent = true;
+      }
+
+      return NextResponse.json({ success: true, adherenceForecast, earlyNudgeSent });
     }
 
     return NextResponse.json({ error: "Unsupported action." }, { status: 400 });

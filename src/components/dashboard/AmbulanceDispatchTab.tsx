@@ -6,8 +6,9 @@ import { motion } from "framer-motion";
 import { collection, doc, addDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
-import { MapPin, Navigation, Phone, Search } from "lucide-react";
+import { MapPin, Navigation, Phone, Search, Activity, AlertTriangle, Loader2 } from "lucide-react";
 import { HospitalNode } from "@/lib/db";
+import type { VitalPoint, BiGruVitalsResult } from "@/lib/sequenceModel";
 import { Ambulance, ShowToastFn } from "./types";
 
 const LiveMap = dynamic(() => import("@/components/LiveMap"), { ssr: false });
@@ -77,6 +78,71 @@ export default function AmbulanceDispatchTab({
   const [isCallingId, setIsCallingId] = useState<string | null>(null);
   const [dispatchPatientPhone, setDispatchPatientPhone] = useState("");
   const [trip, setTrip] = useState<{ ambId: string; hospId?: string; route: Point[] } | null>(null);
+  const [vitalsPreset, setVitalsPreset] = useState<"stable" | "shock" | "sepsis">("shock");
+  const [vitalsSequence, setVitalsSequence] = useState<VitalPoint[]>([
+    { timestampLabel: "-45m", spo2: 96, heartRate: 88, systolicBp: 114, tempC: 37.2 },
+    { timestampLabel: "-30m", spo2: 94, heartRate: 102, systolicBp: 104, tempC: 37.4 },
+    { timestampLabel: "-15m", spo2: 91, heartRate: 116, systolicBp: 94, tempC: 37.6 },
+    { timestampLabel: "Now", spo2: 88, heartRate: 128, systolicBp: 86, tempC: 37.8 },
+  ]);
+  const [isVitalsRunning, setIsVitalsRunning] = useState(false);
+  const [vitalsResult, setVitalsResult] = useState<(BiGruVitalsResult & { erAlertLogged?: boolean }) | null>(null);
+
+  const applyVitalsPreset = (preset: "stable" | "shock" | "sepsis") => {
+    setVitalsPreset(preset);
+    if (preset === "stable") {
+      setVitalsSequence([
+        { timestampLabel: "-45m", spo2: 98, heartRate: 76, systolicBp: 122, tempC: 36.9 },
+        { timestampLabel: "-30m", spo2: 98, heartRate: 78, systolicBp: 120, tempC: 36.9 },
+        { timestampLabel: "-15m", spo2: 97, heartRate: 79, systolicBp: 118, tempC: 37.0 },
+        { timestampLabel: "Now", spo2: 98, heartRate: 77, systolicBp: 120, tempC: 37.0 },
+      ]);
+    } else if (preset === "shock") {
+      setVitalsSequence([
+        { timestampLabel: "-45m", spo2: 96, heartRate: 88, systolicBp: 114, tempC: 37.2 },
+        { timestampLabel: "-30m", spo2: 94, heartRate: 102, systolicBp: 104, tempC: 37.4 },
+        { timestampLabel: "-15m", spo2: 91, heartRate: 116, systolicBp: 94, tempC: 37.6 },
+        { timestampLabel: "Now", spo2: 88, heartRate: 128, systolicBp: 86, tempC: 37.8 },
+      ]);
+    } else {
+      setVitalsSequence([
+        { timestampLabel: "-45m", spo2: 95, heartRate: 98, systolicBp: 112, tempC: 38.1 },
+        { timestampLabel: "-30m", spo2: 94, heartRate: 110, systolicBp: 106, tempC: 38.6 },
+        { timestampLabel: "-15m", spo2: 93, heartRate: 120, systolicBp: 98, tempC: 39.0 },
+        { timestampLabel: "Now", spo2: 92, heartRate: 126, systolicBp: 92, tempC: 39.3 },
+      ]);
+    }
+  };
+
+  const runBiGruTelemetry = async () => {
+    setIsVitalsRunning(true);
+    try {
+      const targetHosp = hospitals.find((h) => h.id === effectiveHospitalId);
+      const targetAmb = ambulances.find((a) => a.id === effectiveAmbulanceId);
+      const res = await authFetch("/api/vitals-ew", {
+        sequence: vitalsSequence,
+        ambulanceVehicle: targetAmb?.vehicleNumber || "MH-02-AMB-108",
+        hospitalId: targetHosp?.id,
+        hospitalName: targetHosp?.name || "Receiving ER",
+        autoAlertEr: true,
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setVitalsResult(data);
+        if (data.erAlertLogged) {
+          showToast(`Bi-GRU ER Alert dispatched to ${targetHosp?.name || "Receiving ER"}!`, "info");
+        } else {
+          showToast(`Bi-GRU telemetry analyzed (${data.deteriorationRisk}% risk).`, "success");
+        }
+      } else {
+        showToast(data.error || "Bi-GRU telemetry failed.", "error");
+      }
+    } catch {
+      showToast("Failed to run Bi-GRU vitals model.", "error");
+    } finally {
+      setIsVitalsRunning(false);
+    }
+  };
 
   const effectiveAmbulanceId = ambulances.some((a) => a.id === selectedAmbulanceId)
     ? selectedAmbulanceId
@@ -755,6 +821,123 @@ export default function AmbulanceDispatchTab({
             )}
           </div>
         </div>
+      </div>
+
+      {/* Bi-GRU ICU / Ambulance Vitals Deterioration Early Warning */}
+      <div className="surface-card p-6 rounded-2xl space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#0F766E]" />
+              <span>Bi-GRU Transit Vitals Early Warning (15-min Sequence)</span>
+            </h3>
+            <p className="text-xs text-[#6B7280] mt-0.5">
+              Bidirectional GRU sequence model over SpO2, HR, Systolic BP, and Temp to predict deterioration en route and auto-alert the receiving ER.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={vitalsPreset}
+              onChange={(e) => applyVitalsPreset(e.target.value as "stable" | "shock" | "sepsis")}
+              className="px-3 py-2 bg-[#FAF9F6] border border-[#E5E7EB] rounded-xl text-xs font-medium text-[#111827] outline-none"
+            >
+              <option value="shock">Hypoxia &amp; Shock Trajectory</option>
+              <option value="sepsis">Sepsis / Febrile Tachycardia</option>
+              <option value="stable">Stable Transit Corridor</option>
+            </select>
+            <button
+              type="button"
+              onClick={runBiGruTelemetry}
+              disabled={isVitalsRunning}
+              className="px-4 py-2 bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
+            >
+              {isVitalsRunning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Activity className="w-3.5 h-3.5" />}
+              <span>{isVitalsRunning ? "Evaluating..." : "Run Bi-GRU Model"}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {vitalsSequence.map((pt, idx) => (
+            <div key={pt.timestampLabel} className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB] text-xs space-y-1">
+              <div className="font-mono font-bold text-[#0F766E]">{pt.timestampLabel}</div>
+              <div className="flex justify-between text-[#475569]">
+                <span>SpO2:</span>
+                <span className="font-mono font-semibold text-[#111827]">{pt.spo2}%</span>
+              </div>
+              <div className="flex justify-between text-[#475569]">
+                <span>HR:</span>
+                <span className="font-mono font-semibold text-[#111827]">{pt.heartRate} bpm</span>
+              </div>
+              <div className="flex justify-between text-[#475569]">
+                <span>SBP:</span>
+                <span className="font-mono font-semibold text-[#111827]">{pt.systolicBp} mmHg</span>
+              </div>
+              <div className="flex justify-between text-[#475569]">
+                <span>Temp:</span>
+                <span className="font-mono font-semibold text-[#111827]">{pt.tempC.toFixed(1)}°C</span>
+              </div>
+              {idx === vitalsSequence.length - 1 && (
+                <div className="text-[10px] font-mono text-[#0F766E] pt-0.5">Latest telemetry</div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {vitalsResult && (
+          <div
+            className={`rounded-xl border p-4 space-y-3 ${
+              vitalsResult.shouldAlertEr
+                ? "bg-rose-50 border-rose-200 text-rose-950"
+                : "bg-[#F0FDFA] border-[#CCFBF1] text-[#0F172A]"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-bold text-sm">
+                {vitalsResult.shouldAlertEr && <AlertTriangle className="w-4 h-4 text-rose-600" />}
+                <span>
+                  Deterioration Risk: {vitalsResult.deteriorationRisk}% ({vitalsResult.riskLevel})
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-white border border-black/10 text-[11px] font-mono font-semibold">
+                  NEWS2: {vitalsResult.news2Score}
+                </span>
+                {vitalsResult.erAlertLogged && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-semibold">
+                    ER Auto-Alerted
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {vitalsResult.trajectory.map((step) => (
+                <div key={step.stepLabel} className="space-y-1">
+                  <div className="flex justify-between text-[10px] font-mono">
+                    <span>{step.stepLabel}</span>
+                    <span>{step.risk}%</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-black/10 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${step.risk >= 65 ? "bg-rose-600" : "bg-[#0F766E]"}`}
+                      style={{ width: `${step.risk}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <ul className="text-xs space-y-1 list-disc list-inside opacity-90">
+              {vitalsResult.primaryDrivers.map((d, i) => (
+                <li key={i}>{d}</li>
+              ))}
+            </ul>
+            <p className="text-xs font-semibold border-t border-black/10 pt-2">
+              {vitalsResult.recommendation}
+            </p>
+          </div>
+        )}
       </div>
     </motion.section>
   );

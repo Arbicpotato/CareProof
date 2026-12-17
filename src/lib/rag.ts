@@ -10,6 +10,34 @@ export interface MedicalGuideline {
   verifiableCriteria: string[];
 }
 
+export interface DrugEntity {
+  name: string;
+  dosage: string;
+  frequency?: string;
+}
+
+export interface LabEntity {
+  test: string;
+  value: string;
+  unit: string;
+}
+
+export interface ClinicalNerResult {
+  drugs: DrugEntity[];
+  labs: LabEntity[];
+  icd10Entities: string[];
+  procedures: string[];
+}
+
+export interface RetrievedGuidelineResult {
+  guideline: MedicalGuideline;
+  score: number;
+  stage1Score?: number;
+  rerankScore?: number;
+  rerankMethod?: "gemini-cross-encoder" | "entity-cross-encoder";
+  nerEntities?: ClinicalNerResult;
+}
+
 // -------------------------------------------------------------
 // Curated Medical Reference Guidelines (RAG Knowledge Base)
 // -------------------------------------------------------------
@@ -234,72 +262,314 @@ function buildKeywordIdfMap(): Map<string, number> {
   return idfMap;
 }
 
+// -------------------------------------------------------------
+// Biomedical NER (Drug Dosages, Lab Units, ICD-10, Procedures)
+// -------------------------------------------------------------
+const KNOWN_PROCEDURES = [
+  "cabg",
+  "sternotomy",
+  "craniotomy",
+  "resection",
+  "angioplasty",
+  "ptca",
+  "stent",
+  "hemodialysis",
+  "dialysis",
+  "transplant",
+  "nephrectomy",
+  "hepatectomy",
+  "laminectomy",
+  "discectomy",
+  "orif",
+  "debridement",
+  "skin graft",
+  "thrombolysis",
+  "thrombectomy",
+  "chemotherapy",
+  "bone marrow",
+  "ventilation",
+  "ventilator",
+  "biopsy",
+  "echocardiography",
+  "angiography",
+];
+
+export function extractClinicalEntities(text: string): ClinicalNerResult {
+  const source = text || "";
+
+  // 1. Drug dosages: e.g. "Tab Metformin 500mg BD", "Inj Norepinephrine 4 mg/ml", "Vincristine 1.4mg"
+  const drugs: DrugEntity[] = [];
+  const drugSeen = new Set<string>();
+  const drugRegex =
+    /\b(?:(?:Tab|Cap|Inj|Syp|IV|Tab\.|Inj\.)\s+)?([A-Z][a-zA-Z-]{2,24})\s+(\d+(?:\.\d+)?\s?(?:mg|mcg|ug|g|ml|iu|units|%)(?:\/(?:ml|hr|m2|day))?)(?:\s+(OD|BD|BID|TID|TDS|QID|HS|SOS|PRN|STAT|AC|PC))?\b/gi;
+  for (const m of source.matchAll(drugRegex)) {
+    const rawName = (m[1] || "").trim();
+    const lowerName = rawName.toLowerCase();
+    // Skip common non-drug prefixes/units
+    if (["total", "stage", "level", "grade", "route", "blood", "serum", "age", "day"].includes(lowerName)) {
+      continue;
+    }
+    const dosage = (m[2] || "").replace(/\s+/g, "");
+    const frequency = m[3] ? m[3].toUpperCase() : undefined;
+    const key = `${lowerName}|${dosage.toLowerCase()}`;
+    if (!drugSeen.has(key)) {
+      drugSeen.add(key);
+      drugs.push({ name: rawName, dosage, frequency });
+    }
+  }
+
+  // 2. Lab values & units: e.g. "HbA1c 8.1%", "Creatinine 3.4 mg/dL", "WBC 18500 /uL", "SpO2 88%"
+  const labs: LabEntity[] = [];
+  const labSeen = new Set<string>();
+  const labRegex =
+    /\b(HbA1c|Hemoglobin|Hb|Creatinine|BUN|WBC|Platelets|SpO2|CRP|Procalcitonin|Troponin|Bilirubin|ALT|AST|INR|Glucose|Sodium|Potassium)\s*[:=\-]?\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(%|mg\/dL|g\/dL|ng\/mL|IU\/L|U\/L|mmol\/L|mEq\/L|\/uL|\/mm3|mmHg|bpm)\b/gi;
+  for (const m of source.matchAll(labRegex)) {
+    const test = (m[1] || "").trim();
+    const value = (m[2] || "").trim();
+    const unit = (m[3] || "").trim();
+    const key = `${test.toLowerCase()}|${value}`;
+    if (!labSeen.has(key)) {
+      labSeen.add(key);
+      labs.push({ test, value, unit });
+    }
+  }
+
+  // 3. Explicit ICD-10 entities: e.g. "ICD-10 C91.0", "I25.1", "N18.6"
+  const icdSet = new Set<string>();
+  const icdRegex = /\b(?:ICD-?10\s*[:#-]?\s*)?([A-TV-Z][0-9]{2}(?:\.[0-9A-Z]{1,4})?)\b/g;
+  for (const m of source.matchAll(icdRegex)) {
+    if (m[1]) icdSet.add(m[1].toUpperCase());
+  }
+
+  // 4. Procedures
+  const lowerSource = source.toLowerCase();
+  const procedures = KNOWN_PROCEDURES.filter((proc) => lowerSource.includes(proc));
+
+  return {
+    drugs: drugs.slice(0, 12),
+    labs: labs.slice(0, 12),
+    icd10Entities: Array.from(icdSet).slice(0, 8),
+    procedures: Array.from(new Set(procedures)).slice(0, 10),
+  };
+}
+
+function computeEntityCrossEncoderScore(
+  guide: MedicalGuideline,
+  disease: string,
+  targetText: string,
+  ner: ClinicalNerResult
+): number {
+  const guideBlob = `${guide.disease} ${guide.category} ${guide.icdCode} ${guide.guidelineText} ${guide.verifiableCriteria.join(" ")}`.toLowerCase();
+  let score = 0;
+
+  // Exact ICD-10 match from NER
+  const guideIcd = guide.icdCode.replace(/ICD-?10\s*/i, "").trim().toUpperCase();
+  if (ner.icd10Entities.some((code) => guideIcd.startsWith(code) || code.startsWith(guideIcd))) {
+    score += 0.45;
+  }
+
+  // Drug entity alignment against guideline pharmacology
+  if (ner.drugs.length > 0) {
+    const drugHits = ner.drugs.filter((d) => guideBlob.includes(d.name.toLowerCase())).length;
+    score += Math.min(0.3, (drugHits / ner.drugs.length) * 0.35);
+  }
+
+  // Procedure entity alignment
+  if (ner.procedures.length > 0) {
+    const procHits = ner.procedures.filter((p) => guideBlob.includes(p)).length;
+    score += Math.min(0.25, (procHits / ner.procedures.length) * 0.3);
+  }
+
+  // Bigram overlap between disease+text and guideline
+  const cleanDisease = disease.toLowerCase().trim();
+  if (cleanDisease && guide.disease.toLowerCase().includes(cleanDisease)) {
+    score += 0.25;
+  } else {
+    const tokens = targetText.split(/\s+/).filter((t) => t.length > 4);
+    const uniqueTokens = Array.from(new Set(tokens)).slice(0, 20);
+    if (uniqueTokens.length > 0) {
+      const hits = uniqueTokens.filter((t) => guideBlob.includes(t)).length;
+      score += Math.min(0.25, (hits / uniqueTokens.length) * 0.4);
+    }
+  }
+
+  return Math.min(1, Number(score.toFixed(4)));
+}
+
 function retrieveGuidelinesByKeyword(
   disease: string,
-  ocrText: string
-): { guideline: MedicalGuideline; score: number }[] {
+  ocrText: string,
+  ner: ClinicalNerResult
+): RetrievedGuidelineResult[] {
   const targetText = `${disease} ${ocrText}`.toLowerCase();
   const idfMap = buildKeywordIdfMap();
 
-  return medicalGuidelines
+  const stage1 = medicalGuidelines
     .map((guideline) => ({
       guideline,
-      score: computeBm25KeywordScore(guideline, disease, targetText, idfMap),
+      stage1Score: computeBm25KeywordScore(guideline, disease, targetText, idfMap),
     }))
+    .sort((a, b) => b.stage1Score - a.stage1Score)
+    .slice(0, 6);
+
+  return stage1
+    .map((item) => {
+      const rerankScore = computeEntityCrossEncoderScore(item.guideline, disease, targetText, ner);
+      const score = Number((item.stage1Score * 0.45 + rerankScore * 0.55).toFixed(4));
+      return {
+        guideline: item.guideline,
+        score,
+        stage1Score: Number(item.stage1Score.toFixed(4)),
+        rerankScore,
+        rerankMethod: "entity-cross-encoder" as const,
+        nerEntities: ner,
+      };
+    })
     .sort((a, b) => b.score - a.score)
     .slice(0, 3);
 }
 
 // -------------------------------------------------------------
-// Hybrid RAG Retrieval Engine (Gemini Embeddings + BM25 Keywords)
+// 2-Stage Clinical RAG (Bi-Encoder + BM25 Recall -> Cross-Encoder Rerank + NER)
 // -------------------------------------------------------------
 export async function retrieveGuidelines(
   disease: string,
   ocrText: string
-): Promise<{ guideline: MedicalGuideline; score: number }[]> {
+): Promise<RetrievedGuidelineResult[]> {
   const apiKey = process.env.GEMINI_API_KEY;
-  const targetText = `${disease} ${ocrText}`.toLowerCase();
+  const ner = extractClinicalEntities(`${disease} ${ocrText}`);
+  const enrichedQuery = [
+    disease,
+    ocrText,
+    ner.drugs.map((d) => `${d.name} ${d.dosage}`).join(" "),
+    ner.procedures.join(" "),
+    ner.icd10Entities.join(" "),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
   const idfMap = buildKeywordIdfMap();
 
-  // --- FALLBACK MODE: Pure BM25 Keyword Matching if Gemini API Key is not set ---
+  // --- FALLBACK MODE: Stage-1 BM25 + Stage-2 Entity Cross-Encoder ---
   if (!apiKey || apiKey === "mock-key" || apiKey.trim() === "") {
-    console.log("Gemini RAG Engine operating in offline BM25 Keyword Similarity Fallback mode.");
-    return retrieveGuidelinesByKeyword(disease, ocrText);
+    console.log("Clinical RAG operating in 2-stage BM25 + Entity Cross-Encoder mode.");
+    return retrieveGuidelinesByKeyword(disease, ocrText, ner);
   }
 
-  // --- HYBRID VECTOR + BM25 MODE: 65% Dense Cosine Similarity + 35% BM25 Keyword Score ---
+  // --- STAGE 1: Hybrid Bi-Encoder (text-embedding-004) + BM25 Recall (Top-6) ---
   try {
     const genAI = new GoogleGenerativeAI(apiKey);
     const embeddingModel = genAI.getGenerativeModel({ model: "text-embedding-004" });
 
-    const queryResponse = await embeddingModel.embedContent(targetText);
+    const queryResponse = await embeddingModel.embedContent(enrichedQuery);
     const queryVector = queryResponse.embedding.values;
 
-    const results = await Promise.all(
-      medicalGuidelines.map(async (guide) => {
-        let guideVector = embeddingsCache[guide.id];
+    const stage1Candidates = (
+      await Promise.all(
+        medicalGuidelines.map(async (guide) => {
+          let guideVector = embeddingsCache[guide.id];
 
-        if (!guideVector) {
-          const guideResponse = await embeddingModel.embedContent(
-            `${guide.disease} ${guide.category} ${guide.icdCode} ${guide.guidelineText}`
-          );
-          guideVector = guideResponse.embedding.values;
-          embeddingsCache[guide.id] = guideVector;
+          if (!guideVector) {
+            const guideResponse = await embeddingModel.embedContent(
+              `${guide.disease} ${guide.category} ${guide.icdCode} ${guide.guidelineText}`
+            );
+            guideVector = guideResponse.embedding.values;
+            embeddingsCache[guide.id] = guideVector;
+          }
+
+          const vectorScore = Math.max(0, cosineSimilarity(queryVector, guideVector));
+          const bm25Score = computeBm25KeywordScore(guide, disease, enrichedQuery, idfMap);
+          const stage1Score = vectorScore * 0.65 + bm25Score * 0.35;
+          return { guideline: guide, stage1Score };
+        })
+      )
+    )
+      .sort((a, b) => b.stage1Score - a.stage1Score)
+      .slice(0, 6);
+
+    // --- STAGE 2: Cross-Encoder Reranking (Gemini Cross-Attention + NER Alignment) ---
+    try {
+      const rerankModel = genAI.getGenerativeModel({
+        model: "gemini-1.5-flash",
+        generationConfig: { responseMimeType: "application/json" },
+      });
+
+      const candidateList = stage1Candidates
+        .map(
+          (c, i) =>
+            `[${i}] id=${c.guideline.id} | ${c.guideline.disease} (${c.guideline.icdCode}) | ${c.guideline.guidelineText}`
+        )
+        .join("\n");
+
+      const rerankPrompt = `
+        You are a biomedical Cross-Encoder reranker. Score each candidate clinical guideline from 0.0 to 1.0 based on joint relevance to the patient query and extracted NER entities.
+        Return strict JSON: { "scores": [{ "id": "string", "score": number }] }
+
+        PATIENT DISEASE: "${disease}"
+        CLINICAL TEXT: "${ocrText.slice(0, 800)}"
+        EXTRACTED NER ENTITIES: ${JSON.stringify(ner)}
+
+        CANDIDATE GUIDELINES:
+        ${candidateList}
+      `;
+
+      const rerankRes = await rerankModel.generateContent(rerankPrompt);
+      const raw = rerankRes.response.text();
+      const s = raw.indexOf("{");
+      const e = raw.lastIndexOf("}");
+      if (s !== -1 && e > s) {
+        const parsed = JSON.parse(raw.substring(s, e + 1)) as {
+          scores?: { id: string; score: number }[];
+        };
+        const scoreMap = new Map<string, number>();
+        for (const item of parsed.scores || []) {
+          if (item.id && typeof item.score === "number") {
+            scoreMap.set(item.id, Math.min(1, Math.max(0, item.score)));
+          }
         }
 
-        const vectorScore = Math.max(0, cosineSimilarity(queryVector, guideVector));
-        const bm25Score = computeBm25KeywordScore(guide, disease, targetText, idfMap);
-        const hybridScore = vectorScore * 0.65 + bm25Score * 0.35;
-        return { guideline: guide, score: hybridScore };
-      })
-    );
+        if (scoreMap.size > 0) {
+          return stage1Candidates
+            .map((c) => {
+              const entityScore = computeEntityCrossEncoderScore(c.guideline, disease, enrichedQuery, ner);
+              const llmScore = scoreMap.get(c.guideline.id) ?? entityScore;
+              const rerankScore = Number((llmScore * 0.75 + entityScore * 0.25).toFixed(4));
+              const score = Number((rerankScore * 0.65 + c.stage1Score * 0.35).toFixed(4));
+              return {
+                guideline: c.guideline,
+                score,
+                stage1Score: Number(c.stage1Score.toFixed(4)),
+                rerankScore,
+                rerankMethod: "gemini-cross-encoder" as const,
+                nerEntities: ner,
+              };
+            })
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 3);
+        }
+      }
+    } catch {
+      // Fall through to deterministic entity cross-encoder reranking
+    }
 
-    return results
+    return stage1Candidates
+      .map((c) => {
+        const rerankScore = computeEntityCrossEncoderScore(c.guideline, disease, enrichedQuery, ner);
+        const score = Number((c.stage1Score * 0.55 + rerankScore * 0.45).toFixed(4));
+        return {
+          guideline: c.guideline,
+          score,
+          stage1Score: Number(c.stage1Score.toFixed(4)),
+          rerankScore,
+          rerankMethod: "entity-cross-encoder" as const,
+          nerEntities: ner,
+        };
+      })
       .sort((a, b) => b.score - a.score)
       .slice(0, 3);
   } catch (error) {
-    console.error("Gemini RAG embedding generation failed, falling back to BM25 keywords:", error);
-    return retrieveGuidelinesByKeyword(disease, ocrText);
+    console.error("Gemini RAG embedding generation failed, falling back to 2-stage BM25 + NER:", error);
+    return retrieveGuidelinesByKeyword(disease, ocrText, ner);
   }
 }
 
