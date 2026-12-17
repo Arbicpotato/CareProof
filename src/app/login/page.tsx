@@ -25,8 +25,27 @@ import {
   Building2,
 } from 'lucide-react';
 
-type Role = 'patient' | 'doctor' | 'admin';
+type Role =
+  | 'patient'
+  | 'doctor'
+  | 'nurse'
+  | 'receptionist'
+  | 'admin'
+  | 'lab_staff'
+  | 'pharmacist'
+  | 'billing_staff'
+  | 'emergency_staff';
 type Mode = 'signin' | 'signup';
+
+const PRIMARY_ROLES: Role[] = ['patient', 'doctor', 'admin'];
+const DEPARTMENT_ROLES: { id: Role; label: string }[] = [
+  { id: 'nurse', label: 'Nurse' },
+  { id: 'receptionist', label: 'Reception' },
+  { id: 'lab_staff', label: 'Lab Staff' },
+  { id: 'pharmacist', label: 'Pharmacist' },
+  { id: 'billing_staff', label: 'Billing' },
+  { id: 'emergency_staff', label: 'Emergency' },
+];
 
 const ROLE_META: Record<
   Role,
@@ -35,34 +54,100 @@ const ROLE_META: Record<
   patient: {
     label: 'Patient / Donor',
     short: 'Patient',
-    headline: 'Access verified medical appeals and sample receipts.',
-    summary: 'Submit clinical fundraising appeals or support hospital-verified patient milestones.',
+    headline: 'Access verified medical appeals, records, and care bookings.',
+    summary: 'Manage your Health Passport, book beds/labs/doctors, or support verified patient milestones.',
     permissions: [
-      'Create & track patient healthcare appeals',
-      'Contribute via UPI or card through Razorpay',
-      'Download sample donation receipts',
+      'Manage Health Passport, consent & medicine reminders',
+      'Book ICU beds, lab tests, and doctor OPD tokens',
+      'Submit appeals or contribute via Razorpay',
     ],
   },
   doctor: {
     label: 'Physician',
     short: 'Doctor',
-    headline: 'Sign off on clinical diagnoses and treatment milestones.',
-    summary: 'Verify patient admission sheets, validate ICD-10 coding, and authorize surgical tranche releases.',
+    headline: 'Sign off on clinical diagnoses, orders, and treatment milestones.',
+    summary: 'Review patient histories, validate ICD-10 coding, sign prescriptions, and authorize surgical releases.',
     permissions: [
-      'Review & digitally sign patient admission records',
-      'Run RAG AI clinical alignment audits',
+      'Review consented patient records & AI clinical triage',
+      'Run RAG + Biomedical NER clinical alignment audits',
       'Confirm surgical completion to record a release',
     ],
   },
   admin: {
     label: 'Hospital Admin',
     short: 'Admin',
-    headline: 'Manage hospital billing nodes and 3-stage releases.',
-    summary: 'Oversee institutional compliance, hospital cost splits, and 3-stage release records.',
+    headline: 'Manage hospital billing nodes, beds, and 3-stage releases.',
+    summary: 'Oversee institutional compliance, fraud ring detection, cost splits, and 3-stage release records.',
     permissions: [
-      'Verify partner hospital billing nodes',
-      'Authorize 30% / 40% / 30% tranches',
-      'Review real-time audit logs',
+      'Verify partner hospital nodes & scan fraud ring graphs',
+      'Authorize 30% / 40% / 30% escrow tranches',
+      'Review real-time audit & operational logs',
+    ],
+  },
+  nurse: {
+    label: 'Nursing Staff',
+    short: 'Nurse',
+    headline: 'Coordinate ward care, vitals, and medication administration.',
+    summary: 'Monitor assigned ward patients, log vitals, administer scheduled doses, and escalate alerts.',
+    permissions: [
+      'Record ward vitals & Medication Administration (MAR)',
+      'Manage shift handovers & patient care tasks',
+      'Escalate clinical deterioration to physicians',
+    ],
+  },
+  receptionist: {
+    label: 'Front Desk / Reception',
+    short: 'Reception',
+    headline: 'Streamline patient registration, tokens, and admissions.',
+    summary: 'Generate UHIDs, manage live OPD queues, check-in arrivals, and initiate ward admissions.',
+    permissions: [
+      'Register patients & detect duplicate records',
+      'Manage OPD queue tokens & check-ins',
+      'Coordinate admission & billing handoffs',
+    ],
+  },
+  lab_staff: {
+    label: 'Laboratory Staff',
+    short: 'Lab Staff',
+    headline: 'Track diagnostic samples and publish verified reports.',
+    summary: 'Process doctor test orders, barcode samples, enter results, and flag critical values.',
+    permissions: [
+      'Manage sample collection & barcode tracking',
+      'Verify & publish diagnostic lab reports',
+      'Trigger critical result escalation alerts',
+    ],
+  },
+  pharmacist: {
+    label: 'Pharmacist',
+    short: 'Pharmacist',
+    headline: 'Verify prescriptions, dispense safely, and monitor expiry.',
+    summary: 'Validate digital prescriptions, check allergies/interactions, and track batch inventory.',
+    permissions: [
+      'Verify & dispense digital prescriptions',
+      'Monitor batch stock & near-expiry alerts',
+      'Sync dispensed schedules to patient reminders',
+    ],
+  },
+  billing_staff: {
+    label: 'Billing & Insurance',
+    short: 'Billing',
+    headline: 'Manage itemized invoices, pre-auths, and insurance claims.',
+    summary: 'Prepare transparent cost estimates, reconcile payments, and track insurance claim packets.',
+    permissions: [
+      'Generate itemized hospital invoices & receipts',
+      'Prepare & track insurance pre-authorization claims',
+      'Reconcile Razorpay & CSR pool settlements',
+    ],
+  },
+  emergency_staff: {
+    label: 'Emergency Coordinator',
+    short: 'Emergency',
+    headline: 'Coordinate ambulances, Bi-GRU alerts, and ICU readiness.',
+    summary: 'Dispatch nearest ambulances, monitor transit vitals, and prepare receiving ER bays.',
+    permissions: [
+      'Dispatch ambulances & reserve ICU beds atomically',
+      'Monitor Bi-GRU transit deterioration ER alerts',
+      'Access audited break-glass emergency summaries',
     ],
   },
 };
@@ -280,42 +365,70 @@ export default function LoginPage() {
             </div>
 
             {/* Role Selector */}
-            <div
-              role="tablist"
-              aria-label="Account role"
-              className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F1F5F9] border border-[#E2E8F0]"
-            >
-              {(['patient', 'doctor', 'admin'] as const).map((r) => {
-                const isSelected = role === r;
-                return (
-                  <button
-                    key={r}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    disabled={loading}
-                    onClick={() => {
-                      setRole(r);
-                      setErrorMsg('');
-                      setSuccessMsg('');
-                    }}
-                    className={`relative min-h-[40px] py-2 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'text-[#0F172A]'
-                        : 'text-[#64748B] hover:text-[#0F172A] disabled:opacity-50'
-                    }`}
-                  >
-                    {isSelected && (
-                      <motion.span
-                        layoutId="loginRolePill"
-                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                        className="absolute inset-0 bg-white rounded-lg shadow-2xs border border-[#E2E8F0]"
-                      />
-                    )}
-                    <span className="relative z-10">{ROLE_META[r].short}</span>
-                  </button>
-                );
-              })}
+            <div className="space-y-2">
+              <div
+                role="tablist"
+                aria-label="Primary account role"
+                className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F1F5F9] border border-[#E2E8F0]"
+              >
+                {PRIMARY_ROLES.map((r) => {
+                  const isSelected = role === r;
+                  return (
+                    <button
+                      key={r}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      disabled={loading}
+                      onClick={() => {
+                        setRole(r);
+                        setErrorMsg('');
+                        setSuccessMsg('');
+                      }}
+                      className={`relative min-h-[40px] py-2 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'text-[#0F172A]'
+                          : 'text-[#64748B] hover:text-[#0F172A] disabled:opacity-50'
+                      }`}
+                    >
+                      {isSelected && (
+                        <motion.span
+                          layoutId="loginRolePill"
+                          transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                          className="absolute inset-0 bg-white rounded-lg shadow-xs border border-[#E2E8F0]/80"
+                        />
+                      )}
+                      <span className="relative z-10">{ROLE_META[r].short}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-mono uppercase text-[#64748B] mr-1">Hospital Dept:</span>
+                {DEPARTMENT_ROLES.map((dept) => {
+                  const active = role === dept.id;
+                  return (
+                    <button
+                      key={dept.id}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        setRole(dept.id);
+                        setErrorMsg('');
+                        setSuccessMsg('');
+                      }}
+                      className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                          : 'bg-white text-[#475569] border-[#E2E8F0] hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      {dept.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <form onSubmit={handleAuthSubmit} className="space-y-4" noValidate>

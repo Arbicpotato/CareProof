@@ -85,7 +85,7 @@ export async function POST(request: Request) {
       ? body.uid
       : user.uid;
 
-  const fullName = String(body.fullName || user.name || "Patient").trim();
+  const fullName = String(body.fullName || user.email?.split("@")[0] || "Patient").trim();
   const phone = String(body.phone || "").trim();
   const abhaId = body.abhaId ? String(body.abhaId).trim() : undefined;
 

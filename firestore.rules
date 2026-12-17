@@ -100,7 +100,10 @@ service cloud.firestore {
     }
 
     function staff() {
-      return isAuthenticated() && role() in ['admin', 'doctor'];
+      return isAuthenticated() && role() in [
+        'admin', 'doctor', 'nurse', 'receptionist',
+        'lab_staff', 'pharmacist', 'billing_staff', 'emergency_staff', 'super_admin'
+      ];
     }
 
     function hasRequiredFields(fields) {
@@ -152,7 +155,10 @@ service cloud.firestore {
         && data.uid is string && data.uid == uid && data.uid.size() > 0 && data.uid.size() <= 128
         && isValidEmail(data.email)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
-        && data.role in ['patient', 'doctor', 'admin']
+        && data.role in [
+          'patient', 'doctor', 'nurse', 'receptionist',
+          'admin', 'lab_staff', 'pharmacist', 'billing_staff', 'emergency_staff'
+        ]
         && isValidOptionalString('licenseId', 0, 64)
         && data.verified is bool
         && isValidDateString(data.createdAt);
@@ -354,6 +360,26 @@ service cloud.firestore {
     match /hospital_bed_inventory/{id} {
       allow read: if isAuthenticated();
       allow write: if false; // Server-written via /api/care/book
+    }
+
+    match /patients/{uid} {
+      allow read: if isOwner(uid) || role() == 'super_admin';
+      allow write: if false; // Server-written via /api/patients (enforces UHID, consent & audit)
+    }
+
+    match /consent_records/{id} {
+      allow read: if isAuthenticated() && resource.data.patientUid == request.auth.uid;
+      allow write: if false; // Server-written via /api/consent
+    }
+
+    match /audit_logs/{id} {
+      allow read: if isAuthenticated() && role() in ['admin', 'super_admin'];
+      allow write: if false; // Immutable, server-written only
+    }
+
+    match /workflow_instances/{id} {
+      allow read: if staff();
+      allow write: if false; // Server-written only
     }
 
     // Default deny for all other collections (including donor_contacts)
