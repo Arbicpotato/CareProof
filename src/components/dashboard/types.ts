@@ -22,6 +22,8 @@ export type AuditedCampaign = Campaign & {
   aiTrustScore?: number;
   aiAuditReport?: string;
   aiFraudProbability?: number;
+  aiMismatchFound?: boolean;
+  isFlagged?: boolean;
   icdCode?: string;
   lastAuditedAt?: string;
   ipfsUrl?: string;

@@ -13,9 +13,12 @@ import {
   Pause,
   Play,
   ShieldCheck,
+  Wind,
+  Utensils,
+  Droplets,
 } from 'lucide-react';
 
-export type AnatomicalSystem = 'all' | 'cardiac' | 'neuro' | 'spine';
+export type AnatomicalSystem = 'all' | 'cardiac' | 'neuro' | 'spine' | 'respiratory' | 'digestive' | 'renal';
 
 interface ClinicalHuman3DProps {
   patientName?: string;
@@ -23,6 +26,9 @@ interface ClinicalHuman3DProps {
   hospitalName?: string;
   trustScore?: number;
   isVerified?: boolean;
+  /** Pass to control the highlighted system from outside; omit to let the tabs manage it. */
+  activeSystem?: AnatomicalSystem;
+  onSystemChange?: (system: AnatomicalSystem) => void;
 }
 
 const SYSTEM_TABS: { id: AnatomicalSystem; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -30,6 +36,9 @@ const SYSTEM_TABS: { id: AnatomicalSystem; label: string; icon: React.ComponentT
   { id: 'cardiac', label: 'Cardiac', icon: HeartPulse },
   { id: 'neuro', label: 'Neuro', icon: Brain },
   { id: 'spine', label: 'Spine', icon: Bone },
+  { id: 'respiratory', label: 'Lungs', icon: Wind },
+  { id: 'digestive', label: 'Digestive', icon: Utensils },
+  { id: 'renal', label: 'Renal', icon: Droplets },
 ];
 
 const BODY_VERTEX_SHADER = `
@@ -37,10 +46,19 @@ const BODY_VERTEX_SHADER = `
   varying vec3 vViewDir;
   varying vec3 vWorldPos;
 
+  // The model is rigged: without these chunks it renders at 1/100 size and never animates.
+  #include <skinning_pars_vertex>
+
   void main() {
-    vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+    vec3 objectNormal = vec3(normal);
+    vec3 transformed = vec3(position);
+    #include <skinbase_vertex>
+    #include <skinnormal_vertex>
+    #include <skinning_vertex>
+
+    vec4 worldPosition = modelMatrix * vec4(transformed, 1.0);
     vWorldPos = worldPosition.xyz;
-    vNormal = normalize(normalMatrix * normal);
+    vNormal = normalize(normalMatrix * objectNormal);
     vec4 mvPosition = viewMatrix * worldPosition;
     vViewDir = normalize(-mvPosition.xyz);
     gl_Position = projectionMatrix * mvPosition;
@@ -92,10 +110,13 @@ export default function ClinicalHuman3D({
   hospitalName = 'Partner Medical Center',
   trustScore = 94,
   isVerified = true,
+  activeSystem: controlledSystem,
+  onSystemChange,
 }: ClinicalHuman3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const [activeSystem, setActiveSystem] = useState<AnatomicalSystem>('all');
-  const [autoRotate, setAutoRotate] = useState(true);
+  const [internalSystem, setInternalSystem] = useState<AnatomicalSystem>('all');
+  const activeSystem = controlledSystem ?? internalSystem;
+  const [autoRotate, setAutoRotate] = useState(false); // paused by default so the body can face the cursor
   const [webglError, setWebglError] = useState(false);
   const [modelLoaded, setModelLoaded] = useState(false);
 
@@ -180,6 +201,7 @@ export default function ClinicalHuman3D({
       color: 0x38bdf8,
       wireframe: true,
       transparent: true,
+      depthWrite: false, // otherwise it cuts holes in the organs behind it
       opacity: 0.045,
     });
 
@@ -210,16 +232,19 @@ export default function ClinicalHuman3D({
           -center.z * scale
         );
 
+        // Collect first: adding children during traverse() makes it visit them too, forever.
+        const meshes: THREE.Mesh[] = [];
         model.traverse((child) => {
-          if ((child as THREE.Mesh).isMesh) {
-            const mesh = child as THREE.Mesh;
-            mesh.material = bodyShaderMat;
-            mesh.renderOrder = 2;
+          if ((child as THREE.Mesh).isMesh) meshes.push(child as THREE.Mesh);
+        });
+        meshes.forEach((mesh) => {
+          mesh.material = bodyShaderMat;
+          mesh.renderOrder = 2;
 
-            const wireOverlay = new THREE.Mesh(mesh.geometry, wireframeMat);
-            wireOverlay.scale.setScalar(1.001);
-            mesh.add(wireOverlay);
-          }
+          // clone() keeps the skeleton binding, so the wireframe moves with the body.
+          const wireOverlay = mesh.clone();
+          wireOverlay.material = wireframeMat;
+          mesh.parent?.add(wireOverlay);
         });
 
         humanGroup.add(model);
@@ -246,44 +271,88 @@ export default function ClinicalHuman3D({
     // -------------------------------------------------------
     // Internal Anatomical Telemetry Highlights (Heart, Brain, Spine)
     // -------------------------------------------------------
-    const heartMat = new THREE.MeshBasicMaterial({
-      color: 0xf43f5e,
-      transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
-    });
+    // Every organ material registers here; the animation loop dims the ones outside the active tab.
+    const organs: { mat: THREE.MeshStandardMaterial; system: AnatomicalSystem }[] = [];
+    const makeOrgan = (system: AnatomicalSystem, color: number) => {
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        emissive: color, // keeps them vivid under the blue lighting
+        emissiveIntensity: 0.35,
+        roughness: 0.45,
+        transparent: true, // only so they draw after the skin; opacity is 1 when active
+      });
+      organs.push({ mat, system });
+      return mat;
+    };
+
+    const heartMat = makeOrgan('cardiac', 0xc0243f);
     const heartCore = new THREE.Mesh(new THREE.SphereGeometry(0.065, 20, 16), heartMat);
-    heartCore.position.set(0.05, 0.34, 0.04);
+    heartCore.position.set(0.05, 0.34, -0.03);
     humanGroup.add(heartCore);
 
-    const brainMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.8,
-      blending: THREE.AdditiveBlending,
-    });
+    const brainMat = makeOrgan('neuro', 0xf2a7b8);
     const brainCore = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 16), brainMat);
     brainCore.scale.set(0.85, 0.8, 1.05);
-    brainCore.position.set(0, 0.90, 0.01);
+    brainCore.position.set(0, 0.90, -0.08);
     humanGroup.add(brainCore);
 
-    const spineMat = new THREE.MeshBasicMaterial({
-      color: 0x34d399,
-      transparent: true,
-      opacity: 0.8,
-      blending: THREE.AdditiveBlending,
-    });
+    const spineMat = makeOrgan('spine', 0xe8e2d0);
     const spineGroup = new THREE.Group();
     humanGroup.add(spineGroup);
     const discGeo = new THREE.CylinderGeometry(0.02, 0.022, 0.02, 12);
     for (let i = 0; i < 20; i++) {
       const t = i / 19;
       const y = -0.15 + t * 0.86;
-      const z = Math.sin(t * Math.PI * 1.6) * 0.02 - 0.03;
+      const z = Math.sin(t * Math.PI * 1.6) * 0.02 - 0.13;
       const disc = new THREE.Mesh(discGeo, spineMat);
       disc.position.set(0, y, z);
       spineGroup.add(disc);
     }
+
+    // Torso organs, authored in raw GLB units (16.66 tall, faces +z, +x = patient's left) inside a
+    // group that reproduces the model's normalisation above.
+    // shortcut: constants are hardcoded for /models/human.glb, recompute them if the model is swapped.
+    const MODEL_SCALE = 2.35 / 16.659;
+    const organGroup = new THREE.Group();
+    organGroup.scale.setScalar(MODEL_SCALE);
+    organGroup.position.set(0, -0.162 * MODEL_SCALE - 0.14, -1.1 * MODEL_SCALE);
+    humanGroup.add(organGroup);
+
+    const blob = (mat: THREE.Material, r: [number, number, number], p: [number, number, number]) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), mat);
+      m.scale.set(...r);
+      m.position.set(...p);
+      organGroup.add(m);
+    };
+
+    const lungMat = makeOrgan('respiratory', 0xe59aa6);
+    blob(lungMat, [0.55, 1.0, 0.6], [-0.85, 3.6, 0.55]);
+    blob(lungMat, [0.55, 1.0, 0.6], [0.85, 3.6, 0.55]);
+
+    blob(makeOrgan('digestive', 0xa4402c), [0.7, 0.45, 0.55], [-0.45, 2.2, 0.8]); // liver
+    blob(makeOrgan('digestive', 0xd98582), [0.45, 0.45, 0.4], [0.65, 2.1, 0.85]); // stomach
+
+    const gutMat = makeOrgan('digestive', 0xe8b793);
+    const colon = new THREE.CatmullRomCurve3(
+      [[-1.0, 0.2], [-1.05, 0.7], [-1.0, 1.3], [-0.3, 1.45], [0.5, 1.4], [1.0, 1.3], [1.05, 0.7], [1.0, 0.2]].map(
+        ([x, y]) => new THREE.Vector3(x, y, 0.6)
+      )
+    );
+    organGroup.add(new THREE.Mesh(new THREE.TubeGeometry(colon, 48, 0.1, 8, false), gutMat));
+    const smallBowel = new THREE.Mesh(new THREE.TorusKnotGeometry(0.4, 0.09, 96, 8, 3, 4), gutMat);
+    smallBowel.scale.z = 0.6;
+    smallBowel.position.set(0, 0.8, 0.6);
+    organGroup.add(smallBowel);
+
+    const kidneyMat = makeOrgan('renal', 0x8a3434);
+    blob(kidneyMat, [0.2, 0.4, 0.2], [-0.7, 1.9, 0.05]);
+    blob(kidneyMat, [0.2, 0.4, 0.2], [0.7, 1.9, 0.05]);
+    blob(makeOrgan('renal', 0xd9a3a0), [0.28, 0.28, 0.28], [0, -0.2, 0.7]); // bladder
+
+    // Draw organs after the translucent skin (renderOrder 2) so they read through it.
+    humanGroup.traverse((o) => {
+      o.renderOrder = 3;
+    });
 
     // -------------------------------------------------------
     // Stacked Holographic Concentric Scan Rings & Vertical Light Beams
@@ -356,7 +425,6 @@ export default function ClinicalHuman3D({
     // -------------------------------------------------------
     let isDragging = false;
     let prevX = 0;
-    let prevY = 0;
     let targetRotY = 0.22;
     let targetRotX = 0.03;
     let currentRotY = 0.22;
@@ -369,18 +437,18 @@ export default function ClinicalHuman3D({
     const onPointerDown = (e: PointerEvent) => {
       isDragging = true;
       prevX = e.clientX;
-      prevY = e.clientY;
       canvas.style.cursor = 'grabbing';
     };
 
+    // Horizontal cursor offset from the canvas centre, -1..1; the body turns toward it (y axis only).
+    const look = { x: 0 };
     const onPointerMove = (e: PointerEvent) => {
+      const r = container.getBoundingClientRect();
+      look.x = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / Math.max(r.width, 300)));
       if (!isDragging) return;
       const dx = e.clientX - prevX;
-      const dy = e.clientY - prevY;
       prevX = e.clientX;
-      prevY = e.clientY;
-      targetRotY += dx * 0.01;
-      targetRotX = Math.max(-0.35, Math.min(0.35, targetRotX + dy * 0.005));
+      targetRotY += dx * 0.01; // drag spins around the y axis only
     };
 
     const onPointerUp = () => {
@@ -433,6 +501,9 @@ export default function ClinicalHuman3D({
       currentRotX += (targetRotX - currentRotX) * 0.08;
       rootGroup.rotation.y = currentRotY;
       rootGroup.rotation.x = currentRotX;
+      // Follow the cursor only while auto-rotate is off; resuming rotation eases back to neutral.
+      const lookYaw = autoRotateRef.current ? 0 : look.x * 1.4;
+      humanGroup.rotation.y += (lookYaw - humanGroup.rotation.y) * 0.08;
 
       // Scan plane oscillation
       const scanY = Math.sin(t * 0.9) * 1.1 - 0.1;
@@ -448,9 +519,11 @@ export default function ClinicalHuman3D({
 
       // Layer visibility by active anatomical tab
       const sys = activeSystemRef.current;
-      heartMat.opacity = sys === 'all' || sys === 'cardiac' ? 0.85 : 0.1;
-      brainMat.opacity = sys === 'all' || sys === 'neuro' ? 0.85 : 0.1;
-      spineMat.opacity = sys === 'all' || sys === 'spine' ? 0.85 : 0.1;
+      organs.forEach(({ mat, system }) => {
+        const on = sys === 'all' || sys === system;
+        mat.opacity = on ? 1 : 0.12;
+        mat.depthWrite = on; // faded organs must not hide the active ones
+      });
 
       pedestalGroup.rotation.y = -t * 0.15;
 
@@ -512,7 +585,10 @@ export default function ClinicalHuman3D({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveSystem(tab.id)}
+                onClick={() => {
+                  setInternalSystem(tab.id);
+                  onSystemChange?.(tab.id);
+                }}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-white text-[#111827] shadow-2xs border border-[#E5E7EB]/80'

@@ -174,7 +174,8 @@ service cloud.firestore {
           'isHospitalVerified', 'hasDocument', 'hasAIStory',
           'surgeryStatus', 'expenseBreakdown', 'ipfsUrl', 'ipfsCid', 'createdAt',
           'chainCampaignId', 'icdCode', 'icd10Code', 'bodySystem', 'esiLevel',
-          'milestones', 'aiTrustScore', 'aiFraudProbability', 'aiAuditReport', 'lastAuditedAt'
+          'milestones', 'aiTrustScore', 'aiFraudProbability', 'aiAuditReport', 'lastAuditedAt',
+          'releasedTranches', 'releasedAmount'
         ])
         && hasRequiredFields([
           'patientName', 'title', 'disease', 'hospitalName',
@@ -286,11 +287,11 @@ service cloud.firestore {
         && isValidCampaign(request.resource.data)
         && request.resource.data.raisedAmount == 0
         && request.resource.data.isHospitalVerified == false
-        && !('milestones' in request.resource.data);
+        && !request.resource.data.keys().hasAny(['milestones', 'releasedTranches', 'releasedAmount']);
       // Money and milestone tranches are written by server transactions only.
       allow update: if staff()
         && isValidCampaign(request.resource.data)
-        && areImmutableFieldsUnchanged(['raisedAmount', 'milestones', 'createdAt']);
+        && areImmutableFieldsUnchanged(['raisedAmount', 'milestones', 'releasedTranches', 'releasedAmount', 'createdAt']);
       allow delete: if false;
     }
 

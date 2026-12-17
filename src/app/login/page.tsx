@@ -39,7 +39,7 @@ const ROLE_META: Record<
     summary: 'Submit clinical fundraising appeals or contribute directly to hospital-verified patient milestones.',
     permissions: [
       'Create & track patient healthcare appeals',
-      'Contribute via Razorpay (UPI, Card, or NetBanking)',
+      'Contribute via UPI or card into escrow',
       'Download 80G-compliant tax exemption certificates',
     ],
   },
@@ -57,12 +57,12 @@ const ROLE_META: Record<
   admin: {
     label: 'Hospital Admin',
     short: 'Admin',
-    headline: 'Manage hospital billing nodes and 3-tranche clinical escrow.',
-    summary: 'Oversee institutional compliance, hospital cost splits, and 3-tranche escrow disbursements.',
+    headline: 'Manage hospital billing nodes and 3-tranche escrow.',
+    summary: 'Oversee institutional compliance, hospital cost splits, and 3-tranche disbursements.',
     permissions: [
       'Verify partner hospital billing nodes',
-      'Authorize 30% / 40% / 30% clinical escrow tranches',
-      'Audit real-time ERP & cryptographic ledger streams',
+      'Authorize 30% / 40% / 30% tranches',
+      'Review real-time audit logs',
     ],
   },
 };
@@ -232,7 +232,7 @@ export default function LoginPage() {
         <div className="pt-8 mt-8 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-teal-400" />
-            Firebase Auth + RBAC
+            Secured by Firebase Auth
           </span>
           <span className="inline-flex items-center gap-1.5">
             <FileCheck2 className="w-3.5 h-3.5 text-emerald-400" />

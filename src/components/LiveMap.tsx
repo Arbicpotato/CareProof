@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -45,6 +45,7 @@ interface LiveMapProps {
   hospitalName?: string;
   userLat?: number;
   userLng?: number;
+  route?: [number, number][];
 }
 
 export default function LiveMap({
@@ -56,7 +57,8 @@ export default function LiveMap({
   hospitalLng,
   hospitalName = "Hospital",
   userLat,
-  userLng
+  userLng,
+  route
 }: LiveMapProps) {
   const position: [number, number] = [lat, lng];
 
@@ -73,6 +75,8 @@ export default function LiveMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <ChangeView center={position} />
+
+        {route && <Polyline positions={route} pathOptions={{ color: '#0F766E', weight: 4 }} />}
 
         {/* Ambulance Marker */}
         <Marker position={position} icon={medicalCrossIcon}>

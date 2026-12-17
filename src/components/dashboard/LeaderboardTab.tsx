@@ -76,7 +76,7 @@ export default function LeaderboardTab({ donors }: LeaderboardTabProps) {
       <div className="surface-card p-6 rounded-2xl space-y-5">
         <div className="border-b border-[#E5E7EB] pb-3">
           <h2 className="text-sm font-bold text-[#111827]">Recent Contributions</h2>
-          <p className="text-[11px] text-[#6B7280] mt-0.5">Live public ledger activity</p>
+          <p className="text-[11px] text-[#6B7280] mt-0.5">Live public donation activity</p>
         </div>
 
         <div className="space-y-4">
