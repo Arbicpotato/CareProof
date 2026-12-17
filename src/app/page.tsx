@@ -47,7 +47,7 @@ const ESCROW_STAGES = [
   {
     index: '02',
     title: 'Multi-Rail Escrow Custody',
-    body: 'Contributions via UPI, card, or Web3 settle into a milestone-locked escrow contract. Every transaction issues an 80G-compliant receipt.',
+    body: 'Contributions via UPI or card are held in milestone-based escrow. Every transaction issues an 80G-compliant receipt.',
   },
   {
     index: '03',
@@ -107,7 +107,7 @@ export default function MediTrustLanding() {
   const fundingProgress = totalTarget > 0 ? Math.min(100, Math.round((totalRaised / totalTarget) * 100)) : 0;
   const uniqueDonorsCount = new Set(donors.map((d) => d.name.trim().toLowerCase())).size;
   const featuredCampaign = campaigns.find((c) => c.isHospitalVerified) || campaigns[0];
-  const showcaseCases = campaigns.slice(0, 3);
+  const showcaseCases = campaigns.filter((c) => c.isHospitalVerified).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#0F172A] flex flex-col">
@@ -209,12 +209,12 @@ export default function MediTrustLanding() {
                 </h1>
 
                 <p className="text-[15px] text-[#475569] leading-relaxed max-w-lg">
-                  MediTrust pairs hospital-signed admission records with 3-tranche smart contract escrow—ensuring funds settle directly to verified treatment, never personal accounts.
+                  MediTrust pairs hospital-signed admission records with 3-tranche verified escrow—ensuring funds settle directly to verified treatment, never personal accounts.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Link
-                    href="/dashboard"
+                    href="#cases"
                     className="px-5 py-3 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold transition-colors inline-flex items-center gap-2"
                   >
                     <span>Browse Active Cases</span>
@@ -454,7 +454,7 @@ export default function MediTrustLanding() {
                 {[
                   { icon: FileCheck2, label: 'ICD-10 Document Auditing', desc: 'Prescriptions and bills cross-checked before publishing.' },
                   { icon: Lock, label: 'Milestone-Locked Smart Escrow', desc: 'Zero lump-sum transfers to personal bank accounts.' },
-                  { icon: ReceiptText, label: '80G & On-Chain Receipts', desc: 'Downloadable tax certificates for every contribution.' },
+                  { icon: ReceiptText, label: '80G Receipts', desc: 'Downloadable tax certificates for every contribution.' },
                   { icon: ShieldCheck, label: 'Hospital Authority Sign-Off', desc: 'Direct billing node confirmation for each tranche.' },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -506,7 +506,7 @@ export default function MediTrustLanding() {
         <div className="border-t border-[#E2E8F0] py-5">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#64748B]">
             <p>&copy; {new Date().getFullYear()} MediTrust. All rights reserved.</p>
-            <span className="font-mono text-[11px]">ICD-10 &middot; IPFS &middot; Ethereum Escrow</span>
+            <span className="font-mono text-[11px]">ICD-10 &middot; AI Audit &middot; 3-Tranche Escrow</span>
           </div>
         </div>
       </footer>

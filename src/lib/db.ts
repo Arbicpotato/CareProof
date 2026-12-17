@@ -35,6 +35,7 @@ export interface HospitalNode {
   lng: number;
   phone: string;
   address: string;
+  availableIcuBeds?: number;
 }
 
 export interface CSRPool {

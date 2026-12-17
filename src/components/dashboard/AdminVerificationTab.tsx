@@ -53,6 +53,7 @@ export default function AdminVerificationTab({
 
       await updateDoc(campaignRef, {
         isHospitalVerified: nextStatus,
+        ...(nextStatus && { isFlagged: false }),
       });
 
       await addDoc(collection(db, "logs"), {
@@ -64,6 +65,25 @@ export default function AdminVerificationTab({
     } catch (err) {
       console.error("Verification toggle failed:", err);
       showToast("Cloud update failed. Verify hospital status connection.", "error");
+    }
+  };
+
+  const toggleFlag = async (campaign: AuditedCampaign) => {
+    const isFlagged = !campaign.isFlagged;
+    try {
+      await updateDoc(doc(db, "campaigns", campaign.id!), {
+        isFlagged,
+        ...(isFlagged && { isHospitalVerified: false }),
+      });
+      await addDoc(collection(db, "logs"), {
+        type: "verification",
+        message: `Campaign '${campaign.title}' ${isFlagged ? "FLAGGED for review" : "unflagged"}.`,
+        timestamp: new Date().toISOString(),
+      });
+      showToast(isFlagged ? "Campaign flagged." : "Flag removed.", "success");
+    } catch (err) {
+      console.error("Flag update failed:", err);
+      showToast("Could not update the flag.", "error");
     }
   };
 
@@ -133,6 +153,16 @@ export default function AdminVerificationTab({
                       <Building2 className="w-3 h-3" />
                       {c.hospitalName}
                     </span>
+                    <span className="text-[11px] text-[#4B5563] block tabular-nums">
+                      {c.aiFraudProbability === undefined
+                        ? "AI audit: not run yet"
+                        : `Fraud risk ${c.aiFraudProbability}% · ${c.icdCode || "No ICD-10 code"}`}
+                      {c.aiMismatchFound !== undefined && (
+                        <span className={c.aiMismatchFound ? "font-semibold text-[#B91C1C]" : "text-[#047857]"}>
+                          {c.aiMismatchFound ? " · Mismatch found" : " · No mismatch"}
+                        </span>
+                      )}
+                    </span>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
@@ -140,6 +170,18 @@ export default function AdminVerificationTab({
                       <span className="text-[10px] text-[#6B7280] block font-mono uppercase">Trust</span>
                       <span className="text-xs font-bold text-[#111827]">{trust}%</span>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleFlag(c)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                        c.isFlagged
+                          ? "bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]"
+                          : "bg-white border-[#E5E7EB] text-[#111827] hover:bg-[#F3F1EC]"
+                      }`}
+                    >
+                      {c.isFlagged ? "Flagged" : "Flag"}
+                    </button>
 
                     <button
                       type="button"
@@ -151,7 +193,7 @@ export default function AdminVerificationTab({
                       }`}
                     >
                       {c.isHospitalVerified && <CheckCircle2 className="w-3.5 h-3.5" />}
-                      <span>{c.isHospitalVerified ? "Verified" : "Verify Case"}</span>
+                      <span>{c.isHospitalVerified ? "Verified" : "Approve & Verify"}</span>
                     </button>
                   </div>
                 </div>
