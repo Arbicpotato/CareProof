@@ -1,0 +1,397 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { motion } from 'framer-motion';
+import { auth } from '@/lib/firebase';
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup,
+} from 'firebase/auth';
+import {
+  ShieldCheck,
+  ArrowLeft,
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  FileCheck2,
+  Building2,
+} from 'lucide-react';
+
+type Role = 'patient' | 'doctor' | 'admin';
+type Mode = 'signin' | 'signup';
+
+const ROLE_META: Record<
+  Role,
+  { label: string; short: string; headline: string; summary: string; permissions: string[] }
+> = {
+  patient: {
+    label: 'Patient / Donor',
+    short: 'Patient',
+    headline: 'Access verified medical appeals and 80G escrow receipts.',
+    summary: 'Submit clinical fundraising appeals or contribute directly to hospital-verified patient milestones.',
+    permissions: [
+      'Create & track patient healthcare appeals',
+      'Contribute via UPI, Card, or Web3 escrow',
+      'Download 80G-compliant tax exemption certificates',
+    ],
+  },
+  doctor: {
+    label: 'Physician',
+    short: 'Doctor',
+    headline: 'Sign off on clinical diagnoses and treatment milestones.',
+    summary: 'Verify patient admission sheets, validate ICD-10 coding, and authorize surgical tranche releases.',
+    permissions: [
+      'Review & digitally sign patient admission records',
+      'Run RAG AI clinical alignment audits',
+      'Confirm surgical completion for escrow payout',
+    ],
+  },
+  admin: {
+    label: 'Hospital Admin',
+    short: 'Admin',
+    headline: 'Manage hospital billing nodes and smart contract escrow.',
+    summary: 'Oversee institutional compliance, hospital cost splits, and 3-tranche on-chain disbursements.',
+    permissions: [
+      'Verify partner hospital billing nodes',
+      'Authorize on-chain 30% / 40% / 30% tranches',
+      'Audit real-time ERP & blockchain ledger streams',
+    ],
+  },
+};
+
+export default function LoginPage() {
+  const [role, setRole] = useState<Role>('patient');
+  const [mode, setMode] = useState<Mode>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const activeMeta = ROLE_META[role];
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) {
+      setErrorMsg('Please fill in all required fields.');
+      return;
+    }
+
+    setLoading(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+
+    try {
+      if (mode === 'signin') {
+        await signInWithEmailAndPassword(auth, email, password);
+        setSuccessMsg(`Signed in as ${activeMeta.label}. Redirecting to console...`);
+        setTimeout(() => {
+          window.location.href = '/dashboard';
+        }, 1000);
+      } else {
+        await createUserWithEmailAndPassword(auth, email, password);
+        setSuccessMsg(`Account registered for ${activeMeta.label}. You can now sign in.`);
+        setTimeout(() => {
+          setMode('signin');
+          setLoading(false);
+        }, 1500);
+      }
+    } catch (error: unknown) {
+      console.error(error);
+      const err = error as { code?: string; message?: string };
+      let cleanMsg = err.message || 'Authentication failed. Please check your credentials.';
+      if (err.code === 'auth/email-already-in-use') {
+        cleanMsg = 'An account with this email address already exists.';
+      } else if (err.code === 'auth/invalid-credential') {
+        cleanMsg = 'Invalid email or password. Please verify your credentials.';
+      } else if (err.code === 'auth/weak-password') {
+        cleanMsg = 'Password must be at least 6 characters long.';
+      }
+      setErrorMsg(cleanMsg);
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleAuth = async () => {
+    setLoading(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+      setSuccessMsg(`Authenticated with Google as ${activeMeta.label}. Redirecting...`);
+      setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 1000);
+    } catch (error: unknown) {
+      console.error(error);
+      const err = error as { message?: string };
+      setErrorMsg(err.message || 'Google sign-in was canceled.');
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Institutional Panel */}
+      <div className="lg:col-span-5 bg-[#0B1120] text-white p-8 sm:p-10 lg:p-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800">
+        <div className="space-y-10">
+          <Link href="/" className="inline-flex items-center gap-2.5">
+            <svg className="w-8 h-8" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <rect width="32" height="32" rx="8" fill="#0F766E" />
+              <path d="M16 7.5V24.5M7.5 16H24.5" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
+              <circle cx="16" cy="16" r="3.5" fill="#0F766E" stroke="#A7F3D0" strokeWidth="1.5" />
+            </svg>
+            <div>
+              <span className="text-base font-bold tracking-tight text-white leading-none block">
+                MediTrust
+              </span>
+              <span className="text-[10px] font-mono uppercase tracking-widest text-teal-300 block mt-0.5">
+                Clinical Portal
+              </span>
+            </div>
+          </Link>
+
+          <motion.div
+            key={role}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className="space-y-5"
+          >
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-500/10 border border-teal-500/25 text-teal-300 text-[11px] font-mono uppercase tracking-wider">
+              <Building2 className="w-3.5 h-3.5" />
+              {activeMeta.label} Access
+            </span>
+
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight leading-snug text-white">
+              {activeMeta.headline}
+            </h2>
+
+            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              {activeMeta.summary}
+            </p>
+
+            <div className="space-y-3 pt-3 border-t border-slate-800">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                Portal Capabilities
+              </span>
+              {activeMeta.permissions.map((perm) => (
+                <div key={perm} className="flex items-start gap-2.5 text-xs text-slate-300">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>{perm}</span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+
+        <div className="pt-8 mt-8 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
+          <span className="inline-flex items-center gap-1.5">
+            <Lock className="w-3.5 h-3.5 text-teal-400" />
+            Firebase Auth + Web3
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <FileCheck2 className="w-3.5 h-3.5 text-emerald-400" />
+            80G Compliant
+          </span>
+        </div>
+      </div>
+
+      {/* Right Auth Form Panel */}
+      <div className="lg:col-span-7 flex flex-col justify-between p-6 sm:p-10 lg:p-12 bg-[#F8FAFC]">
+        <div className="flex items-center justify-between max-w-md w-full mx-auto">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#0F172A] transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to overview</span>
+          </Link>
+          <span className="text-[11px] font-mono text-[#64748B]">v3.0 Clinical</span>
+        </div>
+
+        <div className="w-full max-w-md mx-auto my-8">
+          <div className="surface-card rounded-2xl p-7 sm:p-8 space-y-6">
+            <div className="space-y-1.5">
+              <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] flex items-center justify-center text-[#0F766E] mb-3">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <h1 className="text-xl font-bold tracking-tight text-[#111827]">
+                {mode === 'signin' ? 'Sign in to MediTrust' : 'Create a MediTrust account'}
+              </h1>
+              <p className="text-xs text-[#6B7280]">
+                Select your role and authenticate to enter the clinical console.
+              </p>
+            </div>
+
+            {/* Role Selector with layoutId */}
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F1F5F9] border border-[#E2E8F0]">
+              {(['patient', 'doctor', 'admin'] as const).map((r) => {
+                const isSelected = role === r;
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => {
+                      setRole(r);
+                      setErrorMsg('');
+                      setSuccessMsg('');
+                    }}
+                    className={`relative py-2 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                      isSelected ? 'text-[#0F172A]' : 'text-[#64748B] hover:text-[#0F172A] disabled:opacity-50'
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="loginRolePill"
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        className="absolute inset-0 bg-white rounded-lg shadow-2xs border border-[#E2E8F0]"
+                      />
+                    )}
+                    <span className="relative z-10">{ROLE_META[r].short}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
+              {successMsg && (
+                <div className="p-3 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-xs font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-[#059669]" />
+                  <span>{successMsg}</span>
+                </div>
+              )}
+
+              {errorMsg && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="email-login" className="block text-xs font-medium text-[#374151] mb-1.5">
+                  Email address
+                </label>
+                <input
+                  id="email-login"
+                  type="email"
+                  required
+                  disabled={loading}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@hospital.org"
+                  className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3.5 py-2.5 text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] transition-all"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="password-login" className="block text-xs font-medium text-[#374151] mb-1.5">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="password-login"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    disabled={loading}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full bg-white border border-[#E5E7EB] rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-2.5 text-[#6B7280] hover:text-[#111827] cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D625B] disabled:opacity-50 text-white text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+              >
+                {loading && (
+                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                )}
+                <span>
+                  {mode === 'signin' ? `Sign in as ${activeMeta.label}` : `Create ${activeMeta.label} account`}
+                </span>
+              </button>
+            </form>
+
+            <div className="relative flex items-center justify-center">
+              <div className="border-t border-[#E5E7EB] w-full" />
+              <span className="bg-white px-3 text-[11px] font-medium text-[#6B7280] whitespace-nowrap">
+                Or continue with
+              </span>
+              <div className="border-t border-[#E5E7EB] w-full" />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleGoogleAuth}
+              disabled={loading}
+              className="w-full py-2.5 px-4 rounded-xl bg-white border border-[#E5E7EB] hover:bg-[#F3F1EC] text-[#111827] text-sm font-medium transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                />
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <div className="text-center pt-1">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setMode((prev) => (prev === 'signin' ? 'signup' : 'signin'));
+                  setErrorMsg('');
+                  setSuccessMsg('');
+                }}
+                className="text-xs font-semibold text-[#0F766E] hover:text-[#0D625B] cursor-pointer disabled:opacity-50"
+              >
+                {mode === 'signin'
+                  ? 'Need an account? Register here'
+                  : 'Already registered? Sign in'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="text-center text-xs text-[#6B7280] max-w-md w-full mx-auto">
+          &copy; {new Date().getFullYear()} MediTrust Clinical Portal
+        </div>
+      </div>
+    </div>
+  );
+}
