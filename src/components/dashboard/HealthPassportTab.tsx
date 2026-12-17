@@ -14,9 +14,12 @@ import {
   ShieldAlert,
   UploadCloud,
   Loader2,
+  UserCheck,
+  ShieldCheck,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
+import type { PatientProfile, ConsentRecord, UserRole } from "@/lib/db";
 import type {
   HealthReportRecord,
   FollowUpRecord,
@@ -54,6 +57,18 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
   const [billAnalysis, setBillAnalysis] = useState<BillTransparencyResult | null>(null);
   const [isAnalyzingBill, setIsAnalyzingBill] = useState(false);
 
+  // 4. Patient UHID Identity & Consent Ledger
+  const [patientProfile, setPatientProfile] = useState<PatientProfile | null>(null);
+  const [pFullName, setPFullName] = useState("");
+  const [pPhone, setPPhone] = useState("");
+  const [pAbhaId, setPAbhaId] = useState("");
+  const [pBloodGroup, setPBloodGroup] = useState("");
+  const [pAllergies, setPAllergies] = useState("");
+  const [pEmergencyPhone, setPEmergencyPhone] = useState("");
+  const [consents, setConsents] = useState<ConsentRecord[]>([]);
+  const [consentRole, setConsentRole] = useState<UserRole>("doctor");
+  const [consentGranteeName, setConsentGranteeName] = useState("Attending Physician");
+
   useEffect(() => {
     let active = true;
     (async () => {
@@ -70,6 +85,28 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
         setFollowUps(Array.isArray(data.followUps) ? data.followUps : []);
         setAppointmentsCount(Array.isArray(data.appointments) ? data.appointments.length : 0);
         setMedicinesCount(Array.isArray(data.medicines) ? data.medicines.length : 0);
+
+        const [patRes, conRes] = await Promise.all([
+          fetch("/api/patients", { headers: { Authorization: `Bearer ${token}` } }),
+          fetch("/api/consent", { headers: { Authorization: `Bearer ${token}` } }),
+        ]);
+        if (patRes.ok && active) {
+          const patData = await patRes.json();
+          if (patData.profile) {
+            const prof = patData.profile as PatientProfile;
+            setPatientProfile(prof);
+            setPFullName(prof.fullName || "");
+            setPPhone(prof.phone || "");
+            setPAbhaId(prof.abhaId || "");
+            setPBloodGroup(prof.bloodGroup || "");
+            setPAllergies((prof.allergies || []).join(", "));
+            setPEmergencyPhone(prof.emergencyContactPhone || "");
+          }
+        }
+        if (conRes.ok && active) {
+          const conData = await conRes.json();
+          if (Array.isArray(conData.records)) setConsents(conData.records);
+        }
       } catch {
         // Ignore silent load errors
       }
@@ -207,6 +244,56 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
       reader.readAsDataURL(file);
     });
     await analyzeBill(base64, file.type || "image/jpeg");
+  };
+
+  const savePatientIdentity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await authFetch("/api/patients", {
+      fullName: pFullName,
+      phone: pPhone,
+      abhaId: pAbhaId || undefined,
+      bloodGroup: pBloodGroup || undefined,
+      allergies: pAllergies
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      emergencyContactPhone: pEmergencyPhone || undefined,
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Could not save patient identity.", "error");
+      return;
+    }
+    setPatientProfile(data.profile);
+    showToast(
+      data.duplicateWarning
+        ? `Saved (${data.profile.uhid}). Notice: ${data.duplicateWarning}`
+        : `Patient Identity saved (${data.profile.uhid})!`,
+      data.duplicateWarning ? "info" : "success"
+    );
+  };
+
+  const grantConsent = async () => {
+    const res = await authFetch("/api/consent", {
+      action: "grant",
+      granteeRole: consentRole,
+      granteeName: consentGranteeName,
+      scope: ["records", "labs", "prescriptions"],
+      expiresInHours: 720,
+    });
+    const data = await res.json();
+    if (res.ok && data.record) {
+      setConsents((prev) => [data.record, ...prev]);
+      showToast(`Consent granted to ${consentGranteeName}.`, "success");
+    }
+  };
+
+  const revokeConsent = async (id: string) => {
+    const res = await authFetch("/api/consent", { action: "revoke", id });
+    if (res.ok) {
+      setConsents((prev) => prev.map((c) => (c.id === id ? { ...c, status: "revoked" } : c)));
+      showToast("Consent revoked.", "info");
+    }
   };
 
   return (
@@ -510,6 +597,141 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
               )}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Patient UHID Identity & Consent Ledger */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="surface-card p-6 rounded-2xl space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-[#0F766E]" />
+              <span>Patient Identity, Allergies &amp; ABHA</span>
+            </h3>
+            {patientProfile?.uhid && (
+              <span className="px-2.5 py-1 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] text-[10px] font-mono font-bold">
+                {patientProfile.uhid}
+              </span>
+            )}
+          </div>
+          <form onSubmit={savePatientIdentity} className="space-y-2.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                placeholder="Full Name"
+                value={pFullName}
+                onChange={(e) => setPFullName(e.target.value)}
+                required
+                className="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
+              />
+              <input
+                type="text"
+                placeholder="Phone Number"
+                value={pPhone}
+                onChange={(e) => setPPhone(e.target.value)}
+                required
+                className="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input
+                type="text"
+                placeholder="ABHA ID (optional)"
+                value={pAbhaId}
+                onChange={(e) => setPAbhaId(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
+              />
+              <input
+                type="text"
+                placeholder="Blood Group (e.g. O+)"
+                value={pBloodGroup}
+                onChange={(e) => setPBloodGroup(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
+              />
+              <input
+                type="text"
+                placeholder="Emergency Phone"
+                value={pEmergencyPhone}
+                onChange={(e) => setPEmergencyPhone(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
+              />
+            </div>
+            <input
+              type="text"
+              placeholder="Known Allergies (comma-separated, e.g. Penicillin, Sulfa)"
+              value={pAllergies}
+              onChange={(e) => setPAllergies(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-[#0F766E] text-white font-semibold cursor-pointer"
+            >
+              Save Patient Identity
+            </button>
+          </form>
+        </div>
+
+        <div className="surface-card p-6 rounded-2xl space-y-4">
+          <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#0F766E]" />
+            <span>Consent &amp; Record Sharing Ledger</span>
+          </h3>
+          <div className="flex flex-wrap gap-2 text-xs">
+            <select
+              value={consentRole}
+              onChange={(e) => setConsentRole(e.target.value as UserRole)}
+              className="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white"
+            >
+              <option value="doctor">Doctor</option>
+              <option value="nurse">Nurse</option>
+              <option value="lab_staff">Lab Staff</option>
+              <option value="pharmacist">Pharmacist</option>
+              <option value="emergency_staff">Emergency Staff</option>
+            </select>
+            <input
+              type="text"
+              value={consentGranteeName}
+              onChange={(e) => setConsentGranteeName(e.target.value)}
+              placeholder="Provider / Hospital"
+              className="flex-1 px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
+            />
+            <button
+              type="button"
+              onClick={grantConsent}
+              className="px-4 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer"
+            >
+              Grant 30-Day Access
+            </button>
+          </div>
+          <div className="space-y-2 max-h-40 overflow-y-auto">
+            {consents.length === 0 ? (
+              <p className="text-xs text-[#64748B]">No active record-sharing consents granted yet.</p>
+            ) : (
+              consents.map((c) => (
+                <div
+                  key={c.id}
+                  className="p-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-2 text-xs"
+                >
+                  <div>
+                    <span className="font-semibold text-[#0F172A]">{c.granteeName}</span>
+                    <span className="text-[#64748B] ml-1.5 font-mono text-[10px]">({c.granteeRole})</span>
+                  </div>
+                  {c.status === "active" ? (
+                    <button
+                      type="button"
+                      onClick={() => c.id && revokeConsent(c.id)}
+                      className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold cursor-pointer"
+                    >
+                      Revoke
+                    </button>
+                  ) : (
+                    <span className="text-[10px] font-mono text-[#94A3B8] uppercase">Revoked</span>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
     </motion.section>

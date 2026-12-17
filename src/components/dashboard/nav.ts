@@ -14,11 +14,18 @@ import {
   FlaskConical,
   ClipboardCheck,
 } from "lucide-react";
+import type { UserRole } from "@/lib/db";
 import { TabId } from "./types";
 
 export const NAV_GROUPS: {
   group: string;
-  items: { id: TabId; label: string; subtitle: string; icon: React.ComponentType<{ className?: string }> }[];
+  items: {
+    id: TabId;
+    label: string;
+    subtitle: string;
+    icon: React.ComponentType<{ className?: string }>;
+    roles?: UserRole[];
+  }[];
 }[] = [
   {
     group: "Clinical Operations",
@@ -29,9 +36,9 @@ export const NAV_GROUPS: {
       { id: "care", label: "Beds, Labs & Doctors", subtitle: "Nearby ICU beds, lab rates & specialist ratings", icon: Stethoscope },
       { id: "medicines", label: "Medicine Reminders", subtitle: "Dose schedules, prescription AI scan & alerts", icon: Pill },
       { id: "passport", label: "Health Passport", subtitle: "Cross-hospital reports, follow-ups & bill clarity", icon: FolderHeart },
-      { id: "doctor_workspace", label: "Doctor Workspace", subtitle: "SOAP notes, AI drafter, lab orders & e-Rx", icon: ClipboardCheck },
-      { id: "lab_portal", label: "Lab Diagnostics", subtitle: "Barcode samples, results & critical alerts", icon: FlaskConical },
-      { id: "pharmacy_portal", label: "Pharmacy Console", subtitle: "Dispensing queue, batch & expiry inventory", icon: Pill },
+      { id: "doctor_workspace", label: "Doctor Workspace", subtitle: "SOAP notes, AI drafter, lab orders & e-Rx", icon: ClipboardCheck, roles: ["doctor", "admin", "super_admin"] },
+      { id: "lab_portal", label: "Lab Diagnostics", subtitle: "Barcode samples, results & critical alerts", icon: FlaskConical, roles: ["lab_staff", "doctor", "nurse", "admin", "super_admin"] },
+      { id: "pharmacy_portal", label: "Pharmacy Console", subtitle: "Dispensing queue, batch & expiry inventory", icon: Pill, roles: ["pharmacist", "doctor", "admin", "super_admin"] },
     ],
   },
   {

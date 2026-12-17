@@ -72,8 +72,13 @@ export default function DashboardPage() {
 
   const visibleGroups = NAV_GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((t) => user?.staff || !STAFF_TABS.includes(t.id)),
-  }));
+    items: g.items.filter((t) => {
+      if (t.roles && user?.role) {
+        return t.roles.includes(user.role as import("@/lib/db").UserRole);
+      }
+      return user?.staff || !STAFF_TABS.includes(t.id);
+    }),
+  })).filter((g) => g.items.length > 0);
 
   const totalRaised = campaigns.reduce((acc, c) => acc + c.raisedAmount, 0);
   const totalTarget = campaigns.reduce((acc, c) => acc + c.targetAmount, 0);
