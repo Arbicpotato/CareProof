@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function staff() { return signedIn() && request.auth.token.get('role', '') in ['admin', 'doctor']; }
+
+    match /campaigns/{id} {
+      allow read: if true; // public home page
+      allow create: if signedIn()
+        && request.resource.data.raisedAmount == 0
+        && request.resource.data.isHospitalVerified == false
+        && !('chainCampaignId' in request.resource.data);
+      // Money and on-chain links are written by the server only.
+      allow update: if staff()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['raisedAmount', 'chainCampaignId']);
+    }
+    match /receipts/{id} {
+      allow get: if true; // public verification page
+      allow list: if staff() || (signedIn() && resource.data.donorUid == request.auth.uid);
+    }
+    match /donors/{id} { allow read: if true; } // names and amounts only
+    match /logs/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.type != 'donation';
+    }
+    match /csr_pools/{id} {
+      allow read: if signedIn();
+      allow write: if staff();
+    }
+    match /ambulances/{id} {
+      allow read: if signedIn();
+      allow write: if staff();
+    }
+    match /hospitals/{id} {
+      allow read: if signedIn();
+      allow write: if staff();
+    }
+    match /notifications/{id} { allow read: if staff(); }
+  }
+}
