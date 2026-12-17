@@ -36,23 +36,134 @@ function runLocalHeuristicAudit(
   };
 }
 
+interface ExtractedBill {
+  hospitalName: string;
+  patientName: string;
+  disease: string;
+  icd10Code: string;
+  lineItems: { item: string; amount: number }[];
+  totalAmount: number;
+  clinicalSummary: string;
+}
+
+async function extractBillWithGeminiVision(
+  apiKey: string,
+  imageBase64: string,
+  mimeType: string
+): Promise<ExtractedBill> {
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const visionModel = genAI.getGenerativeModel({
+    model: 'gemini-1.5-flash',
+    generationConfig: { responseMimeType: 'application/json' },
+  });
+
+  const prompt = `
+    You are a clinical document OCR & structured extraction engine for MediTrust.
+    Read the attached hospital bill, estimate sheet, or prescription image/PDF and extract:
+    {
+      "hospitalName": "string",
+      "patientName": "string",
+      "disease": "string (primary diagnosis or procedure)",
+      "icd10Code": "string (e.g. ICD-10 Z95.1)",
+      "lineItems": [{ "item": "string", "amount": number }],
+      "totalAmount": number (in INR, 0 if not found),
+      "clinicalSummary": "1-2 sentence factual summary"
+    }
+    Return strict JSON only.
+  `;
+
+  const result = await visionModel.generateContent([
+    prompt,
+    { inlineData: { data: imageBase64, mimeType } },
+  ]);
+  const raw = result.response.text();
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start === -1 || end <= start) {
+    throw new Error('Gemini Vision returned non-JSON extraction output.');
+  }
+  const parsed = JSON.parse(raw.substring(start, end + 1)) as Partial<ExtractedBill>;
+  return {
+    hospitalName: typeof parsed.hospitalName === 'string' ? parsed.hospitalName.trim() : '',
+    patientName: typeof parsed.patientName === 'string' ? parsed.patientName.trim() : '',
+    disease: typeof parsed.disease === 'string' ? parsed.disease.trim() : '',
+    icd10Code: typeof parsed.icd10Code === 'string' ? parsed.icd10Code.trim() : '',
+    lineItems: Array.isArray(parsed.lineItems) ? parsed.lineItems : [],
+    totalAmount: typeof parsed.totalAmount === 'number' && Number.isFinite(parsed.totalAmount) ? parsed.totalAmount : 0,
+    clinicalSummary: typeof parsed.clinicalSummary === 'string' ? parsed.clinicalSummary.trim() : '',
+  };
+}
+
 export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+  }
+
+  // Mode 1: Patient/Donor Multimodal Vision OCR extraction from uploaded bill/prescription
+  if (body.mode === 'extract') {
+    const user = await requireUser(request);
+    if (user instanceof NextResponse) return user;
+
+    const { imageBase64, mimeType } = body as { imageBase64?: string; mimeType?: string };
+    if (!imageBase64 || !mimeType) {
+      return NextResponse.json({ error: 'imageBase64 and mimeType are required for extraction.' }, { status: 400 });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey || apiKey === 'mock-key') {
+      return NextResponse.json(
+        { error: 'GEMINI_API_KEY is not configured on the server for Vision OCR.' },
+        { status: 503 }
+      );
+    }
+
+    try {
+      const extracted = await extractBillWithGeminiVision(apiKey, imageBase64, mimeType);
+      return NextResponse.json({ success: true, extracted });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Gemini Vision extraction failed.';
+      return NextResponse.json({ error: message }, { status: 500 });
+    }
+  }
+
+  // Mode 2: Staff RAG + Multimodal Fraud Audit
   const user = await requireUser(request, { staff: true });
   if (user instanceof NextResponse) return user;
   try {
-    const { campaignId, ocrText, disease, patientName, provider = "gemini", ollamaModel = "llama3" } = await request.json();
+    const {
+      campaignId,
+      ocrText,
+      disease,
+      patientName,
+      imageBase64,
+      mimeType,
+      provider = 'gemini',
+      ollamaModel = 'llama3',
+    } = body as {
+      campaignId?: string;
+      ocrText?: string;
+      disease?: string;
+      patientName?: string;
+      imageBase64?: string;
+      mimeType?: string;
+      provider?: string;
+      ollamaModel?: string;
+    };
 
-    if (!campaignId || !disease || !ocrText) {
+    if (!campaignId || !disease || (!ocrText && !imageBase64)) {
       return NextResponse.json(
-        { error: "Missing required fields: campaignId, disease, or ocrText." },
+        { error: "Missing required fields: campaignId, disease, and ocrText or imageBase64." },
         { status: 400 }
       );
     }
 
+    const effectiveOcrText = ocrText || 'See attached clinical bill/prescription scan.';
+
     console.log(`Starting RAG AI Medical Audit (${provider}) for Campaign: ${campaignId}, Disease: ${disease}`);
 
     // 1. Retrieve the closest clinical reference guidelines using the RAG Retriever
-    const ragMatches = await retrieveGuidelines(disease, ocrText);
+    const ragMatches = await retrieveGuidelines(disease, effectiveOcrText);
     const primaryMatch = ragMatches[0];
     const retrievedContext = primaryMatch 
       ? `Disease: ${primaryMatch.guideline.disease} (${primaryMatch.guideline.icdCode || 'ICD-10 Unclassified'})\nGuideline: ${primaryMatch.guideline.guidelineText}\nAverage Cost: ${primaryMatch.guideline.averageCostRange}`
@@ -68,7 +179,7 @@ export async function POST(request: Request) {
     if (provider === "ollama") {
       console.log(`Auditing via Ollama Local LLM model (${ollamaModel})...`);
       const promptText = `
-        Scanned Prescription/Invoice Text:\n"${ocrText}"\n
+        Scanned Prescription/Invoice Text:\n"${effectiveOcrText}"\n
         Patient Declared Disease: ${disease}\n
         Clinical Context:\n${retrievedContext}
       `;
@@ -79,7 +190,7 @@ export async function POST(request: Request) {
       // --- FALLBACK INTERPRETER: If Gemini API Key is missing or invalid ---
       if (!apiKey || apiKey === "mock-key" || apiKey.trim() === "") {
         console.log("RAG Auditor executing in local heuristic fallback mode.");
-        auditResult = runLocalHeuristicAudit(disease, ocrText, primaryMatch);
+        auditResult = runLocalHeuristicAudit(disease, effectiveOcrText, primaryMatch);
       }
       // --- ACTIVE LLM MODE: Query Google Gemini API with Structured Output ---
       else {
@@ -110,11 +221,15 @@ export async function POST(request: Request) {
             }
 
             INPUT DATA:
-            Scanned Prescription/Invoice Text: "${ocrText}"
+            Scanned Prescription/Invoice Text: "${effectiveOcrText}"
             Patient Declared Disease: ${disease}
           `;
 
-          const result = await auditModel.generateContent(prompt);
+          const contentParts =
+            imageBase64 && mimeType
+              ? [prompt, { inlineData: { data: imageBase64, mimeType } }]
+              : [prompt];
+          const result = await auditModel.generateContent(contentParts);
           const rawResponse = result.response.text();
           const startIdx = rawResponse.indexOf('{');
           const endIdx = rawResponse.lastIndexOf('}');
@@ -132,7 +247,7 @@ export async function POST(request: Request) {
           };
         } catch (error) {
           console.error("Gemini API call failed during audit, applying local fallback:", error);
-          auditResult = runLocalHeuristicAudit(disease, ocrText, primaryMatch);
+          auditResult = runLocalHeuristicAudit(disease, effectiveOcrText, primaryMatch);
         }
       }
     }

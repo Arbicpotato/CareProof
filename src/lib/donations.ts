@@ -1,5 +1,6 @@
 import { createHash, randomInt } from 'crypto';
 import { adminDb } from './server';
+import { sendGoalReachedCelebration, type GoalCelebrationPayload } from './goalCelebration';
 
 export interface Payment {
   paymentRef: string; // Razorpay payment id
@@ -19,7 +20,10 @@ export async function recordDonation(p: Payment) {
   const receiptRef = db.collection('receipts').doc(receiptId);
   const campaignRef = db.collection('campaigns').doc(p.campaignId);
 
-  return db.runTransaction(async (tx) => {
+  let celebrationPayload: GoalCelebrationPayload | null = null;
+
+  const receipt = await db.runTransaction(async (tx) => {
+    celebrationPayload = null;
     const existing = await tx.get(receiptRef);
     if (existing.exists) return existing.data()!;
     const campaign = (await tx.get(campaignRef)).data();
@@ -56,8 +60,17 @@ export async function recordDonation(p: Payment) {
       breakdown: { hospitalDepositPercent: 60, surgicalSuppliesPercent: 20, postOpCarePercent: 20 },
     };
 
+    const prevRaised = campaign.raisedAmount || 0;
+    const nextRaised = prevRaised + p.amountInr + matched;
+    const targetAmount = campaign.targetAmount || 0;
+    const goalJustReached =
+      targetAmount > 0 && prevRaised < targetAmount && nextRaised >= targetAmount && !campaign.goalReachedNotified;
+
     tx.set(receiptRef, receipt);
-    tx.update(campaignRef, { raisedAmount: (campaign.raisedAmount || 0) + p.amountInr + matched });
+    tx.update(campaignRef, {
+      raisedAmount: nextRaised,
+      ...(goalJustReached ? { goalReachedNotified: true } : {}),
+    });
     if (pool && matched) tx.update(pool.ref, { remainingBudget: pool.data().remainingBudget - matched });
     const donor = { name: p.donorName, amount: p.amountInr, campaignId: p.campaignId, campaignTitle: campaign.title, timestamp };
     tx.set(db.collection('donors').doc(receiptId), donor);
@@ -68,6 +81,28 @@ export async function recordDonation(p: Payment) {
       message: `${p.donorName} donated ₹${p.amountInr.toLocaleString()} to ${campaign.patientName}${matched ? ` (+₹${matched.toLocaleString()} CSR match)` : ''}.`,
       timestamp,
     });
+
+    if (goalJustReached) {
+      celebrationPayload = {
+        campaignId: p.campaignId,
+        title: campaign.title || 'Medical Appeal',
+        patientName: campaign.patientName || 'Patient',
+        patientEmail: typeof campaign.patientEmail === 'string' ? campaign.patientEmail : '',
+        hospitalName: campaign.hospitalName || 'Partner Hospital',
+        disease: campaign.disease || 'Medical Care',
+        targetAmount,
+        raisedAmount: nextRaised,
+      };
+    }
+
     return receipt;
   });
+
+  if (celebrationPayload) {
+    await sendGoalReachedCelebration(celebrationPayload).catch((err) => {
+      console.warn('Goal celebration email error:', err);
+    });
+  }
+
+  return receipt;
 }
