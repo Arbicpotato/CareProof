@@ -26,15 +26,15 @@ export default function ReceiptsVaultTab({ receipts }: ReceiptsVaultTabProps) {
       >
         <div className="surface-card p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h2 className="text-lg font-bold text-[#111827]">ERP Medical Receipts &amp; 80G Vault</h2>
+            <h2 className="text-lg font-bold text-[#111827]">Sample Receipts Vault</h2>
             <p className="text-xs text-[#6B7280] mt-1">
-              Permanent audit ledger storing itemized hospital billing nodes, cryptographic hashes, and 80G certificates.
+              Permanent audit ledger storing itemized hospital billing nodes, payment references, and sample receipts.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1.5 rounded-full inline-flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5" />
-              80G Compliant
+              Sample Only
             </span>
             <span className="text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-3 py-1.5 rounded-full tabular-nums">
               {receipts.length} Receipts
@@ -54,7 +54,7 @@ export default function ReceiptsVaultTab({ receipts }: ReceiptsVaultTabProps) {
                   <p className="text-xs text-[#6B7280]">{rcp.hospitalName}</p>
                 </div>
                 <span className="px-2.5 py-1 bg-[#ECFDF5] text-[#065F46] text-xs font-semibold rounded-lg border border-[#A7F3D0] tabular-nums">
-                  ₹{rcp.amountInr.toLocaleString()} ({rcp.amountEth})
+                  ₹{rcp.amountInr.toLocaleString()}
                 </span>
               </div>
 
@@ -74,7 +74,7 @@ export default function ReceiptsVaultTab({ receipts }: ReceiptsVaultTabProps) {
               <div className="bg-[#FAF9F6] p-3.5 rounded-xl border border-[#E5E7EB] space-y-2">
                 <div className="flex justify-between text-[11px] font-semibold text-[#111827]">
                   <span>Hospital Billing Deposit</span>
-                  <span>60% Direct Escrow</span>
+                  <span>60% Hospital</span>
                 </div>
                 <div className="w-full h-1.5 bg-[#E5E7EB] rounded-full overflow-hidden flex">
                   <div className="h-full bg-[#0F766E]" style={{ width: "60%" }} />
@@ -95,7 +95,7 @@ export default function ReceiptsVaultTab({ receipts }: ReceiptsVaultTabProps) {
                   className="px-3.5 py-2 bg-[#111827] hover:bg-[#1F2937] text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>80G Certificate</span>
+                  <span>Sample Receipt</span>
                 </button>
               </div>
             </div>
@@ -103,7 +103,7 @@ export default function ReceiptsVaultTab({ receipts }: ReceiptsVaultTabProps) {
         </div>
       </motion.section>
 
-      {/* MODAL: 80G CERTIFICATE */}
+      {/* MODAL: SAMPLE RECEIPT */}
       <AnimatePresence>
         {selectedReceipt && (
           <motion.div
@@ -133,7 +133,7 @@ export default function ReceiptsVaultTab({ receipts }: ReceiptsVaultTabProps) {
                 <span className="text-[11px] font-mono font-semibold text-[#0F766E] uppercase tracking-wider block">
                   {selectedReceipt.taxExemptionCode}
                 </span>
-                <h3 className="text-lg font-bold text-[#111827] mt-1">80G Medical Tax Exemption Certificate</h3>
+                <h3 className="text-lg font-bold text-[#111827] mt-1">Sample Donation Receipt (not for tax claims)</h3>
                 <p className="text-xs text-[#6B7280] mt-0.5">Certified Digital ERP Healthcare Contribution Receipt</p>
               </div>
 
@@ -163,7 +163,7 @@ export default function ReceiptsVaultTab({ receipts }: ReceiptsVaultTabProps) {
                   </span>
                 </div>
                 <div className="flex justify-between border-b border-[#E5E7EB] pb-2">
-                  <span className="text-[#6B7280]">Ledger Hash</span>
+                  <span className="text-[#6B7280]">Payment Reference</span>
                   <span className="font-mono text-[#4B5563] text-[11px] truncate max-w-[220px]">
                     {selectedReceipt.txHash}
                   </span>
@@ -171,7 +171,7 @@ export default function ReceiptsVaultTab({ receipts }: ReceiptsVaultTabProps) {
                 <div className="flex justify-between pt-1 tabular-nums">
                   <span className="text-[#111827] font-bold">Contribution Amount</span>
                   <span className="text-sm font-bold text-[#059669]">
-                    ₹{selectedReceipt.amountInr.toLocaleString()} ({selectedReceipt.amountEth})
+                    ₹{selectedReceipt.amountInr.toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -179,10 +179,10 @@ export default function ReceiptsVaultTab({ receipts }: ReceiptsVaultTabProps) {
               <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 flex items-center justify-between gap-4">
                 <div className="space-y-1">
                   <span className="text-[10px] font-mono uppercase tracking-wider text-[#0F766E] font-semibold block">
-                    QR-Verified 80G Certificate
+                    QR-Verified Sample Receipt
                   </span>
                   <p className="text-[11px] text-[#64748B] leading-snug">
-                    Scan QR code or open the public verification link to confirm Firestore &amp; transaction hash.
+                    Scan QR code or open the public verification link to confirm the payment reference.
                   </p>
                   <Link
                     href={`/verify/${encodeURIComponent(selectedReceipt.receiptId)}`}
@@ -197,7 +197,7 @@ export default function ReceiptsVaultTab({ receipts }: ReceiptsVaultTabProps) {
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(
                     `${typeof window !== "undefined" ? window.location.origin : ""}/verify/${encodeURIComponent(selectedReceipt.receiptId)}`
                   )}&color=0F766E`}
-                  alt="80G Receipt Verification QR"
+                  alt="Receipt verification QR"
                   width={72}
                   height={72}
                   unoptimized

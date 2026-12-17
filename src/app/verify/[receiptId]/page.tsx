@@ -6,7 +6,6 @@ import { useParams } from 'next/navigation';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { MedicalReceipt } from '@/lib/db';
-import { getEtherscanTxUrl } from '@/lib/web3Config';
 import {
   ShieldCheck,
   AlertCircle,
@@ -82,7 +81,7 @@ export default function VerifyReceiptPage() {
             </div>
             <h1 className="text-lg font-bold text-[#0F172A]">Receipt Not Found</h1>
             <p className="text-xs text-[#64748B] max-w-md mx-auto">
-              No 80G medical receipt matching <span className="font-mono font-semibold text-[#0F172A]">{receiptId}</span> was found in the MediTrust registry.
+              No receipt matching <span className="font-mono font-semibold text-[#0F172A]">{receiptId}</span> was found in the MediTrust registry.
             </p>
             <Link
               href="/dashboard"
@@ -100,7 +99,7 @@ export default function VerifyReceiptPage() {
                 </div>
                 <div>
                   <span className="text-[11px] font-mono font-semibold text-[#059669] uppercase tracking-wider block">
-                    QR-Verified 80G Certificate
+                    Sample Receipt (not for tax claims)
                   </span>
                   <h1 className="text-lg font-bold text-[#0F172A]">{receipt.receiptId}</h1>
                 </div>
@@ -117,9 +116,9 @@ export default function VerifyReceiptPage() {
                 <p className="text-[11px] font-mono text-[#0F766E] uppercase">{receipt.paymentMethod}</p>
               </div>
               <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 space-y-1">
-                <span className="text-[10px] font-mono uppercase text-[#64748B]">Contribution Settled</span>
+                <span className="text-[10px] font-mono uppercase text-[#64748B]">Contribution</span>
                 <p className="text-sm font-bold text-[#059669] tabular-nums">
-                  ₹{receipt.amountInr.toLocaleString()} ({receipt.amountEth})
+                  ₹{receipt.amountInr.toLocaleString()}
                 </p>
                 <p className="text-[11px] text-[#64748B]">{new Date(receipt.timestamp).toLocaleString()}</p>
               </div>
@@ -149,16 +148,8 @@ export default function VerifyReceiptPage() {
                 </span>
               </div>
               <div className="flex justify-between items-center pt-1">
-                <span className="text-[#64748B]">On-Chain / Ledger Hash</span>
-                <a
-                  href={getEtherscanTxUrl(receipt.txHash)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-mono text-[#0F766E] hover:underline inline-flex items-center gap-1 truncate max-w-[240px]"
-                >
-                  <span className="truncate">{receipt.txHash}</span>
-                  <ExternalLink className="w-3 h-3 shrink-0" />
-                </a>
+                <span className="text-[#64748B]">Payment Reference</span>
+                <span className="font-mono text-[#0F766E] truncate max-w-[240px]">{receipt.txHash}</span>
               </div>
             </div>
 

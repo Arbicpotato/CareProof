@@ -223,8 +223,8 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                   Clinical Verification Recommendation
                 </h4>
                 <p className="text-xs text-[#111827] leading-relaxed">
-                  Recommended crowdfunding target: ₹{triageResult.suggestedTarget.toLocaleString()}. Funds settle via
-                  3-tranche escrow (30% admission deposit, 40% surgical execution, 30% discharge clearance).
+                  Recommended crowdfunding target: ₹{triageResult.suggestedTarget.toLocaleString()}. Releases are tracked in
+                  3 stages (30% admission deposit, 40% surgical execution, 30% discharge clearance).
                 </p>
               </div>
 

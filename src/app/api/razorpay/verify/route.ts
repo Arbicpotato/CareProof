@@ -1,11 +1,9 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { requireUser } from '@/lib/server';
 import { recordRazorpayPayment } from '@/lib/razorpay';
 
 export async function POST(request: Request) {
-  const user = await requireUser(request);
-  if (user instanceof NextResponse) return user;
+  // No sign-in needed: the Razorpay signature below proves the payment, so guests can donate.
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = await request.json();
     const keySecret = process.env.RAZORPAY_KEY_SECRET;

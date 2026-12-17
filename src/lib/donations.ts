@@ -2,11 +2,10 @@ import { createHash, randomInt } from 'crypto';
 import { adminDb } from './server';
 
 export interface Payment {
-  paymentRef: string; // Razorpay payment id or transaction hash
+  paymentRef: string; // Razorpay payment id
   campaignId: string;
   amountInr: number;
-  amountEth: string;
-  method: 'upi' | 'blockchain';
+  method: 'upi';
   donorUid: string;
   donorName: string;
   donorEmail: string;
@@ -26,9 +25,8 @@ export async function recordDonation(p: Payment) {
     const campaign = (await tx.get(campaignRef)).data();
     if (!campaign) throw new Error('Campaign not found.');
 
-    // CSR sponsors match rupee payments only; on-chain totals must equal what the contract holds.
     const disease = String(campaign.disease || '').toLowerCase();
-    const pools = p.method === 'upi' ? (await tx.get(db.collection('csr_pools').where('active', '==', true))).docs : [];
+    const pools = (await tx.get(db.collection('csr_pools').where('active', '==', true))).docs;
     const pool = pools.find((d) => {
       const focus = String(d.data().focusDisease || '').toLowerCase();
       return d.data().remainingBudget > 0 && (focus === 'all' || focus.includes(disease) || disease.includes(focus));
@@ -51,11 +49,10 @@ export async function recordDonation(p: Payment) {
       disease: campaign.disease,
       icdCode: campaign.icdCode || 'ICD-10 General',
       amountInr: p.amountInr,
-      amountEth: p.amountEth,
       paymentMethod: p.method,
-      taxExemptionCode: `80G-MED-${year}-${randomInt(100, 1000)}`,
+      taxExemptionCode: `SAMPLE-80G-${year}-${randomInt(100, 1000)}`,
       timestamp,
-      qrChecksum: `VERIFIED-80G-${p.paymentRef}`,
+      qrChecksum: `VERIFIED-${p.paymentRef}`,
       breakdown: { hospitalDepositPercent: 60, surgicalSuppliesPercent: 20, postOpCarePercent: 20 },
     };
 

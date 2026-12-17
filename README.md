@@ -7,6 +7,5 @@
 2. Deploy the database rules: `npx firebase-tools deploy --only firestore:rules --project <your-project>`
 3. Make your first admin: `FIREBASE_SERVICE_ACCOUNT='...' node scripts/set-role.mjs you@example.com admin`
 4. Razorpay dashboard → Webhooks: `https://<your-site>/api/razorpay/webhook`, event `payment.captured`.
-5. The contract changed, so redeploy it (`npm run chain:deploy`) and set `NEXT_PUBLIC_CONTRACT_ADDRESS`.
 
-`npm run dev` starts the app; `npm run chain:test` runs the contract tests.
+`npm run dev` starts the app.

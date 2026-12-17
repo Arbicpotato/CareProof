@@ -31,6 +31,26 @@ function getDistanceFromLatLonInKm(lat1: number, lon1: number, lat2: number, lon
   return R * c;
 }
 
+const SIM_STEPS = 10;
+const AVG_SPEED_KMH = 30; // assumed city speed for the ETA
+type Point = [number, number];
+
+const legKm = (a: Point, b: Point) => getDistanceFromLatLonInKm(a[0], a[1], b[0], b[1]);
+
+// SIM_STEPS + 1 points from start to end, one of them exactly at the patient if there is one.
+function buildRoute(start: Point, patient: Point | null, end: Point): Point[] {
+  const line = (from: Point, to: Point, n: number): Point[] =>
+    Array.from({ length: n + 1 }, (_, i) => [
+      from[0] + ((to[0] - from[0]) * i) / n,
+      from[1] + ((to[1] - from[1]) * i) / n,
+    ]);
+  if (!patient) return line(start, end, SIM_STEPS);
+  const toPatient = legKm(start, patient);
+  const share = toPatient / (toPatient + legKm(patient, end) || 1);
+  const n = Math.min(SIM_STEPS - 1, Math.max(1, Math.round(share * SIM_STEPS)));
+  return [...line(start, patient, n), ...line(patient, end, SIM_STEPS - n).slice(1)];
+}
+
 interface AmbulanceDispatchTabProps {
   ambulances: Ambulance[];
   hospitals: HospitalNode[];
@@ -56,6 +76,7 @@ export default function AmbulanceDispatchTab({
   const [liveGpsWatchId, setLiveGpsWatchId] = useState<number | null>(null);
   const [isCallingId, setIsCallingId] = useState<string | null>(null);
   const [dispatchPatientPhone, setDispatchPatientPhone] = useState("");
+  const [trip, setTrip] = useState<{ ambId: string; hospId?: string; route: Point[] } | null>(null);
 
   const effectiveAmbulanceId = ambulances.some((a) => a.id === selectedAmbulanceId)
     ? selectedAmbulanceId
@@ -95,19 +116,6 @@ export default function AmbulanceDispatchTab({
       },
       { enableHighAccuracy: true, timeout: 5000 }
     );
-  };
-
-  const generateSimulationRoute = (startLat: number, startLng: number, endLat: number, endLng: number) => {
-    const steps = [];
-    const numSteps = 10;
-    for (let i = 0; i <= numSteps; i++) {
-      const fraction = i / numSteps;
-      steps.push({
-        lat: startLat + (endLat - startLat) * fraction,
-        lng: startLng + (endLng - startLng) * fraction,
-      });
-    }
-    return steps;
   };
 
   const startTransitSimulation = async () => {
@@ -154,7 +162,9 @@ export default function AmbulanceDispatchTab({
 
     const startLat = targetAmb.lat || 19.0760;
     const startLng = targetAmb.lng || 72.8777;
-    const dynamicRoute = generateSimulationRoute(startLat, startLng, targetHosp.lat, targetHosp.lng);
+    const patient: Point | null = userLat !== null && userLng !== null ? [userLat, userLng] : null;
+    const dynamicRoute = buildRoute([startLat, startLng], patient, [targetHosp.lat, targetHosp.lng]);
+    setTrip({ ambId, hospId: targetHosp.id, route: dynamicRoute });
 
     let currentStep = targetAmb.step || 0;
     if (currentStep >= dynamicRoute.length - 1) {
@@ -183,10 +193,10 @@ export default function AmbulanceDispatchTab({
         return;
       }
 
-      const nextCoords = dynamicRoute[currentStep];
+      const [lat, lng] = dynamicRoute[currentStep];
       await updateDoc(doc(db, "ambulances", ambId), {
-        lat: nextCoords.lat,
-        lng: nextCoords.lng,
+        lat,
+        lng,
         status: "In Transit",
         step: currentStep,
       });
@@ -201,6 +211,7 @@ export default function AmbulanceDispatchTab({
       setSimIntervalId(null);
     }
     setIsSimulating(false);
+    setTrip(null);
 
     const targetAmb = ambulances.find((a) => a.id === effectiveAmbulanceId) || ambulances[0];
     if (targetAmb && targetAmb.id) {
@@ -315,6 +326,19 @@ export default function AmbulanceDispatchTab({
   const selectedAmb = ambulances.find((a) => a.id === effectiveAmbulanceId);
   const selectedHosp = hospitals.find((h) => h.id === effectiveHospitalId);
 
+  const activeTrip = trip && trip.ambId === selectedAmb?.id && trip.hospId === selectedHosp?.id ? trip : null;
+  const route =
+    activeTrip?.route ??
+    (selectedAmb && selectedHosp
+      ? buildRoute(
+          [selectedAmb.lat, selectedAmb.lng],
+          userLat !== null && userLng !== null ? [userLat, userLng] : null,
+          [selectedHosp.lat, selectedHosp.lng]
+        )
+      : undefined);
+  const remaining = route?.slice(activeTrip ? selectedAmb?.step || 0 : 0) ?? [];
+  const remainingKm = remaining.slice(1).reduce((sum, p, i) => sum + legKm(remaining[i], p), 0);
+
   return (
     <motion.section
       key="ambulance"
@@ -369,10 +393,17 @@ export default function AmbulanceDispatchTab({
               {ambulances.map((amb) => {
                 const isSelected = effectiveAmbulanceId === amb.id;
                 return (
-                  <button
+                  <div
                     key={amb.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => amb.id && setSelectedAmbulanceId(amb.id)}
+                    onKeyDown={(e) => {
+                      // ignore keys coming from the Call button inside the card
+                      if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                      e.preventDefault();
+                      if (amb.id) setSelectedAmbulanceId(amb.id);
+                    }}
                     className={`w-full text-left p-4 rounded-xl border transition-colors flex flex-col space-y-2.5 cursor-pointer ${
                       isSelected
                         ? "bg-[#F0FDFA] text-[#111827] border-[#0F766E] ring-1 ring-[#0F766E]/20"
@@ -383,7 +414,7 @@ export default function AmbulanceDispatchTab({
                       <span className="text-xs font-semibold font-mono">{amb.vehicleNumber}</span>
                       <span
                         className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border ${
-                          amb.status === "In Transit"
+                          amb.status === "In Transit" || amb.status === "en_route"
                             ? "bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4]"
                             : amb.status === "Arrived"
                               ? "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]"
@@ -426,7 +457,7 @@ export default function AmbulanceDispatchTab({
                       <Phone className="w-3 h-3" />
                       <span>{isCallingId === (amb.id || amb.vehicleNumber) ? "Calling..." : "Call Driver (Live)"}</span>
                     </button>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -459,6 +490,13 @@ export default function AmbulanceDispatchTab({
                   <span className="truncate max-w-[150px]">{selectedHosp?.name || "Select Hospital"}</span>
                 </div>
               </div>
+
+              {route && (
+                <div className="flex justify-between text-xs font-semibold text-[#111827] tabular-nums">
+                  <span>ETA {Math.ceil((remainingKm / AVG_SPEED_KMH) * 60)} min</span>
+                  <span>{remainingKm.toFixed(2)} km to ER</span>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <input
@@ -561,6 +599,7 @@ export default function AmbulanceDispatchTab({
                 hospitalName={selectedHosp?.name}
                 userLat={userLat || undefined}
                 userLng={userLng || undefined}
+                route={route}
               />
             ) : (
               <div className="w-full h-96 rounded-2xl bg-[#F3F1EC] flex items-center justify-center text-xs text-[#6B7280]">
@@ -653,6 +692,11 @@ export default function AmbulanceDispatchTab({
                             </div>
                             <span className="text-[11px] text-[#6B7280] block">{h.address}</span>
                             <span className="text-[11px] font-mono text-[#6B7280] block">{h.phone}</span>
+                            {h.availableIcuBeds !== undefined && (
+                              <span className="text-[11px] font-semibold text-[#0F766E] block">
+                                ICU beds available: {h.availableIcuBeds}
+                              </span>
+                            )}
                           </div>
 
                           <div className="flex items-center gap-4 shrink-0">

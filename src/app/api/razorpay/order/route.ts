@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { adminDb, requireUser } from '@/lib/server';
 
 export async function POST(request: Request) {
-  const user = await requireUser(request);
+  // Guests may donate without an account; a token that is sent must still be valid.
+  const user = request.headers.get('authorization') ? await requireUser(request) : { uid: '', email: '' };
   if (user instanceof NextResponse) return user;
   try {
     const { amountInr, campaignId, donorName } = await request.json();

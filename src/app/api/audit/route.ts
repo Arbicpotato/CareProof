@@ -148,6 +148,7 @@ export async function POST(request: Request) {
         aiTrustScore: calculatedTrust,
         aiAuditReport: auditResult.auditDetails,
         aiFraudProbability: auditResult.fraudProbability,
+        aiMismatchFound: auditResult.mismatchFound,
         icdCode: primaryMatch?.guideline.icdCode || "ICD-10 General",
         lastAuditedAt: new Date().toISOString()
       });

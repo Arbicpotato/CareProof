@@ -69,7 +69,7 @@ export default function DashboardPage() {
   const activeTabMeta = ALL_TABS.find((t) => t.id === activeTab) || ALL_TABS[0];
 
   const kpis = [
-    { label: "Total Escrowed", value: `₹${totalRaised.toLocaleString()}`, sub: `${fundingProgress}%`, subCls: "font-mono text-[#0F766E]" },
+    { label: "Total Raised", value: `₹${totalRaised.toLocaleString()}`, sub: `${fundingProgress}%`, subCls: "font-mono text-[#0F766E]" },
     { label: "Verified Cases", value: String(totalVerified), sub: "Hospital Signed", subCls: "text-[#059669] font-medium" },
     { label: "Active Supporters", value: String(uniqueDonorsCount), sub: "Verified", subCls: "text-[#64748B] font-medium" },
     { label: "Avg. Trust Index", value: `${averageTrust}%`, sub: "AI Audited", subCls: "text-[#059669] font-medium" },
@@ -210,7 +210,7 @@ export default function DashboardPage() {
             )}
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-semibold text-[#15803D]">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Verified Escrow
+              Verified Cases
             </span>
           </div>
         </header>
@@ -251,7 +251,7 @@ export default function DashboardPage() {
         </main>
 
         <footer className="max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
-          <p>&copy; {new Date().getFullYear()} MediTrust Clinical Console &middot; 3-Tranche Medical Escrow</p>
+          <p>&copy; {new Date().getFullYear()} MediTrust Clinical Console &middot; 3-Stage Milestone Tracking</p>
           <div className="flex items-center gap-5">
             <Link href="/" className="hover:text-[#0F172A] transition-colors">Overview</Link>
             <Link href="/login" className="hover:text-[#0F172A] transition-colors">Portal Sign In</Link>

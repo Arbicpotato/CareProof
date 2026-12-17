@@ -11,10 +11,12 @@ import {
   Donor,
   calculateTrustScore,
 } from '@/lib/db';
+import { DEMO_CAMPAIGNS, type PublicCampaign } from '@/lib/demoCampaigns';
 import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  Clock,
   Menu,
   X,
   ChevronRight,
@@ -27,7 +29,7 @@ import {
 const ClinicalHuman3D = dynamic(() => import('@/components/ClinicalHuman3D'), {
   ssr: false,
   loading: () => (
-    <div className="rounded-2xl border border-[#E2E8F0] p-8 h-[480px] flex items-center justify-center bg-white">
+    <div className="rounded-2xl border border-[#E2E8F0] p-8 h-[360px] sm:h-[460px] flex items-center justify-center bg-white">
       <div className="text-center space-y-2">
         <div className="w-7 h-7 border-2 border-[#0F766E] border-t-transparent rounded-full animate-spin mx-auto" />
         <p className="text-xs font-mono text-[#64748B]">Loading 3D Clinical Twin...</p>
@@ -38,26 +40,26 @@ const ClinicalHuman3D = dynamic(() => import('@/components/ClinicalHuman3D'), {
 
 const easeOutExpo = [0.22, 1, 0.36, 1] as const;
 
-const ESCROW_STAGES = [
+const RELEASE_STAGES = [
   {
     index: '01',
-    title: 'Clinical Record Verification',
-    body: 'Hospital admission sheets and cost estimates are cross-checked against ICD-10 guidelines and signed by the treating facility before any appeal goes live.',
+    title: 'Hospital Verification First',
+    body: 'Admission records and treatment estimates are reviewed by the hospital before milestone releases can be recorded.',
   },
   {
     index: '02',
-    title: 'Multi-Rail Escrow Custody',
-    body: 'Contributions via UPI, card, or Web3 settle into a milestone-locked escrow contract. Every transaction issues an 80G-compliant receipt.',
+    title: 'Payments Through Razorpay',
+    body: 'UPI and card payments are processed by Razorpay and are not held in escrow. Each donation gets a sample receipt, not a tax certificate.',
   },
   {
     index: '03',
-    title: 'Three-Tranche Hospital Release',
-    body: 'Funds disburse directly to the hospital billing node in audited stages: 30% on admission, 40% upon surgical execution, and 30% at discharge.',
+    title: 'Three-Stage Release (30% / 40% / 30%)',
+    body: 'Staff record releases in three stages: 30% on admission, 40% during surgery/therapy, and 30% at discharge.',
   },
 ];
 
 export default function MediTrustLanding() {
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [liveCampaigns, setLiveCampaigns] = useState<PublicCampaign[]>([]);
   const [donors, setDonors] = useState<Donor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -66,9 +68,34 @@ export default function MediTrustLanding() {
     const unsubCampaigns = onSnapshot(
       collection(db, 'campaigns'),
       (snap) => {
-        const list: Campaign[] = [];
-        snap.forEach((d) => list.push({ id: d.id, ...(d.data() as Omit<Campaign, 'id'>) }));
-        setCampaigns(list);
+        const list: PublicCampaign[] = [];
+        snap.forEach((d) => {
+          const raw = d.data() as Record<string, unknown>;
+          // Only pick public-safe fields; never read patientPhone or private medical doc links
+          list.push({
+            id: d.id,
+            patientName: String(raw.patientName || 'Patient'),
+            title: String(raw.title || 'Medical Crowdfunding Appeal'),
+            disease: String(raw.disease || 'Medical Care'),
+            hospitalName: String(raw.hospitalName || 'Partner Hospital'),
+            targetAmount: Number(raw.targetAmount || 0),
+            raisedAmount: Number(raw.raisedAmount || 0),
+            story: String(raw.story || ''),
+            daysLeft: Number(raw.daysLeft ?? 0),
+            isHospitalVerified: Boolean(raw.isHospitalVerified),
+            hasDocument: Boolean(raw.hasDocument),
+            hasAIStory: Boolean(raw.hasAIStory),
+            createdAt: String(raw.createdAt || ''),
+            aiTrustScore: typeof raw.aiTrustScore === 'number' ? raw.aiTrustScore : undefined,
+            verificationStatus:
+              raw.verificationStatus === 'verified' ||
+              raw.verificationStatus === 'pending' ||
+              raw.verificationStatus === 'rejected'
+                ? raw.verificationStatus
+                : undefined,
+          });
+        });
+        setLiveCampaigns(list);
         setIsLoading(false);
       },
       () => {
@@ -92,28 +119,44 @@ export default function MediTrustLanding() {
     };
   }, []);
 
+  const isUsingDemo = !isLoading && liveCampaigns.length === 0;
+  const campaigns: PublicCampaign[] = isUsingDemo ? DEMO_CAMPAIGNS : liveCampaigns;
+
   const partnerHospitals = Array.from(
     new Set(campaigns.map((c) => c.hospitalName).filter(Boolean))
   );
 
   const totalRaised = campaigns.reduce((acc, c) => acc + (c.raisedAmount || 0), 0);
   const totalTarget = campaigns.reduce((acc, c) => acc + (c.targetAmount || 0), 0);
-  const totalVerified = campaigns.filter((c) => c.isHospitalVerified).length;
-  const verificationRate = campaigns.length > 0 ? Math.round((totalVerified / campaigns.length) * 100) : 0;
+  const totalVerified = campaigns.filter(
+    (c) => c.verificationStatus === 'verified' || c.isHospitalVerified
+  ).length;
+  const verificationRate =
+    campaigns.length > 0 ? Math.round((totalVerified / campaigns.length) * 100) : 0;
   const averageTrust =
     campaigns.length > 0
-      ? Math.round(campaigns.reduce((acc, c) => acc + (c.aiTrustScore || calculateTrustScore(c)), 0) / campaigns.length)
+      ? Math.round(
+          campaigns.reduce(
+            (acc, c) => acc + (c.aiTrustScore || calculateTrustScore(c as Campaign)),
+            0
+          ) / campaigns.length
+        )
       : 0;
-  const fundingProgress = totalTarget > 0 ? Math.min(100, Math.round((totalRaised / totalTarget) * 100)) : 0;
-  const uniqueDonorsCount = new Set(donors.map((d) => d.name.trim().toLowerCase())).size;
-  const featuredCampaign = campaigns.find((c) => c.isHospitalVerified) || campaigns[0];
-  const showcaseCases = campaigns.slice(0, 3);
+  const fundingProgress =
+    totalTarget > 0 ? Math.min(100, Math.round((totalRaised / totalTarget) * 100)) : 0;
+  const uniqueDonorsCount = new Set(
+    donors.map((d) => (d.name || 'anonymous').trim().toLowerCase())
+  ).size;
+  const featuredCampaign =
+    campaigns.find((c) => c.verificationStatus === 'verified' || c.isHospitalVerified) ||
+    campaigns[0];
+  const showcaseCases = campaigns.slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#0F172A] flex flex-col">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#0F172A] flex flex-col overflow-x-hidden">
       {/* Clean Editorial Header */}
       <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
               <rect width="32" height="32" rx="7" fill="#0F766E" />
@@ -122,12 +165,12 @@ export default function MediTrustLanding() {
             <span className="text-base font-bold tracking-tight text-[#0F172A]">MediTrust</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-[13px] font-medium text-[#475569]">
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8 text-[13px] font-medium text-[#475569]">
             <a href="#cases" className="hover:text-[#0F172A] transition-colors">
               Active Cases
             </a>
             <a href="#how-it-works" className="hover:text-[#0F172A] transition-colors">
-              Escrow Model
+              How It Works
             </a>
             <a href="#metrics" className="hover:text-[#0F172A] transition-colors">
               Transparency
@@ -137,25 +180,26 @@ export default function MediTrustLanding() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <Link
               href="/login"
               className="hidden sm:inline-flex px-3.5 py-2 rounded-lg text-[13px] font-medium text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
             >
               Sign in
             </Link>
-            <Link
-              href="/dashboard"
-              className="px-4 py-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-[13px] font-semibold transition-colors inline-flex items-center gap-1.5"
+            <a
+              href="#cases"
+              className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-[13px] font-semibold transition-colors inline-flex items-center gap-1.5"
             >
-              <span>Open Platform</span>
+              <span>Browse Cases</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            </a>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
-              className="md:hidden p-2 rounded-lg border border-[#E2E8F0] text-[#0F172A] cursor-pointer"
+              aria-expanded={mobileMenuOpen}
+              className="md:hidden min-w-[40px] min-h-[40px] p-2 rounded-lg border border-[#E2E8F0] text-[#0F172A] flex items-center justify-center cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -170,18 +214,41 @@ export default function MediTrustLanding() {
               exit={{ opacity: 0, height: 0 }}
               className="md:hidden border-t border-[#E2E8F0] bg-white overflow-hidden"
             >
-              <div className="px-4 py-4 space-y-1 text-sm font-medium">
-                <a href="#cases" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-[#334155] hover:bg-[#F8FAFC]">
+              <div className="px-4 py-3 space-y-1 text-sm font-medium">
+                <a
+                  href="#cases"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 rounded-lg text-[#334155] hover:bg-[#F8FAFC]"
+                >
                   Active Cases
                 </a>
-                <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-[#334155] hover:bg-[#F8FAFC]">
-                  Escrow Model
+                <a
+                  href="#how-it-works"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 rounded-lg text-[#334155] hover:bg-[#F8FAFC]"
+                >
+                  Release Stages (30/40/30)
                 </a>
-                <a href="#metrics" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-[#334155] hover:bg-[#F8FAFC]">
+                <a
+                  href="#metrics"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 rounded-lg text-[#334155] hover:bg-[#F8FAFC]"
+                >
                   Transparency
                 </a>
-                <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-[#0F766E] font-semibold">
-                  Sign in
+                <Link
+                  href="/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 rounded-lg text-[#334155] hover:bg-[#F8FAFC]"
+                >
+                  Clinical Console
+                </Link>
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 rounded-lg text-[#0F766E] font-semibold"
+                >
+                  Sign in / Register
                 </Link>
               </div>
             </motion.div>
@@ -192,8 +259,8 @@ export default function MediTrustLanding() {
       <main className="flex-1">
         {/* Hero */}
         <section className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -201,45 +268,45 @@ export default function MediTrustLanding() {
                 className="lg:col-span-5 space-y-6"
               >
                 <p className="text-xs font-mono uppercase tracking-widest text-[#0F766E] font-semibold">
-                  Direct-to-Hospital Escrow
+                  Verified Medical Crowdfunding
                 </p>
 
-                <h1 className="text-4xl sm:text-[46px] font-bold tracking-tight text-[#0F172A] leading-[1.08]">
+                <h1 className="text-3xl sm:text-[44px] font-bold tracking-tight text-[#0F172A] leading-[1.1]">
                   Medical crowdfunding verified at every clinical milestone.
                 </h1>
 
                 <p className="text-[15px] text-[#475569] leading-relaxed max-w-lg">
-                  MediTrust pairs hospital-signed admission records with 3-tranche smart contract escrow—ensuring funds settle directly to verified treatment, never personal accounts.
+                  MediTrust checks hospital admission records and tracks releases in three treatment stages.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <Link
-                    href="/dashboard"
-                    className="px-5 py-3 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold transition-colors inline-flex items-center gap-2"
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+                  <a
+                    href="#cases"
+                    className="min-h-[46px] px-5 py-3 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
                   >
                     <span>Browse Active Cases</span>
                     <ArrowRight className="w-4 h-4" />
-                  </Link>
+                  </a>
                   <Link
                     href="/login"
-                    className="px-5 py-3 rounded-lg bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#0F172A] border border-[#E2E8F0] text-sm font-medium transition-colors"
+                    className="min-h-[46px] px-5 py-3 rounded-lg bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#0F172A] border border-[#E2E8F0] text-sm font-medium transition-colors inline-flex items-center justify-center"
                   >
-                    Hospital Sign In
+                    Hospital / Patient Sign In
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-3 gap-6 pt-7 border-t border-[#E2E8F0] max-w-md">
+                <div className="grid grid-cols-3 gap-4 sm:gap-6 pt-7 border-t border-[#E2E8F0] max-w-md">
                   <div>
                     <div className="text-xl font-bold text-[#0F172A] tabular-nums">{averageTrust}%</div>
                     <div className="text-xs text-[#64748B] mt-0.5">Avg. Audit Score</div>
                   </div>
                   <div>
                     <div className="text-xl font-bold text-[#0F172A] tabular-nums">30/40/30</div>
-                    <div className="text-xs text-[#64748B] mt-0.5">Tranche Split</div>
+                    <div className="text-xs text-[#64748B] mt-0.5">Release Stages</div>
                   </div>
                   <div>
-                    <div className="text-xl font-bold text-[#0F172A] tabular-nums">80G</div>
-                    <div className="text-xs text-[#64748B] mt-0.5">Tax Certified</div>
+                    <div className="text-xl font-bold text-[#0F172A] tabular-nums">Sample</div>
+                    <div className="text-xs text-[#64748B] mt-0.5">Tax Receipt</div>
                   </div>
                 </div>
               </motion.div>
@@ -248,7 +315,7 @@ export default function MediTrustLanding() {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.08, ease: easeOutExpo }}
-                className="lg:col-span-7"
+                className="lg:col-span-7 min-w-0"
               >
                 <ClinicalHuman3D
                   patientName={featuredCampaign?.patientName || 'Active Patient Twin'}
@@ -256,10 +323,15 @@ export default function MediTrustLanding() {
                   hospitalName={featuredCampaign?.hospitalName || 'Partner Medical Center'}
                   trustScore={
                     featuredCampaign
-                      ? featuredCampaign.aiTrustScore || calculateTrustScore(featuredCampaign)
+                      ? featuredCampaign.aiTrustScore || calculateTrustScore(featuredCampaign as Campaign)
                       : averageTrust
                   }
-                  isVerified={featuredCampaign?.isHospitalVerified ?? true}
+                  isVerified={
+                    featuredCampaign
+                      ? featuredCampaign.verificationStatus === 'verified' ||
+                        featuredCampaign.isHospitalVerified
+                      : true
+                  }
                 />
               </motion.div>
             </div>
@@ -276,8 +348,8 @@ export default function MediTrustLanding() {
               <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
                 {partnerHospitals.slice(0, 5).map((hospital) => (
                   <span key={hospital} className="inline-flex items-center gap-1.5 text-xs font-medium text-[#334155]">
-                    <Building2 className="w-3.5 h-3.5 text-[#0F766E]" />
-                    {hospital}
+                    <Building2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                    <span>{hospital}</span>
                   </span>
                 ))}
               </div>
@@ -286,21 +358,23 @@ export default function MediTrustLanding() {
         )}
 
         {/* Active Cases Showcase */}
-        <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-b border-[#E2E8F0]">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 border-b border-[#E2E8F0]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
             <div>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
-                Verified Patient Appeals
+                Active Patient Campaigns
               </h2>
               <p className="text-sm text-[#64748B] mt-1">
-                Every appeal below is backed by clinical intake records and direct hospital settlement.
+                {isUsingDemo
+                  ? 'Showing demo patient cases until live appeals are published in Firestore.'
+                  : 'Select any campaign to inspect milestone progress, donor ledger, and donate without logging in.'}
               </p>
             </div>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#115E59]"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#115E59] shrink-0"
             >
-              <span>View all {campaigns.length} cases</span>
+              <span>Manage in Console ({campaigns.length})</span>
               <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
@@ -311,98 +385,97 @@ export default function MediTrustLanding() {
                 <div key={i} className="surface-card rounded-xl p-6 h-64 animate-pulse bg-[#F8FAFC]" />
               ))}
             </div>
-          ) : showcaseCases.length === 0 ? (
-            <div className="surface-card rounded-xl p-10 text-center space-y-3">
-              <h3 className="text-base font-semibold text-[#0F172A]">No active patient appeals in registry yet</h3>
-              <p className="text-xs text-[#64748B] max-w-md mx-auto">
-                Submit a new medical fundraising appeal or initialize your hospital network from the Clinical Console.
-              </p>
-              <div className="pt-2">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold transition-colors"
-                >
-                  <span>Open Clinical Console</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
           ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {showcaseCases.map((c, idx) => {
-              const pct = Math.min(100, Math.round((c.raisedAmount / c.targetAmount) * 100));
-              const trust = c.aiTrustScore || calculateTrustScore(c);
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {showcaseCases.map((c, idx) => {
+                const safeTarget = Math.max(1, c.targetAmount || 1);
+                const safeRaised = Math.max(0, c.raisedAmount || 0);
+                const pct = Math.min(100, Math.round((safeRaised / safeTarget) * 100));
+                const trust = c.aiTrustScore || calculateTrustScore(c as Campaign);
+                const isVerified =
+                  c.verificationStatus === 'verified' ||
+                  (c.verificationStatus !== 'pending' && c.isHospitalVerified);
+                const campaignHref = `/campaign/${encodeURIComponent(c.id || `demo-${idx}`)}`;
 
-              return (
-                <div
-                  key={c.id || idx}
-                  className="surface-card surface-card-hover rounded-xl p-6 flex flex-col justify-between space-y-5"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-[#475569]">{c.disease}</span>
-                      {c.isHospitalVerified && (
-                        <span className="inline-flex items-center gap-1 text-[#059669] font-medium">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Verified
-                        </span>
-                      )}
+                return (
+                  <div
+                    key={c.id || idx}
+                    className="surface-card surface-card-hover rounded-xl p-5 sm:p-6 flex flex-col justify-between space-y-5"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-[#475569] truncate">{c.disease}</span>
+                        {isVerified ? (
+                          <span className="inline-flex items-center gap-1 text-[#059669] font-semibold shrink-0">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Verified
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-amber-700 font-medium shrink-0">
+                            <Clock className="w-3.5 h-3.5" />
+                            Pending
+                          </span>
+                        )}
+                      </div>
+
+                      <Link href={campaignHref} className="block group">
+                        <h3 className="font-semibold text-base text-[#0F172A] group-hover:text-[#0F766E] transition-colors leading-snug line-clamp-2">
+                          {c.title}
+                        </h3>
+                      </Link>
+
+                      <p className="text-xs text-[#64748B] flex items-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{c.hospitalName}</span>
+                      </p>
                     </div>
 
-                    <h3 className="font-semibold text-base text-[#0F172A] leading-snug line-clamp-2">
-                      {c.title}
-                    </h3>
+                    <div className="space-y-4">
+                      <div>
+                        <div className="flex justify-between text-xs font-semibold text-[#0F172A] mb-1.5 tabular-nums">
+                          <span>₹{safeRaised.toLocaleString()}</span>
+                          <span className="text-[#64748B] font-normal">
+                            of ₹{safeTarget.toLocaleString()} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="w-full bg-[#F1F5F9] h-2 rounded-full overflow-hidden">
+                          <div className="bg-[#0F766E] h-full rounded-full" style={{ width: `${pct}%` }} />
+                        </div>
+                        <div className="flex justify-between text-[11px] text-[#64748B] mt-2">
+                          <span>{c.daysLeft} days remaining</span>
+                          <span className="font-mono text-[#0F766E]">{trust}% Audit Score</span>
+                        </div>
+                      </div>
 
-                    <p className="text-xs text-[#64748B] flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{c.hospitalName}</span>
-                    </p>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div>
-                      <div className="flex justify-between text-xs font-semibold text-[#0F172A] mb-1.5 tabular-nums">
-                        <span>₹{c.raisedAmount.toLocaleString()}</span>
-                        <span className="text-[#64748B] font-normal">of ₹{c.targetAmount.toLocaleString()} ({pct}%)</span>
-                      </div>
-                      <div className="w-full bg-[#F1F5F9] h-1.5 rounded-full overflow-hidden">
-                        <div className="bg-[#0F766E] h-full rounded-full" style={{ width: `${pct}%` }} />
-                      </div>
-                      <div className="flex justify-between text-[11px] text-[#64748B] mt-2">
-                        <span>{c.daysLeft} days remaining</span>
-                        <span className="font-mono text-[#0F766E]">{trust}% Audit Score</span>
-                      </div>
+                      <Link
+                        href={campaignHref}
+                        className="w-full min-h-[44px] py-2.5 px-4 rounded-lg border border-[#E2E8F0] hover:border-[#0F766E] hover:bg-[#F0FDFA] hover:text-[#0F766E] text-[#0F172A] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        <span>View Campaign &amp; Donate</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
                     </div>
-
-                    <Link
-                      href="/dashboard"
-                      className="w-full py-2.5 rounded-lg border border-[#E2E8F0] hover:border-[#0F766E] hover:text-[#0F766E] text-[#0F172A] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
-                    >
-                      <span>Inspect Case</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
           )}
         </section>
 
-        {/* How It Works — Editorial Top-Ruled Layout (No Generic Icon Boxes) */}
+        {/* How It Works — Editorial Top-Ruled Layout */}
         <section id="how-it-works" className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-            <div className="max-w-2xl mb-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+            <div className="max-w-2xl mb-10 sm:mb-12">
               <p className="text-xs font-mono uppercase tracking-widest text-[#0F766E] font-semibold">
-                Escrow Architecture
+                How It Works
               </p>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] mt-2">
-                How funds move from donor to hospital
+                How funds move from donor to hospital (30% / 40% / 30%)
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-              {ESCROW_STAGES.map((stage) => (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10">
+              {RELEASE_STAGES.map((stage) => (
                 <div key={stage.index} className="border-t-2 border-[#0F766E] pt-5 space-y-2.5">
                   <span className="text-xs font-mono font-semibold text-[#0F766E]">{stage.index}</span>
                   <h3 className="text-base font-semibold text-[#0F172A]">{stage.title}</h3>
@@ -414,12 +487,12 @@ export default function MediTrustLanding() {
         </section>
 
         {/* Live Platform Metrics & Governance */}
-        <section id="metrics" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <section id="metrics" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="surface-card rounded-xl p-6 space-y-4">
                 <div className="flex items-center justify-between text-xs text-[#64748B]">
-                  <span>Total Escrowed</span>
+                  <span>Total Raised Across Cases</span>
                   <span className="font-mono text-[#0F766E] font-semibold">{fundingProgress}%</span>
                 </div>
                 <div className="text-3xl font-bold text-[#0F172A] tabular-nums">
@@ -429,7 +502,7 @@ export default function MediTrustLanding() {
                   <div className="bg-[#0F766E] h-full rounded-full" style={{ width: `${fundingProgress}%` }} />
                 </div>
                 <p className="text-xs text-[#64748B] tabular-nums">
-                  {uniqueDonorsCount} verified donors &middot; Target ₹{totalTarget.toLocaleString()}
+                  {uniqueDonorsCount} public donors &middot; Goal ₹{totalTarget.toLocaleString()}
                 </p>
               </div>
 
@@ -443,18 +516,18 @@ export default function MediTrustLanding() {
                   <div className="bg-[#059669] h-full rounded-full" style={{ width: `${verificationRate}%` }} />
                 </div>
                 <p className="text-xs text-[#64748B] tabular-nums">
-                  {totalVerified} of {campaigns.length} active appeals signed
+                  {totalVerified} of {campaigns.length} active appeals verified
                 </p>
               </div>
             </div>
 
             <div className="lg:col-span-5 space-y-4">
-              <h2 className="text-xl font-bold text-[#0F172A]">Clinical Governance</h2>
+              <h2 className="text-xl font-bold text-[#0F172A]">Clinical Governance &amp; Disclosures</h2>
               <div className="divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]">
                 {[
                   { icon: FileCheck2, label: 'ICD-10 Document Auditing', desc: 'Prescriptions and bills cross-checked before publishing.' },
-                  { icon: Lock, label: 'Milestone-Locked Smart Escrow', desc: 'Zero lump-sum transfers to personal bank accounts.' },
-                  { icon: ReceiptText, label: '80G & On-Chain Receipts', desc: 'Downloadable tax certificates for every contribution.' },
+                  { icon: Lock, label: 'Milestone Tracking', desc: 'Releases are recorded in three treatment stages.' },
+                  { icon: ReceiptText, label: 'Sample Receipts', desc: 'For reference only; not valid for tax claims.' },
                   { icon: ShieldCheck, label: 'Hospital Authority Sign-Off', desc: 'Direct billing node confirmation for each tranche.' },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -463,7 +536,7 @@ export default function MediTrustLanding() {
                       <Icon className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
                       <div>
                         <div className="text-sm font-medium text-[#0F172A]">{item.label}</div>
-                        <div className="text-xs text-[#64748B] mt-0.5">{item.desc}</div>
+                        <div className="text-xs text-[#64748B] mt-0.5 leading-relaxed">{item.desc}</div>
                       </div>
                     </div>
                   );
@@ -480,15 +553,15 @@ export default function MediTrustLanding() {
           <div className="md:col-span-2 space-y-3">
             <span className="font-bold text-sm text-[#0F172A] block">MediTrust</span>
             <p className="text-[#64748B] max-w-md leading-relaxed">
-              Verified medical crowdfunding and clinical escrow infrastructure connecting patients, hospitals, and donors.
+              Verified medical crowdfunding connecting patients, hospitals, and donors. Funds are released in 30% / 40% / 30% stages, tracked by the platform.
             </p>
           </div>
 
           <div className="space-y-2.5">
             <span className="font-semibold text-[#0F172A] block">Platform</span>
             <ul className="space-y-2 text-[#64748B]">
-              <li><Link href="/dashboard" className="hover:text-[#0F172A]">Clinical Console</Link></li>
               <li><a href="#cases" className="hover:text-[#0F172A]">Active Cases</a></li>
+              <li><Link href="/dashboard" className="hover:text-[#0F172A]">Clinical Console</Link></li>
               <li><Link href="/login" className="hover:text-[#0F172A]">Sign In</Link></li>
             </ul>
           </div>
@@ -496,9 +569,9 @@ export default function MediTrustLanding() {
           <div className="space-y-2.5">
             <span className="font-semibold text-[#0F172A] block">Compliance</span>
             <ul className="space-y-2 text-[#64748B]">
-              <li><a href="#how-it-works" className="hover:text-[#0F172A]">Escrow Architecture</a></li>
+              <li><a href="#how-it-works" className="hover:text-[#0F172A]">30/40/30 Release Stages</a></li>
               <li><a href="#metrics" className="hover:text-[#0F172A]">Live Metrics</a></li>
-              <li><span>80G Tax Registry</span></li>
+              <li><span>Sample Receipts</span></li>
             </ul>
           </div>
         </div>
@@ -506,7 +579,7 @@ export default function MediTrustLanding() {
         <div className="border-t border-[#E2E8F0] py-5">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#64748B]">
             <p>&copy; {new Date().getFullYear()} MediTrust. All rights reserved.</p>
-            <span className="font-mono text-[11px]">ICD-10 &middot; IPFS &middot; Ethereum Escrow</span>
+            <span className="font-mono text-[11px]">ICD-10 &middot; AI Audit &middot; 3-Stage Tracking</span>
           </div>
         </div>
       </footer>
