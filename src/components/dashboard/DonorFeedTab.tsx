@@ -20,6 +20,7 @@ import {
 import { authFetch } from "@/lib/authFetch";
 import {
   CSRPool,
+  Donor,
   MedicalReceipt,
   calculateUrgencyScore,
   getUrgencyCategory,
@@ -28,8 +29,43 @@ import {
 } from "@/lib/db";
 import { AuditedCampaign, ShowToastFn, TabId } from "./types";
 
+/** Estimates real-time hours/days to goal via EWMA over recent campaign donor timestamps. */
+function predictFundingVelocityEwma(campaign: AuditedCampaign, donors: Donor[]): string {
+  const remaining = Math.max(0, (campaign.targetAmount || 0) - (campaign.raisedAmount || 0));
+  if (remaining <= 0) return "Goal achieved successfully!";
+
+  const history = donors
+    .filter((d) => d.campaignId === campaign.id && Number(d.amount) > 0 && !Number.isNaN(Date.parse(d.timestamp)))
+    .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+
+  if (history.length < 2) {
+    return getPredictiveIndicator(campaign);
+  }
+
+  const alpha = 0.4;
+  let ewmaHourlyRate = 0;
+
+  for (let i = 1; i < history.length; i++) {
+    const dtHours = Math.max(0.25, (Date.parse(history[i].timestamp) - Date.parse(history[i - 1].timestamp)) / 3600000);
+    const instRate = history[i].amount / dtHours;
+    ewmaHourlyRate = i === 1 ? instRate : alpha * instRate + (1 - alpha) * ewmaHourlyRate;
+  }
+
+  if (ewmaHourlyRate <= 1) {
+    return getPredictiveIndicator(campaign);
+  }
+
+  const hoursRemaining = remaining / ewmaHourlyRate;
+  if (hoursRemaining < 48) {
+    return `EWMA Velocity: ₹${Math.round(ewmaHourlyRate).toLocaleString()}/hr · Est. ~${Math.max(1, Math.round(hoursRemaining))} hrs to goal.`;
+  }
+  const daysRemaining = Math.min(90, hoursRemaining / 24);
+  return `EWMA Velocity: ₹${Math.round(ewmaHourlyRate * 24).toLocaleString()}/day · Est. ~${daysRemaining.toFixed(1)} days to goal.`;
+}
+
 interface DonorFeedTabProps {
   campaigns: AuditedCampaign[];
+  donors?: Donor[];
   csrPools: CSRPool[];
   showToast: ShowToastFn;
   setActiveTab: (tab: TabId) => void;
@@ -37,6 +73,7 @@ interface DonorFeedTabProps {
 
 export default function DonorFeedTab({
   campaigns,
+  donors = [],
   csrPools,
   showToast,
   setActiveTab,
@@ -442,7 +479,7 @@ export default function DonorFeedTab({
                         <Sparkles className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
                         <div>
                           <span className="font-semibold text-[#111827] block">AI Funding Projection</span>
-                          {getPredictiveIndicator(c)}
+                          {predictFundingVelocityEwma(c, donors)}
                         </div>
                       </div>
 
