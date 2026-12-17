@@ -11,7 +11,9 @@ interface DonorListProps {
 
 function formatPaymentBadge(donor: PublicDonor): { label: string } | null {
   const raw = (donor.paymentMethod || donor.paymentType || '').toLowerCase().trim();
-  return raw ? { label: 'Razorpay' } : null;
+  if (!raw) return null;
+  // Old test records may carry other methods; don't relabel them as Razorpay.
+  return { label: ['upi', 'card', 'razorpay', 'netbanking'].includes(raw) ? 'Razorpay' : 'Other' };
 }
 
 function formatTimestamp(ts: string): string {
