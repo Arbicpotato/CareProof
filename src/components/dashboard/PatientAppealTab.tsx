@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { collection, addDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import {
   FileText,
   Loader2,
@@ -148,40 +148,27 @@ export default function PatientAppealTab({
     const formData = new FormData();
     formData.append("file", file);
 
-    const pinataJwt = process.env.NEXT_PUBLIC_PINATA_JWT || "";
-
-    if (pinataJwt.trim() === "" || pinataJwt === "mock-jwt-presentation-bypass") {
-      setIsIpfsUploading(false);
-      showToast("NEXT_PUBLIC_PINATA_JWT is not configured. Set it in .env.local to pin documents to IPFS.", "error");
-      return;
-    }
-
     try {
-      const response = await fetch("https://api.pinata.cloud/pinning/pinFileToIPFS", {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch("/api/ipfs/upload", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${pinataJwt}`,
-        },
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: formData,
       });
 
-      if (response.ok) {
-        const result = await response.json();
-        const ipfsHash = result.IpfsHash;
-        const link = `https://gateway.pinata.cloud/ipfs/${ipfsHash}`;
-        setIpfsUrl(link);
-        setIpfsCid(ipfsHash);
+      const result = await response.json();
+      if (response.ok && result.cid && result.url) {
+        setIpfsUrl(result.url);
+        setIpfsCid(result.cid);
         setHasDocument(true);
         showToast("Medical scan pinned permanently to IPFS.", "success");
       } else {
-        const errorText = await response.text();
-        console.error("Pinata node returned error:", errorText);
-        showToast("IPFS gateway rejected upload.", "error");
+        showToast(result.error || "IPFS gateway rejected upload.", "error");
       }
     } catch (err: unknown) {
       console.error("IPFS network fail:", err);
       const msg = err instanceof Error ? err.message : String(err);
-      showToast(`IPFS gateway connection failed: ${msg}`, "error");
+      showToast(`IPFS upload failed: ${msg}`, "error");
     } finally {
       setIsIpfsUploading(false);
     }
