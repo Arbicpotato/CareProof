@@ -13,6 +13,8 @@ import {
   FolderHeart,
   FlaskConical,
   ClipboardCheck,
+  BedDouble,
+  Receipt,
 } from "lucide-react";
 import type { UserRole } from "@/lib/db";
 import { TabId } from "./types";
@@ -39,6 +41,8 @@ export const NAV_GROUPS: {
       { id: "doctor_workspace", label: "Doctor Workspace", subtitle: "SOAP notes, AI drafter, lab orders & e-Rx", icon: ClipboardCheck, roles: ["doctor", "admin", "super_admin"] },
       { id: "lab_portal", label: "Lab Diagnostics", subtitle: "Barcode samples, results & critical alerts", icon: FlaskConical, roles: ["lab_staff", "doctor", "nurse", "admin", "super_admin"] },
       { id: "pharmacy_portal", label: "Pharmacy Console", subtitle: "Dispensing queue, batch & expiry inventory", icon: Pill, roles: ["pharmacist", "doctor", "admin", "super_admin"] },
+      { id: "nurse_station", label: "Nurse & Ward Ops", subtitle: "Admissions, vitals, MAR & bed cleaning", icon: BedDouble, roles: ["nurse", "doctor", "receptionist", "admin", "emergency_staff", "super_admin"] },
+      { id: "billing_insurance", label: "Billing & Claims", subtitle: "Itemized invoices & insurance claims", icon: Receipt, roles: ["billing_staff", "receptionist", "admin", "super_admin"] },
     ],
   },
   {

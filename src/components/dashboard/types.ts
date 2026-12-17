@@ -64,6 +64,8 @@ export type TabId =
   | "doctor_workspace"
   | "lab_portal"
   | "pharmacy_portal"
+  | "nurse_station"
+  | "billing_insurance"
   | "csr";
 
 export type ShowToastFn = (message: string, type?: "success" | "error" | "info") => void;
@@ -89,5 +91,7 @@ export const STAFF_TABS: TabId[] = [
   "doctor_workspace",
   "lab_portal",
   "pharmacy_portal",
+  "nurse_station",
+  "billing_insurance",
 ];
 
