@@ -9,10 +9,7 @@ import { authFetch } from "@/lib/authFetch";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import DonateOnChain from "@/components/DonateOnChain";
-import MilestoneReleaseOnChain from "@/components/MilestoneReleaseOnChain";
 import { getEtherscanTxUrl, INR_TO_ETH_RATE } from "@/lib/web3Config";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
 import {
   HeartHandshake,
   Plus,
@@ -1379,7 +1376,10 @@ export default function DashboardPage() {
           </div>
 
           <div className="shrink-0">
-            <ConnectButton label="Connect Wallet" accountStatus={{ smallScreen: "avatar", largeScreen: "full" }} chainStatus={{ smallScreen: "icon", largeScreen: "full" }} showBalance={{ smallScreen: false, largeScreen: true }} />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] font-semibold text-[#15803D]">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Verified Escrow
+            </span>
           </div>
         </header>
 
@@ -3475,34 +3475,6 @@ export default function DashboardPage() {
                   )}
                 </div>
 
-                {user?.staff && <MilestoneReleaseOnChain
-                  campaign={selectedCampaign}
-                  onRegistered={(chainCampaignId) => setSelectedCampaign({ ...selectedCampaign, chainCampaignId })}
-                  patientName={selectedCampaign.patientName}
-                  isHospitalVerified={selectedCampaign.isHospitalVerified}
-                  onVerifiedOnChain={async (txHash) => {
-                    if (selectedCampaign.id) {
-                      const campaignRef = doc(db, "campaigns", selectedCampaign.id);
-                      await updateDoc(campaignRef, { isHospitalVerified: true });
-                      setSelectedCampaign({ ...selectedCampaign, isHospitalVerified: true });
-                      await addDoc(collection(db, "logs"), {
-                        type: "verification",
-                        message: `ON-CHAIN HOSPITAL VERIFICATION: Hospital authority verified ${selectedCampaign.patientName}'s campaign on-chain. Tx: ${txHash.slice(0, 10)}...`,
-                        timestamp: new Date().toISOString(),
-                      });
-                      showToast("Hospital verified on-chain. Milestone tranches unlocked.", "success");
-                    }
-                  }}
-                  onTrancheReleased={async (step, txHash) => {
-                    await addDoc(collection(db, "logs"), {
-                      type: "verification",
-                      message: `ON-CHAIN MILESTONE RELEASE: Milestone tranche ${step + 1} released on smart contract for ${selectedCampaign.patientName}. Tx: ${txHash.slice(0, 10)}...`,
-                      timestamp: new Date().toISOString(),
-                    });
-                    showToast(`Milestone Tranche ${step + 1} released on-chain.`, "success");
-                  }}
-                />}
-
                 <div className="flex items-center gap-3 pt-2">
                   <button
                     type="button"
@@ -3807,61 +3779,24 @@ export default function DashboardPage() {
                       ))}
                     </div>
 
-                    <div className="border-t border-[#E5E7EB] pt-3">
-                      <span className="text-[11px] font-mono font-semibold text-[#6B7280] block mb-2 uppercase">
-                        Settlement Channel
-                      </span>
-                      <div className="grid grid-cols-2 gap-1.5 bg-[#F1F5F9] p-1 rounded-xl">
-                        {[
-                          { id: "razorpay", label: "Razorpay (INR)", icon: ShieldCheck },
-                          { id: "blockchain", label: "Web3 (ETH)", icon: Link2 },
-                        ].map((ch) => {
-                          const Icon = ch.icon;
-                          const active = paymentMethod === ch.id;
-                          return (
-                            <button
-                              key={ch.id}
-                              type="button"
-                              onClick={() => setPaymentMethod(ch.id as "razorpay" | "blockchain")}
-                              className={`py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${active ? "bg-white text-[#0F766E] shadow-2xs" : "text-[#64748B] hover:text-[#0F172A]"
-                                }`}
-                            >
-                              <Icon className="w-3.5 h-3.5" />
-                              <span>{ch.label}</span>
-                            </button>
-                          );
-                        })}
+                    <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#0F172A]">Razorpay Verified Checkout</span>
+                        <span className="font-mono text-[11px] text-[#0F766E]">UPI · Cards · NetBanking</span>
                       </div>
+                      <p className="text-[11px] text-[#64748B] leading-relaxed">
+                        Opens the official Razorpay payment modal, verifies the HMAC signature on the server, and emails your 80G receipt automatically.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={processRazorpayDonation}
+                        disabled={isRazorpayLoading}
+                        className="w-full bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white py-3 rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+                      >
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>{isRazorpayLoading ? "Initializing Razorpay..." : `Pay ₹${donationAmount.toLocaleString()} with Razorpay`}</span>
+                      </button>
                     </div>
-
-                    {paymentMethod === "razorpay" ? (
-                      <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 space-y-3">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-[#0F172A]">Razorpay Verified Checkout</span>
-                          <span className="font-mono text-[11px] text-[#0F766E]">UPI · Cards · NetBanking</span>
-                        </div>
-                        <p className="text-[11px] text-[#64748B] leading-relaxed">
-                          Opens the official Razorpay payment modal, verifies the HMAC signature on the server, and emails your 80G receipt automatically.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={processRazorpayDonation}
-                          disabled={isRazorpayLoading}
-                          className="w-full bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white py-3 rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
-                        >
-                          <Lock className="w-3.5 h-3.5" />
-                          <span>{isRazorpayLoading ? "Initializing Razorpay..." : `Pay ₹${donationAmount.toLocaleString()} with Razorpay`}</span>
-                        </button>
-                      </div>
-                    ) : selectedCampaign?.chainCampaignId ? (
-                      <DonateOnChain
-                        campaignId={selectedCampaign.chainCampaignId}
-                        onSuccess={handleOnChainSuccess}
-                        donationAmountInInr={donationAmount}
-                      />
-                    ) : (
-                      <p className="text-xs text-[#6B7280]">This campaign is not on the blockchain yet. Please pay with Razorpay.</p>
-                    )}
                   </form>
                 )}
               </motion.div>
