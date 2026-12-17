@@ -10,6 +10,7 @@ import {
   Layers,
   Stethoscope,
   Pill,
+  FolderHeart,
 } from "lucide-react";
 import { TabId } from "./types";
 
@@ -25,6 +26,7 @@ export const NAV_GROUPS: {
       { id: "triage", label: "AI Triage", subtitle: "ICD-10 coding & cost estimation", icon: Sparkles },
       { id: "care", label: "Beds, Labs & Doctors", subtitle: "Nearby ICU beds, lab rates & specialist ratings", icon: Stethoscope },
       { id: "medicines", label: "Medicine Reminders", subtitle: "Dose schedules, prescription AI scan & alerts", icon: Pill },
+      { id: "passport", label: "Health Passport", subtitle: "Cross-hospital reports, follow-ups & bill clarity", icon: FolderHeart },
     ],
   },
   {

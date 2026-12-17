@@ -21,6 +21,7 @@ import LeaderboardTab from "@/components/dashboard/LeaderboardTab";
 import AmbulanceDispatchTab from "@/components/dashboard/AmbulanceDispatchTab";
 import CareServicesTab from "@/components/dashboard/CareServicesTab";
 import MedicineRemindersTab from "@/components/dashboard/MedicineRemindersTab";
+import HealthPassportTab from "@/components/dashboard/HealthPassportTab";
 
 export default function DashboardPage() {
   const [user, setUser] = useState<DashboardUser | null>(null);
@@ -261,6 +262,7 @@ export default function DashboardPage() {
             {activeTab === "ambulance" && <AmbulanceDispatchTab ambulances={ambulances} hospitals={hospitals} showToast={showToast} />}
             {activeTab === "care" && <CareServicesTab showToast={showToast} />}
             {activeTab === "medicines" && <MedicineRemindersTab showToast={showToast} />}
+            {activeTab === "passport" && <HealthPassportTab showToast={showToast} />}
           </AnimatePresence>
         </main>
 
