@@ -19,6 +19,7 @@ import CsrPoolsTab from "@/components/dashboard/CsrPoolsTab";
 import ReceiptsVaultTab from "@/components/dashboard/ReceiptsVaultTab";
 import LeaderboardTab from "@/components/dashboard/LeaderboardTab";
 import AmbulanceDispatchTab from "@/components/dashboard/AmbulanceDispatchTab";
+import CareServicesTab from "@/components/dashboard/CareServicesTab";
 
 export default function DashboardPage() {
   const [user, setUser] = useState<DashboardUser | null>(null);
@@ -257,6 +258,7 @@ export default function DashboardPage() {
             {activeTab === "receipts" && <ReceiptsVaultTab receipts={receipts} />}
             {activeTab === "leaderboard" && <LeaderboardTab donors={donors} />}
             {activeTab === "ambulance" && <AmbulanceDispatchTab ambulances={ambulances} hospitals={hospitals} showToast={showToast} />}
+            {activeTab === "care" && <CareServicesTab showToast={showToast} />}
           </AnimatePresence>
         </main>
 
