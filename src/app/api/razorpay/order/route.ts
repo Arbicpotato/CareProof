@@ -8,8 +8,9 @@ export async function POST(request: Request) {
   try {
     const { amountInr, campaignId, donorName } = await request.json();
 
-    if (!amountInr || Number(amountInr) <= 0) {
-      return NextResponse.json({ error: 'Invalid donation amount.' }, { status: 400 });
+    const amountPaise = Math.round(Number(amountInr) * 100);
+    if (!Number.isFinite(amountPaise) || amountPaise < 100) {
+      return NextResponse.json({ error: 'Minimum donation amount is ₹1 (100 paise).' }, { status: 400 });
     }
 
     if (!campaignId || !(await adminDb().collection('campaigns').doc(campaignId).get()).exists) {
@@ -30,7 +31,6 @@ export async function POST(request: Request) {
     }
 
     const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
-    const amountPaise = Math.round(Number(amountInr) * 100);
 
     const response = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',

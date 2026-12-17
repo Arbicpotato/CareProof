@@ -231,7 +231,10 @@ export default function DonorFeedTab({
       }
 
       const RazorpayCtor = (window as unknown as {
-        Razorpay: new (opts: Record<string, unknown>) => { open: () => void };
+        Razorpay: new (opts: Record<string, unknown>) => {
+          open: () => void;
+          on: (event: string, cb: (res: { error?: { description?: string } }) => void) => void;
+        };
       }).Razorpay;
 
       const rzp = new RazorpayCtor({
@@ -266,6 +269,11 @@ export default function DonorFeedTab({
         modal: {
           ondismiss: () => setIsRazorpayLoading(false),
         },
+      });
+      rzp.on("payment.failed", (resp) => {
+        setIsRazorpayLoading(false);
+        setIsSuccessAnimation(false);
+        showToast(resp?.error?.description || "Razorpay payment failed. Please try again.", "error");
       });
       rzp.open();
     } catch (err) {
