@@ -4,10 +4,10 @@ import React, { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { collection, doc, addDoc, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
-import { MapPin, Navigation, Phone, Search, Activity, AlertTriangle, Loader2 } from "lucide-react";
-import { HospitalNode } from "@/lib/db";
+import { MapPin, Navigation, Phone, Search, Activity, AlertTriangle, Loader2, ShieldAlert, Droplets } from "lucide-react";
+import { HospitalNode, type PatientProfile } from "@/lib/db";
 import type { VitalPoint, BiGruVitalsResult } from "@/lib/sequenceModel";
 import { Ambulance, ShowToastFn } from "./types";
 
@@ -87,6 +87,38 @@ export default function AmbulanceDispatchTab({
   ]);
   const [isVitalsRunning, setIsVitalsRunning] = useState(false);
   const [vitalsResult, setVitalsResult] = useState<(BiGruVitalsResult & { erAlertLogged?: boolean }) | null>(null);
+  const [breakGlassUid, setBreakGlassUid] = useState("");
+  const [breakGlassProfile, setBreakGlassProfile] = useState<PatientProfile | null>(null);
+  const [bloodGroupFilter, setBloodGroupFilter] = useState("O+");
+  const [bloodEnquiries, setBloodEnquiries] = useState<string[]>([]);
+
+  const BLOOD_BANKS = [
+    { id: "bb1", name: "KEM Hospital Blood Bank", city: "Parel, Mumbai", phone: "+91 22 2410 7000", groups: ["O+", "O-", "A+", "B+", "AB+"] },
+    { id: "bb2", name: "Indian Red Cross Society Blood Bank", city: "Fort, Mumbai", phone: "+91 22 2266 3560", groups: ["O+", "A+", "A-", "B+", "B-", "AB-"] },
+    { id: "bb3", name: "Kokilaben Blood Centre", city: "Andheri West", phone: "+91 22 4269 6969", groups: ["O+", "O-", "A+", "B+", "AB+", "AB-"] },
+  ];
+
+  const runBreakGlassLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) return;
+    const target = breakGlassUid.trim() || auth.currentUser?.uid || "";
+    const res = await fetch(`/api/patients?patientUid=${encodeURIComponent(target)}&breakGlass=true`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setBreakGlassProfile(data.profile || null);
+      showToast(
+        data.profile
+          ? "Break-glass emergency summary loaded & audited."
+          : "No patient profile found for UID (break-glass attempt audited).",
+        "info"
+      );
+    } else {
+      showToast(data.error || "Break-glass access denied.", "error");
+    }
+  };
 
   const applyVitalsPreset = (preset: "stable" | "shock" | "sepsis") => {
     setVitalsPreset(preset);
@@ -938,6 +970,110 @@ export default function AmbulanceDispatchTab({
             </p>
           </div>
         )}
+      </div>
+
+      {/* Break-Glass Emergency EHR & Blood Bank Coordination */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="surface-card p-6 rounded-2xl space-y-4">
+          <div className="border-b border-[#E5E7EB] pb-3">
+            <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-rose-600" />
+              <span>Break-Glass Emergency Patient Summary</span>
+            </h3>
+            <p className="text-xs text-[#6B7280] mt-0.5">
+              View allergies, blood group, and emergency contacts during trauma transit. Every access is logged to <code className="font-mono">audit_logs</code> for review.
+            </p>
+          </div>
+          <form onSubmit={runBreakGlassLookup} className="flex gap-2 text-xs">
+            <input
+              type="text"
+              placeholder="Patient UID (leave blank for current)"
+              value={breakGlassUid}
+              onChange={(e) => setBreakGlassUid(e.target.value)}
+              className="flex-1 px-3 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6]"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+            >
+              Break-Glass Access
+            </button>
+          </form>
+          {breakGlassProfile && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs space-y-1">
+              <div className="font-bold text-rose-950">
+                {breakGlassProfile.fullName} · {breakGlassProfile.uhid} ({breakGlassProfile.bloodGroup || "Blood Group N/A"})
+              </div>
+              <p className="text-rose-900">
+                <strong>Allergies:</strong>{" "}
+                {breakGlassProfile.allergies?.length ? breakGlassProfile.allergies.join(", ") : "None recorded"}
+              </p>
+              <p className="text-rose-900">
+                <strong>Emergency Contact:</strong> {breakGlassProfile.emergencyContactPhone || breakGlassProfile.phone}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="surface-card p-6 rounded-2xl space-y-4">
+          <div className="flex items-center justify-between gap-2 border-b border-[#E5E7EB] pb-3">
+            <div>
+              <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+                <Droplets className="w-4 h-4 text-rose-600" />
+                <span>Verified Blood Bank Coordination</span>
+              </h3>
+              <p className="text-xs text-[#6B7280] mt-0.5">
+                Enquire directly with verified blood banks (unverified responses are never marked confirmed).
+              </p>
+            </div>
+            <select
+              value={bloodGroupFilter}
+              onChange={(e) => setBloodGroupFilter(e.target.value)}
+              className="px-3 py-1.5 rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold"
+            >
+              {["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"].map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-2 text-xs">
+            {BLOOD_BANKS.filter((b) => b.groups.includes(bloodGroupFilter)).map((bb) => {
+              const requested = bloodEnquiries.includes(bb.id);
+              return (
+                <div key={bb.id} className="p-3 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-bold text-[#111827]">{bb.name}</span>
+                    <span className="text-[#6B7280] block text-[11px]">
+                      {bb.city} · {bb.phone}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={requested}
+                    onClick={async () => {
+                      setBloodEnquiries((p) => [...p, bb.id]);
+                      await addDoc(collection(db, "logs"), {
+                        type: "transit",
+                        message: `Blood availability enquiry (${bloodGroupFilter}) sent to ${bb.name} — awaiting bank confirmation.`,
+                        timestamp: new Date().toISOString(),
+                      }).catch(() => null);
+                      showToast(`Enquiry logged with ${bb.name} (pending bank confirmation).`, "info");
+                    }}
+                    className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                      requested
+                        ? "bg-amber-50 text-amber-800 border border-amber-200"
+                        : "bg-[#0F172A] text-white"
+                    }`}
+                  >
+                    {requested ? "Enquiry Pending" : `Enquire ${bloodGroupFilter}`}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </motion.section>
   );

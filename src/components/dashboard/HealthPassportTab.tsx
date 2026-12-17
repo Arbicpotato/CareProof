@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
+import { toFhirBundle } from "@/lib/fhirAdapter";
 import type { PatientProfile, ConsentRecord, UserRole } from "@/lib/db";
 import type {
   HealthReportRecord,
@@ -320,6 +321,24 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0 text-xs font-mono">
+          <button
+            type="button"
+            onClick={() => {
+              const bundle = toFhirBundle({ patient: patientProfile, reports });
+              const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/fhir+json" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `mediflow-fhir-bundle-${patientProfile?.uhid || "patient"}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+              showToast("HL7 FHIR R4 / ABDM Bundle exported!", "success");
+            }}
+            className="px-3 py-1.5 rounded-xl bg-[#0F766E] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>Export FHIR R4</span>
+          </button>
           <span className="px-3 py-1.5 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E]">
             {reports.length} Reports
           </span>

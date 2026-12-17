@@ -1,0 +1,188 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { extractClinicalEntities, retrieveGuidelines } from "../src/lib/rag.ts";
+import { runBiGruVitalsModel, runLstmAdherenceModel } from "../src/lib/sequenceModel.ts";
+import { detectFraudRings } from "../src/lib/fraudGraph.ts";
+import { toFhirBundle } from "../src/lib/fhirAdapter.ts";
+import { calculateTrustScore, calculateUrgencyScore } from "../src/lib/db.ts";
+
+test("Clinical Scoring: Trust & Urgency bounds check", () => {
+  const trust = calculateTrustScore({
+    id: "t1",
+    patientName: "Aarav",
+    title: "Test",
+    disease: "Cardiac Bypass",
+    hospitalName: "Apollo",
+    targetAmount: 500000,
+    raisedAmount: 0,
+    story: "Test",
+    daysLeft: 10,
+    isHospitalVerified: true,
+    hasDocument: true,
+    hasAIStory: true,
+    createdAt: new Date().toISOString(),
+  });
+  assert.ok(trust >= 80 && trust <= 100);
+  const urgency = calculateUrgencyScore({
+    id: "t1",
+    patientName: "Aarav",
+    title: "Test",
+    disease: "Cardiac Bypass",
+    hospitalName: "Apollo",
+    targetAmount: 500000,
+    raisedAmount: 0,
+    story: "Test",
+    daysLeft: 2,
+    isHospitalVerified: true,
+    hasDocument: true,
+    hasAIStory: true,
+    createdAt: new Date().toISOString(),
+  });
+  assert.ok(urgency >= 50 && urgency <= 100);
+});
+
+test("Clinical NER + 2-Stage Cross-Encoder RAG benchmark across 5 cases", async () => {
+  const cases = [
+    {
+      disease: "Acute Lymphoblastic Leukemia",
+      text: "Tab Vincristine 1.4mg, Daunorubicin, bone marrow aspiration, WBC 42000 /uL, ICD-10 C91.0",
+      expectedId: "guide_leukemia",
+    },
+    {
+      disease: "Coronary Angioplasty",
+      text: "PTCA stent placement, Tab Clopidogrel 75mg OD, Troponin 2.4 ng/mL, ICD-10 I25.1",
+      expectedId: "guide_angioplasty",
+    },
+    {
+      disease: "Brain Tumor",
+      text: "Craniotomy resection, Inj Dexamethasone 8mg IV, post-op MRI, ICD-10 C71.9",
+      expectedId: "guide_brain_tumor",
+    },
+    {
+      disease: "Kidney Transplant",
+      text: "Renal transplant nephrectomy, Tab Tacrolimus 2mg BD, Creatinine 6.4 mg/dL, ICD-10 N18.6",
+      expectedId: "guide_kidney",
+    },
+    {
+      disease: "Septic Shock & ARDS",
+      text: "Sepsis ARDS ventilator support, Inj Norepinephrine 4mg, Procalcitonin 8.5 ng/mL, ICD-10 R65.2",
+      expectedId: "guide_sepsis_ards",
+    },
+  ];
+
+  const origKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = ""; // Deterministic offline benchmark
+
+  let top1Hits = 0;
+  for (const c of cases) {
+    const ner = extractClinicalEntities(`${c.disease} ${c.text}`);
+    assert.ok(ner.icd10Entities.length >= 1, `Expected ICD-10 entity in ${c.expectedId}`);
+    const results = await retrieveGuidelines(c.disease, c.text);
+    if (results[0]?.guideline.id === c.expectedId) top1Hits++;
+  }
+
+  process.env.GEMINI_API_KEY = origKey;
+  assert.equal(top1Hits, cases.length, `Expected 5/5 Top-1 RAG accuracy, got ${top1Hits}/${cases.length}`);
+});
+
+test("Bi-GRU Vitals Model detects shock deterioration vs stable transit", () => {
+  const shock = runBiGruVitalsModel([
+    { timestampLabel: "-45m", spo2: 96, heartRate: 88, systolicBp: 114, tempC: 37.2 },
+    { timestampLabel: "-30m", spo2: 94, heartRate: 102, systolicBp: 104, tempC: 37.4 },
+    { timestampLabel: "-15m", spo2: 91, heartRate: 116, systolicBp: 94, tempC: 37.6 },
+    { timestampLabel: "Now", spo2: 88, heartRate: 128, systolicBp: 86, tempC: 37.8 },
+  ]);
+  assert.equal(shock.shouldAlertEr, true);
+  assert.ok(shock.deteriorationRisk >= 65);
+
+  const stable = runBiGruVitalsModel([
+    { timestampLabel: "-45m", spo2: 98, heartRate: 76, systolicBp: 122, tempC: 36.9 },
+    { timestampLabel: "Now", spo2: 98, heartRate: 77, systolicBp: 120, tempC: 37.0 },
+  ]);
+  assert.equal(stable.shouldAlertEr, false);
+  assert.ok(stable.deteriorationRisk < 35);
+});
+
+test("LSTM Adherence Model ranks untaken evening dose higher risk than taken morning dose", () => {
+  const res = runLstmAdherenceModel(
+    [
+      {
+        id: "m1",
+        medicineName: "Metformin",
+        dosage: "500mg",
+        scheduledTime: "08:00",
+        mealTiming: "After Breakfast",
+        takenToday: true,
+        lastTakenAt: new Date().toISOString(),
+      },
+      {
+        id: "m2",
+        medicineName: "Atorvastatin",
+        dosage: "20mg",
+        scheduledTime: "21:30",
+        mealTiming: "At Bedtime",
+        takenToday: false,
+      },
+    ],
+    new Date("2026-12-18T18:00:00Z")
+  );
+  assert.equal(res.highestRiskDose?.id, "m2");
+  assert.ok(res.highestRiskDose!.missProbability > res.forecasts[0].missProbability);
+});
+
+test("Fraud Graph detects shared phone & circular self-donation ring", () => {
+  const report = detectFraudRings([
+    {
+      id: "c1",
+      title: "Appeal One",
+      patientName: "Ravi Kumar",
+      patientPhone: "+91 9876543210",
+      hospitalName: "Apollo Hospital",
+      donors: [{ name: "Ravi Kumar", email: "ravi@example.com", amount: 1000 }],
+    },
+    {
+      id: "c2",
+      title: "Appeal Two",
+      patientName: "Suresh",
+      patientPhone: "9876543210",
+      hospitalName: "Apollo Hospital",
+      donors: [{ name: "Helper", email: "ravi@example.com", amount: 500 }],
+    },
+  ]);
+  assert.equal(report.suspiciousRings.length, 1);
+  assert.equal(report.suspiciousRings[0].ringType, "Circular Self-Donation Ring");
+  assert.ok(report.suspiciousRings[0].riskScore >= 70);
+});
+
+test("HL7 FHIR R4 Bundle Adapter produces valid Patient, AllergyIntolerance & DiagnosticReport", () => {
+  const bundle = toFhirBundle({
+    patient: {
+      uid: "u1",
+      uhid: "UHID-2026-123456",
+      abhaId: "12-3456-7890-1234",
+      fullName: "Aarav Sharma",
+      phone: "9876543210",
+      allergies: ["Penicillin"],
+      chronicConditions: [],
+      caregiverUids: [],
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+    },
+    reports: [
+      {
+        id: "r1",
+        userUid: "u1",
+        hospitalName: "Lilavati",
+        testType: "CBC",
+        reportDate: "2026-12-10",
+        summary: "Normal",
+        createdAt: "2026-12-10T10:00:00Z",
+      },
+    ],
+  });
+  assert.equal(bundle.resourceType, "Bundle");
+  assert.equal(bundle.entry.length, 3);
+  assert.equal(bundle.entry[0].resource.resourceType, "Patient");
+  assert.equal(bundle.entry[1].resource.resourceType, "AllergyIntolerance");
+  assert.equal(bundle.entry[2].resource.resourceType, "DiagnosticReport");
+});
