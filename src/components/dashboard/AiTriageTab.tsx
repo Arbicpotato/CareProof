@@ -1,0 +1,271 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Sparkles, Plus } from "lucide-react";
+import { HospitalNode, calculateTriageMetrics } from "@/lib/db";
+import { AppealPrefill } from "./PatientAppealTab";
+
+interface AiTriageTabProps {
+  hospitals: HospitalNode[];
+  onConvertToAppeal: (prefill: AppealPrefill) => void;
+}
+
+export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTabProps) {
+  const [triagePatientName, setTriagePatientName] = useState("");
+  const [triageDisease, setTriageDisease] = useState("Acute Lymphoblastic Leukemia");
+  const [triageSeverity, setTriageSeverity] = useState<number>(7);
+  const [triageHospital, setTriageHospital] = useState("");
+  const [isZkAnonymous, setIsZkAnonymous] = useState(false);
+  const [triageResult, setTriageResult] = useState<{
+    patientName: string;
+    disease: string;
+    symptomSeverity: number;
+    hospitalName: string;
+    icdCode: string;
+    estimatedCostRange: string;
+    suggestedTarget: number;
+    urgencyLevel: string;
+    icuDays: number;
+    recommendedCSR: string;
+    timestamp: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (hospitals.length > 0 && !triageHospital) {
+      setTriageHospital(hospitals[0].name);
+    }
+  }, [hospitals, triageHospital]);
+
+  return (
+    <motion.section
+      key="triage"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.2 }}
+      className="space-y-6"
+    >
+      <div className="surface-card p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h2 className="text-lg font-bold text-[#111827]">AI Emergency Triage &amp; Cost Estimator</h2>
+          <p className="text-xs text-[#6B7280] mt-1">
+            Compute ICD-10 medical coding, projected ICU duration, and CSR matching pools.
+          </p>
+        </div>
+        <span className="text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>RAG AI Triage Active</span>
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="surface-card p-6 rounded-2xl space-y-5">
+          <h3 className="text-xs font-mono font-bold text-[#111827] uppercase tracking-wider border-b border-[#E5E7EB] pb-3">
+            Clinical Assessment Intake
+          </h3>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const metrics = calculateTriageMetrics(triageDisease, triageSeverity, triageHospital);
+              setTriageResult({
+                patientName: triagePatientName || "Emergency Patient",
+                disease: triageDisease,
+                symptomSeverity: triageSeverity,
+                hospitalName: triageHospital,
+                ...metrics,
+                timestamp: new Date().toISOString(),
+              });
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="text-[11px] font-semibold text-[#4B5563] block mb-1.5">
+                Patient Identifier (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Aarav Sharma"
+                value={triagePatientName}
+                onChange={(e) => setTriagePatientName(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-[#4B5563] block mb-1.5">Diagnostic Condition</label>
+              <select
+                value={triageDisease}
+                onChange={(e) => setTriageDisease(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E] bg-white"
+              >
+                <option value="Acute Lymphoblastic Leukemia">Acute Lymphoblastic Leukemia (Oncology)</option>
+                <option value="Cardiac Bypass">Cardiac Bypass Surgery (Cardiology)</option>
+                <option value="Spinal Reconstructive Surgery">Spinal Reconstructive Surgery (Orthopedics)</option>
+                <option value="Brain Tumor">Brain Tumor Resection (Neurosurgery)</option>
+                <option value="Kidney Transplant">Kidney Transplant (Nephrology)</option>
+                <option value="Liver Transplant">Liver Transplant (Hepatology)</option>
+                <option value="Severe Burn Trauma">Severe Burn Trauma (Trauma &amp; Plastic)</option>
+              </select>
+            </div>
+
+            <div>
+              <div className="flex justify-between text-[11px] font-semibold text-[#4B5563] mb-1.5 tabular-nums">
+                <span>Symptom Severity</span>
+                <span className="text-[#0F766E]">{triageSeverity} / 10</span>
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={10}
+                value={triageSeverity}
+                onChange={(e) => setTriageSeverity(Number(e.target.value))}
+                className="w-full accent-[#0F766E] cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-[#4B5563] block mb-1.5">Target Hospital Facility</label>
+              {hospitals.length > 0 ? (
+                <select
+                  value={triageHospital}
+                  onChange={(e) => setTriageHospital(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E] bg-white"
+                >
+                  {hospitals.map((h) => (
+                    <option key={h.id} value={h.name}>
+                      {h.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  placeholder="Enter hospital facility name"
+                  value={triageHospital}
+                  onChange={(e) => setTriageHospital(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                />
+              )}
+            </div>
+
+            <label className="flex items-center justify-between p-3 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] cursor-pointer">
+              <span className="text-xs font-medium text-[#111827]">Zero-Knowledge Privacy Mask</span>
+              <input
+                type="checkbox"
+                checked={isZkAnonymous}
+                onChange={(e) => setIsZkAnonymous(e.target.checked)}
+                className="w-4 h-4 accent-[#0F766E] rounded cursor-pointer"
+              />
+            </label>
+
+            <button
+              type="submit"
+              className="w-full py-3 bg-[#0F766E] hover:bg-[#115E59] text-white rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Run AI Triage Assessment</span>
+            </button>
+          </form>
+        </div>
+
+        <div className="lg:col-span-2">
+          {triageResult ? (
+            <div className="surface-card p-6 rounded-2xl space-y-6">
+              <div className="flex justify-between items-start border-b border-[#E5E7EB] pb-4">
+                <div>
+                  <span className="px-2.5 py-1 bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] text-[11px] font-mono font-semibold rounded-md">
+                    {triageResult.icdCode}
+                  </span>
+                  <h3 className="text-lg font-bold text-[#111827] mt-2">
+                    {isZkAnonymous
+                      ? `ZK-Verified Patient (#${
+                          (((triageResult.patientName || "Anon")
+                            .split("")
+                            .reduce((acc: number, c: string) => acc + c.charCodeAt(0), 0) *
+                            19) %
+                            9000) +
+                          1000
+                        })`
+                      : triageResult.patientName}
+                  </h3>
+                  <p className="text-xs text-[#6B7280]">
+                    {triageResult.disease} &middot; {triageResult.hospitalName}
+                  </p>
+                </div>
+
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                    triageResult.urgencyLevel === "Critical"
+                      ? "bg-rose-50 text-rose-700 border border-rose-200"
+                      : "bg-amber-50 text-amber-700 border border-amber-200"
+                  }`}
+                >
+                  {triageResult.urgencyLevel} Urgency
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-mono text-[#6B7280] uppercase">Estimated Expense</span>
+                  <p className="text-sm font-bold text-[#0F766E] tabular-nums">{triageResult.estimatedCostRange}</p>
+                </div>
+
+                <div className="p-4 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-mono text-[#6B7280] uppercase">Projected ICU Stay</span>
+                  <p className="text-sm font-bold text-[#111827] tabular-nums">{triageResult.icuDays} Days ICU Ward</p>
+                </div>
+
+                <div className="p-4 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-mono text-[#6B7280] uppercase">Matched CSR Pool</span>
+                  <p className="text-xs font-semibold text-[#059669]">{triageResult.recommendedCSR}</p>
+                </div>
+              </div>
+
+              <div className="p-4 bg-[#F0FDFA] rounded-xl border border-[#CCFBF1] space-y-1.5">
+                <h4 className="text-xs font-semibold text-[#0F766E] uppercase font-mono">
+                  Clinical Verification Recommendation
+                </h4>
+                <p className="text-xs text-[#111827] leading-relaxed">
+                  Recommended crowdfunding target: ₹{triageResult.suggestedTarget.toLocaleString()}. Funds settle via
+                  3-tranche escrow (30% admission deposit, 40% surgical execution, 30% discharge clearance).
+                </p>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onConvertToAppeal({
+                      patientName: isZkAnonymous
+                        ? `ZK-Verified Patient (#${Math.floor(1000 + Math.random() * 9000)})`
+                        : triageResult.patientName,
+                      title: `Urgent Medical Treatment & Surgery for ${triageResult.disease}`,
+                      disease: triageResult.disease,
+                      hospitalName: triageResult.hospitalName,
+                      targetAmount: triageResult.suggestedTarget,
+                    })
+                  }
+                  className="px-5 py-2.5 bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-xs rounded-xl shadow-sm transition-colors cursor-pointer inline-flex items-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Convert to Crowdfunding Appeal</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="surface-card p-12 rounded-2xl text-center space-y-3 h-full flex flex-col items-center justify-center">
+              <Sparkles className="w-9 h-9 text-[#0F766E]" />
+              <h3 className="text-sm font-bold text-[#111827]">Run AI Triage Assessment</h3>
+              <p className="text-xs text-[#6B7280] max-w-md">
+                Select diagnostic condition and severity score on the left to compute ICD-10 medical coding, ICU
+                duration, and cost estimates.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </motion.section>
+  );
+}

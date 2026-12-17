@@ -3,12 +3,15 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import type { UserProfile } from '@/lib/db';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  User,
 } from 'firebase/auth';
 import {
   ShieldCheck,
@@ -36,7 +39,7 @@ const ROLE_META: Record<
     summary: 'Submit clinical fundraising appeals or contribute directly to hospital-verified patient milestones.',
     permissions: [
       'Create & track patient healthcare appeals',
-      'Contribute via UPI, Card, or Web3 escrow',
+      'Contribute via Razorpay (UPI, Card, or NetBanking)',
       'Download 80G-compliant tax exemption certificates',
     ],
   },
@@ -54,12 +57,12 @@ const ROLE_META: Record<
   admin: {
     label: 'Hospital Admin',
     short: 'Admin',
-    headline: 'Manage hospital billing nodes and smart contract escrow.',
-    summary: 'Oversee institutional compliance, hospital cost splits, and 3-tranche on-chain disbursements.',
+    headline: 'Manage hospital billing nodes and 3-tranche clinical escrow.',
+    summary: 'Oversee institutional compliance, hospital cost splits, and 3-tranche escrow disbursements.',
     permissions: [
       'Verify partner hospital billing nodes',
-      'Authorize on-chain 30% / 40% / 30% tranches',
-      'Audit real-time ERP & blockchain ledger streams',
+      'Authorize 30% / 40% / 30% clinical escrow tranches',
+      'Audit real-time ERP & cryptographic ledger streams',
     ],
   },
 };
@@ -69,12 +72,37 @@ export default function LoginPage() {
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [licenseId, setLicenseId] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
   const activeMeta = ROLE_META[role];
+
+  const persistUserProfile = async (authUser: User) => {
+    const userRef = doc(db, 'users', authUser.uid);
+    const existing = await getDoc(userRef);
+    const existingData = existing.exists() ? (existing.data() as Partial<UserProfile>) : null;
+
+    const profile: UserProfile = {
+      uid: authUser.uid,
+      email: authUser.email || email,
+      displayName:
+        displayName.trim() ||
+        authUser.displayName ||
+        existingData?.displayName ||
+        (authUser.email || email).split('@')[0] ||
+        'MediTrust User',
+      role,
+      licenseId: licenseId.trim() || existingData?.licenseId || '',
+      verified: existingData ? Boolean(existingData.verified) : role === 'patient',
+      createdAt: existingData?.createdAt || new Date().toISOString(),
+    };
+
+    await setDoc(userRef, profile, { merge: true });
+  };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,13 +117,15 @@ export default function LoginPage() {
 
     try {
       if (mode === 'signin') {
-        await signInWithEmailAndPassword(auth, email, password);
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        await persistUserProfile(cred.user);
         setSuccessMsg(`Signed in as ${activeMeta.label}. Redirecting to console...`);
         setTimeout(() => {
           window.location.href = '/dashboard';
         }, 1000);
       } else {
-        await createUserWithEmailAndPassword(auth, email, password);
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await persistUserProfile(cred.user);
         setSuccessMsg(`Account registered for ${activeMeta.label}. You can now sign in.`);
         setTimeout(() => {
           setMode('signin');
@@ -125,7 +155,8 @@ export default function LoginPage() {
 
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
+      const cred = await signInWithPopup(auth, provider);
+      await persistUserProfile(cred.user);
       setSuccessMsg(`Authenticated with Google as ${activeMeta.label}. Redirecting...`);
       setTimeout(() => {
         window.location.href = '/dashboard';
@@ -196,7 +227,7 @@ export default function LoginPage() {
         <div className="pt-8 mt-8 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-teal-400" />
-            Firebase Auth + Web3
+            Firebase Auth + RBAC
           </span>
           <span className="inline-flex items-center gap-1.5">
             <FileCheck2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -275,6 +306,40 @@ export default function LoginPage() {
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                   <span>{errorMsg}</span>
+                </div>
+              )}
+
+              {mode === 'signup' && (
+                <div>
+                  <label htmlFor="name-login" className="block text-xs font-medium text-[#374151] mb-1.5">
+                    Full Name
+                  </label>
+                  <input
+                    id="name-login"
+                    type="text"
+                    disabled={loading}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="Dr. Ananya Rao / Aarav Sharma"
+                    className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3.5 py-2.5 text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] transition-all"
+                  />
+                </div>
+              )}
+
+              {(role === 'doctor' || role === 'admin') && (
+                <div>
+                  <label htmlFor="license-login" className="block text-xs font-medium text-[#374151] mb-1.5">
+                    {role === 'doctor' ? 'Medical Registration / NMC ID' : 'Hospital Node / Admin License ID'}
+                  </label>
+                  <input
+                    id="license-login"
+                    type="text"
+                    disabled={loading}
+                    value={licenseId}
+                    onChange={(e) => setLicenseId(e.target.value)}
+                    placeholder={role === 'doctor' ? 'e.g. NMC-MH-2024-8841' : 'e.g. HOSP-NODE-MUM-01'}
+                    className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3.5 py-2.5 text-sm font-mono text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E] transition-all"
+                  />
                 </div>
               )}
 
