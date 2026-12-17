@@ -62,6 +62,13 @@ export default function DashboardPage() {
     : 0;
   const activeTabMeta = ALL_TABS.find((t) => t.id === activeTab) || ALL_TABS[0];
 
+  const kpis = [
+    { label: "Total Escrowed", value: `₹${totalRaised.toLocaleString()}`, sub: `${fundingProgress}%`, subCls: "font-mono text-[#0F766E]" },
+    { label: "Verified Cases", value: String(totalVerified), sub: "Hospital Signed", subCls: "text-[#059669] font-medium" },
+    { label: "Active Supporters", value: String(uniqueDonorsCount), sub: "Verified", subCls: "text-[#64748B] font-medium" },
+    { label: "Avg. Trust Index", value: `${averageTrust}%`, sub: "AI Audited", subCls: "text-[#059669] font-medium" },
+  ];
+
   const renderSidebarNav = (closeOnClick = false) =>
     visibleGroups.map((group) => (
       <div key={group.group} className="space-y-1">
@@ -71,14 +78,7 @@ export default function DashboardPage() {
         {group.items.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
-          const kpis = [
-    { label: "Total Escrowed", value: `₹${totalRaised.toLocaleString()}`, sub: `${fundingProgress}%`, subCls: "font-mono text-[#0F766E]" },
-    { label: "Verified Cases", value: String(totalVerified), sub: "Hospital Signed", subCls: "text-[#059669] font-medium" },
-    { label: "Active Supporters", value: String(uniqueDonorsCount), sub: "Verified", subCls: "text-[#64748B] font-medium" },
-    { label: "Avg. Trust Index", value: `${averageTrust}%`, sub: "AI Audited", subCls: "text-[#059669] font-medium" },
-  ];
-
-  return (
+          return (
             <button
               key={tab.id}
               type="button"

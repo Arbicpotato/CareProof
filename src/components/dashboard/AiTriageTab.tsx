@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Sparkles, Plus } from "lucide-react";
 import { HospitalNode, calculateTriageMetrics } from "@/lib/db";
@@ -16,6 +16,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
   const [triageDisease, setTriageDisease] = useState("Acute Lymphoblastic Leukemia");
   const [triageSeverity, setTriageSeverity] = useState<number>(7);
   const [triageHospital, setTriageHospital] = useState("");
+  const effectiveHospital = triageHospital || hospitals[0]?.name || "";
   const [isZkAnonymous, setIsZkAnonymous] = useState(false);
   const [triageResult, setTriageResult] = useState<{
     patientName: string;
@@ -30,12 +31,6 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
     recommendedCSR: string;
     timestamp: string;
   } | null>(null);
-
-  useEffect(() => {
-    if (hospitals.length > 0 && !triageHospital) {
-      setTriageHospital(hospitals[0].name);
-    }
-  }, [hospitals, triageHospital]);
 
   return (
     <motion.section
@@ -68,12 +63,12 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              const metrics = calculateTriageMetrics(triageDisease, triageSeverity, triageHospital);
+              const metrics = calculateTriageMetrics(triageDisease, triageSeverity, effectiveHospital);
               setTriageResult({
                 patientName: triagePatientName || "Emergency Patient",
                 disease: triageDisease,
                 symptomSeverity: triageSeverity,
-                hospitalName: triageHospital,
+                hospitalName: effectiveHospital,
                 ...metrics,
                 timestamp: new Date().toISOString(),
               });
@@ -129,7 +124,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
               <label className="text-[11px] font-semibold text-[#4B5563] block mb-1.5">Target Hospital Facility</label>
               {hospitals.length > 0 ? (
                 <select
-                  value={triageHospital}
+                  value={effectiveHospital}
                   onChange={(e) => setTriageHospital(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E] bg-white"
                 >

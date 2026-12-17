@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { collection, addDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
@@ -37,16 +37,15 @@ interface PatientAppealTabProps {
 
 export default function PatientAppealTab({
   prefill,
-  onClearPrefill,
   showToast,
   setActiveTab,
 }: PatientAppealTabProps) {
-  const [patientName, setPatientName] = useState("");
+  const [patientName, setPatientName] = useState(prefill?.patientName ?? "");
   const [patientPhone, setPatientPhone] = useState("");
-  const [title, setTitle] = useState("");
-  const [disease, setDisease] = useState("");
-  const [hospitalName, setHospitalName] = useState("");
-  const [targetAmount, setTargetAmount] = useState<number>(0);
+  const [title, setTitle] = useState(prefill?.title ?? "");
+  const [disease, setDisease] = useState(prefill?.disease ?? "");
+  const [hospitalName, setHospitalName] = useState(prefill?.hospitalName ?? "");
+  const [targetAmount, setTargetAmount] = useState<number>(prefill?.targetAmount ?? 0);
   const [daysLeft, setDaysLeft] = useState<number>(14);
   const [story, setStory] = useState("");
   const [hasDocument, setHasDocument] = useState(false);
@@ -57,16 +56,6 @@ export default function PatientAppealTab({
   const [isIpfsUploading, setIsIpfsUploading] = useState(false);
   const [ipfsUrl, setIpfsUrl] = useState("");
   const [ipfsCid, setIpfsCid] = useState("");
-
-  useEffect(() => {
-    if (!prefill) return;
-    setPatientName(prefill.patientName);
-    setTitle(prefill.title);
-    setDisease(prefill.disease);
-    setHospitalName(prefill.hospitalName);
-    setTargetAmount(prefill.targetAmount);
-    onClearPrefill?.();
-  }, [prefill, onClearPrefill]);
 
   const handleDocumentParse = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

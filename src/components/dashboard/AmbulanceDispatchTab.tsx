@@ -57,17 +57,12 @@ export default function AmbulanceDispatchTab({
   const [isCallingId, setIsCallingId] = useState<string | null>(null);
   const [dispatchPatientPhone, setDispatchPatientPhone] = useState("");
 
-  useEffect(() => {
-    if (ambulances.length > 0 && !ambulances.some((a) => a.id === selectedAmbulanceId)) {
-      setSelectedAmbulanceId(ambulances[0].id || "");
-    }
-  }, [ambulances, selectedAmbulanceId]);
-
-  useEffect(() => {
-    if (hospitals.length > 0 && !hospitals.some((h) => h.id === selectedHospitalId)) {
-      setSelectedHospitalId(hospitals[0].id || "");
-    }
-  }, [hospitals, selectedHospitalId]);
+  const effectiveAmbulanceId = ambulances.some((a) => a.id === selectedAmbulanceId)
+    ? selectedAmbulanceId
+    : ambulances[0]?.id || "";
+  const effectiveHospitalId = hospitals.some((h) => h.id === selectedHospitalId)
+    ? selectedHospitalId
+    : hospitals[0]?.id || "";
 
   useEffect(() => {
     return () => {
@@ -118,13 +113,13 @@ export default function AmbulanceDispatchTab({
   const startTransitSimulation = async () => {
     if (isSimulating) return;
 
-    const targetAmb = ambulances.find((a) => a.id === selectedAmbulanceId) || ambulances[0];
+    const targetAmb = ambulances.find((a) => a.id === effectiveAmbulanceId) || ambulances[0];
     if (!targetAmb || !targetAmb.id) {
       showToast("Register or select an ambulance first.", "error");
       return;
     }
 
-    const targetHosp = hospitals.find((h) => h.id === selectedHospitalId) || hospitals[0];
+    const targetHosp = hospitals.find((h) => h.id === effectiveHospitalId) || hospitals[0];
     if (!targetHosp) {
       showToast("Register or select a destination hospital first.", "error");
       return;
@@ -207,7 +202,7 @@ export default function AmbulanceDispatchTab({
     }
     setIsSimulating(false);
 
-    const targetAmb = ambulances.find((a) => a.id === selectedAmbulanceId) || ambulances[0];
+    const targetAmb = ambulances.find((a) => a.id === effectiveAmbulanceId) || ambulances[0];
     if (targetAmb && targetAmb.id) {
       await updateDoc(doc(db, "ambulances", targetAmb.id), {
         status: "Standby",
@@ -273,14 +268,14 @@ export default function AmbulanceDispatchTab({
       } else {
         showToast(`Call logged to dispatch stream. Opening dialer for ${params.targetPhone}.`, "info");
         if (typeof window !== "undefined") {
-          window.location.href = `tel:${params.targetPhone}`;
+          window.open(`tel:${params.targetPhone}`, "_self");
         }
       }
     } catch (err) {
       console.error("Call initiation failed:", err);
       showToast("Could not reach call bridge; opening device dialer.", "info");
       if (typeof window !== "undefined") {
-        window.location.href = `tel:${params.targetPhone}`;
+        window.open(`tel:${params.targetPhone}`, "_self");
       }
     } finally {
       setIsCallingId(null);
@@ -294,7 +289,7 @@ export default function AmbulanceDispatchTab({
       showToast("Live GPS telemetry broadcast stopped.", "info");
       return;
     }
-    const targetAmb = ambulances.find((a) => a.id === selectedAmbulanceId);
+    const targetAmb = ambulances.find((a) => a.id === effectiveAmbulanceId);
     if (!targetAmb?.id || !navigator.geolocation) {
       showToast("Select an ambulance unit and ensure browser geolocation is enabled.", "error");
       return;
@@ -317,8 +312,8 @@ export default function AmbulanceDispatchTab({
     showToast(`Live GPS tracking active for ${targetAmb.vehicleNumber}.`, "success");
   };
 
-  const selectedAmb = ambulances.find((a) => a.id === selectedAmbulanceId);
-  const selectedHosp = hospitals.find((h) => h.id === selectedHospitalId);
+  const selectedAmb = ambulances.find((a) => a.id === effectiveAmbulanceId);
+  const selectedHosp = hospitals.find((h) => h.id === effectiveHospitalId);
 
   return (
     <motion.section
@@ -372,7 +367,7 @@ export default function AmbulanceDispatchTab({
             </span>
             <div className="space-y-3">
               {ambulances.map((amb) => {
-                const isSelected = selectedAmbulanceId === amb.id;
+                const isSelected = effectiveAmbulanceId === amb.id;
                 return (
                   <button
                     key={amb.id}
@@ -437,7 +432,7 @@ export default function AmbulanceDispatchTab({
             </div>
           </div>
 
-          {ambulances.length > 0 && selectedAmbulanceId && (
+          {ambulances.length > 0 && effectiveAmbulanceId && (
             <div className="surface-card p-5 rounded-2xl space-y-4">
               <div>
                 <h3 className="text-xs font-bold text-[#0F172A] uppercase tracking-wider font-mono">
@@ -632,7 +627,7 @@ export default function AmbulanceDispatchTab({
                 return (
                   <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
                     {computedHospitals.map((h) => {
-                      const isTarget = selectedHospitalId === h.id;
+                      const isTarget = effectiveHospitalId === h.id;
                       const isNearest = h.id === minDistanceHospId;
 
                       return (

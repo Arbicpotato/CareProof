@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { collection, doc, addDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -29,19 +29,16 @@ export default function AdminVerificationTab({
   });
   const [surgeryStatus, setSurgeryStatus] = useState<"Scheduled" | "In Progress" | "Completed">("Scheduled");
 
-  useEffect(() => {
-    if (campaigns.length > 0 && !adminCampaignId) {
-      setAdminCampaignId(campaigns[0].id || "");
-    }
-  }, [campaigns, adminCampaignId]);
+  const effectiveCampaignId = adminCampaignId || campaigns[0]?.id || "";
 
-  useEffect(() => {
-    const target = campaigns.find((c) => c.id === adminCampaignId);
+  const handleSelectCampaign = (nextId: string) => {
+    setAdminCampaignId(nextId);
+    const target = campaigns.find((c) => c.id === nextId);
     if (target) {
       setSurgeryStatus(target.surgeryStatus || "Scheduled");
       setExpenseBreakdown(target.expenseBreakdown || { surgery: 60, medicines: 20, icu: 20 });
     }
-  }, [adminCampaignId, campaigns]);
+  };
 
   const toggleVerification = async (campaignId: string) => {
     const campaign = campaigns.find((c) => c.id === campaignId);
@@ -68,12 +65,12 @@ export default function AdminVerificationTab({
   };
 
   const saveHospitalAllocations = async () => {
-    if (!adminCampaignId) {
+    if (!effectiveCampaignId) {
       showToast("Select a campaign to update.", "error");
       return;
     }
     try {
-      await updateDoc(doc(db, "campaigns", adminCampaignId), {
+      await updateDoc(doc(db, "campaigns", effectiveCampaignId), {
         surgeryStatus,
         expenseBreakdown,
       });
@@ -177,8 +174,8 @@ export default function AdminVerificationTab({
               <div>
                 <label className="text-[11px] font-semibold text-[#4B5563] block mb-1">Target Campaign</label>
                 <select
-                  value={adminCampaignId}
-                  onChange={(e) => setAdminCampaignId(e.target.value)}
+                  value={effectiveCampaignId}
+                  onChange={(e) => handleSelectCampaign(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
                 >
                   {campaigns.map((c) => (
@@ -262,7 +259,7 @@ export default function AdminVerificationTab({
           <button
             type="button"
             onClick={saveHospitalAllocations}
-            disabled={!adminCampaignId}
+            disabled={!effectiveCampaignId}
             className="w-full py-2.5 bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
           >
             Save Allocations to Firestore
