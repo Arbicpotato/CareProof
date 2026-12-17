@@ -1,0 +1,1 @@
+export { adminDb } from "./server";
