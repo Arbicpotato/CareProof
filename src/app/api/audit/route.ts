@@ -3,10 +3,48 @@ import { adminDb, requireUser } from '@/lib/server';
 import { retrieveGuidelines, queryOllamaLocal, MedicalGuideline } from '@/lib/rag';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
+interface CostAnalysis {
+  claimedAmount: number;
+  minCost: number;
+  maxCost: number;
+  deviationPercent: number;
+  zScore: number;
+  isCostOutlier: boolean;
+  summary: string;
+}
+
+function parseCostRange(rangeStr?: string): { minCost: number; maxCost: number } | null {
+  if (!rangeStr) return null;
+  const matches = rangeStr.match(/[\d,]+/g);
+  if (!matches || matches.length === 0) return null;
+  const nums = matches.map((m) => Number(m.replace(/,/g, ''))).filter((n) => Number.isFinite(n) && n > 0);
+  if (nums.length === 0) return null;
+  return { minCost: nums[0], maxCost: nums[1] ?? nums[0] };
+}
+
+function analyzeCostOutlier(claimedAmount: number, averageCostRange?: string): CostAnalysis | null {
+  const bounds = parseCostRange(averageCostRange);
+  if (!bounds || !Number.isFinite(claimedAmount) || claimedAmount <= 0) return null;
+
+  const { minCost, maxCost } = bounds;
+  const mean = (minCost + maxCost) / 2;
+  const stdDev = Math.max(1, (maxCost - minCost) / 2);
+  const zScore = Number(((claimedAmount - mean) / stdDev).toFixed(2));
+  const deviationPercent = claimedAmount > maxCost ? Math.round(((claimedAmount - maxCost) / maxCost) * 100) : 0;
+  const isCostOutlier = deviationPercent > 35 || zScore > 2.5;
+
+  const summary = isCostOutlier
+    ? `Cost outlier detected: claimed ₹${claimedAmount.toLocaleString()} is ${deviationPercent}% above benchmark max ₹${maxCost.toLocaleString()} (z-score ${zScore}).`
+    : `Claimed ₹${claimedAmount.toLocaleString()} is within regional benchmark [₹${minCost.toLocaleString()} - ₹${maxCost.toLocaleString()}] (z-score ${zScore}).`;
+
+  return { claimedAmount, minCost, maxCost, deviationPercent, zScore, isCostOutlier, summary };
+}
+
 function runLocalHeuristicAudit(
   disease: string,
   ocrText: string,
-  primaryMatch?: { guideline: MedicalGuideline; score: number }
+  primaryMatch?: { guideline: MedicalGuideline; score: number },
+  costAnalysis?: CostAnalysis | null
 ) {
   let overlaps = 0;
   const targetText = `${disease} ${ocrText}`.toLowerCase();
@@ -21,18 +59,26 @@ function runLocalHeuristicAudit(
   const overlapRatio = verificationKeywords.length > 0 ? overlaps / verificationKeywords.length : 0;
   const icdTag = primaryMatch?.guideline.icdCode ? `[${primaryMatch.guideline.icdCode}] ` : '';
 
+  if (costAnalysis?.isCostOutlier) {
+    return {
+      fraudProbability: Math.min(95, Math.max(65, 55 + Math.round(costAnalysis.deviationPercent * 0.4))),
+      mismatchFound: true,
+      auditDetails: `${icdTag}[Statistical Outlier Flag] ${costAnalysis.summary} Matched ${overlaps}/${verificationKeywords.length} clinical indicators.`,
+    };
+  }
+
   if (overlapRatio >= 0.5) {
     return {
       fraudProbability: Math.round(5 + (1 - overlapRatio) * 15), // 5% - 20%
       mismatchFound: false,
-      auditDetails: `${icdTag}[Local RAG Engine Verified] Scanned document matched ${overlaps} of ${verificationKeywords.length} clinical indicators for ${disease}. Reference standard cost assessed within expected range.`
+      auditDetails: `${icdTag}[Local RAG Engine Verified] Scanned document matched ${overlaps} of ${verificationKeywords.length} clinical indicators for ${disease}. ${costAnalysis?.summary || 'Reference standard cost assessed within expected range.'}`
     };
   }
 
   return {
     fraudProbability: Math.round(50 + (1 - overlapRatio) * 30), // 50% - 80%
     mismatchFound: true,
-    auditDetails: `${icdTag}[Local RAG Engine Warning] Clinical mismatch found. Scanned document lacks critical treatment indicators like [${verificationKeywords.join(", ")}] for ${disease}. Elevated risk of invoice mismatch.`
+    auditDetails: `${icdTag}[Local RAG Engine Warning] Clinical mismatch found. Scanned document lacks critical treatment indicators like [${verificationKeywords.join(", ")}] for ${disease}. ${costAnalysis?.summary || 'Elevated risk of invoice mismatch.'}`
   };
 }
 
@@ -136,6 +182,7 @@ export async function POST(request: Request) {
       ocrText,
       disease,
       patientName,
+      claimedAmount: rawClaimedAmount,
       imageBase64,
       mimeType,
       provider = 'gemini',
@@ -145,6 +192,7 @@ export async function POST(request: Request) {
       ocrText?: string;
       disease?: string;
       patientName?: string;
+      claimedAmount?: number;
       imageBase64?: string;
       mimeType?: string;
       provider?: string;
@@ -165,8 +213,19 @@ export async function POST(request: Request) {
     // 1. Retrieve the closest clinical reference guidelines using the RAG Retriever
     const ragMatches = await retrieveGuidelines(disease, effectiveOcrText);
     const primaryMatch = ragMatches[0];
+    let claimedAmount = typeof rawClaimedAmount === 'number' && rawClaimedAmount > 0 ? rawClaimedAmount : 0;
+    if (!claimedAmount) {
+      try {
+        const snap = await adminDb().collection('campaigns').doc(campaignId).get();
+        const targetAmt = snap.data()?.targetAmount;
+        if (typeof targetAmt === 'number' && targetAmt > 0) claimedAmount = targetAmt;
+      } catch {
+        // Ignore non-fatal lookup failure
+      }
+    }
+    const costAnalysis = analyzeCostOutlier(claimedAmount, primaryMatch?.guideline.averageCostRange);
     const retrievedContext = primaryMatch 
-      ? `Disease: ${primaryMatch.guideline.disease} (${primaryMatch.guideline.icdCode || 'ICD-10 Unclassified'})\nGuideline: ${primaryMatch.guideline.guidelineText}\nAverage Cost: ${primaryMatch.guideline.averageCostRange}`
+      ? `Disease: ${primaryMatch.guideline.disease} (${primaryMatch.guideline.icdCode || 'ICD-10 Unclassified'})\nGuideline: ${primaryMatch.guideline.guidelineText}\nAverage Cost: ${primaryMatch.guideline.averageCostRange}${costAnalysis ? `\nStatistical Cost Check: ${costAnalysis.summary}` : ''}`
       : "No precise clinical matching guidelines found in local vector repository.";
 
     let auditResult = {
@@ -190,7 +249,7 @@ export async function POST(request: Request) {
       // --- FALLBACK INTERPRETER: If Gemini API Key is missing or invalid ---
       if (!apiKey || apiKey === "mock-key" || apiKey.trim() === "") {
         console.log("RAG Auditor executing in local heuristic fallback mode.");
-        auditResult = runLocalHeuristicAudit(disease, effectiveOcrText, primaryMatch);
+        auditResult = runLocalHeuristicAudit(disease, effectiveOcrText, primaryMatch, costAnalysis);
       }
       // --- ACTIVE LLM MODE: Query Google Gemini API with Structured Output ---
       else {
@@ -247,9 +306,17 @@ export async function POST(request: Request) {
           };
         } catch (error) {
           console.error("Gemini API call failed during audit, applying local fallback:", error);
-          auditResult = runLocalHeuristicAudit(disease, effectiveOcrText, primaryMatch);
+          auditResult = runLocalHeuristicAudit(disease, effectiveOcrText, primaryMatch, costAnalysis);
         }
       }
+    }
+
+    if (costAnalysis?.isCostOutlier) {
+      auditResult = {
+        fraudProbability: Math.max(auditResult.fraudProbability, Math.min(95, 55 + Math.round(costAnalysis.deviationPercent * 0.4))),
+        mismatchFound: true,
+        auditDetails: `${auditResult.auditDetails} | ${costAnalysis.summary}`,
+      };
     }
 
     // 2. Perform Real-time Firestore Updates (non-fatal if campaign is local/offline)
@@ -288,6 +355,7 @@ export async function POST(request: Request) {
       retrievedGuide: primaryMatch?.guideline.disease || "Standard",
       icdCode: primaryMatch?.guideline.icdCode || "ICD-10 General",
       audit: auditResult,
+      costAnalysis,
       trustScore: calculatedTrust,
       firestoreSynced
     });
