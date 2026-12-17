@@ -12,6 +12,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Receipt not found.' }, { status: 404 });
     }
     const esc = (v: unknown) => String(v ?? '').replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const appOrigin = (
+      process.env.NEXT_PUBLIC_APP_URL ||
+      request.headers.get('origin') ||
+      new URL(request.url).origin
+    ).replace(/\/$/, '');
+    const receiptUrl = `${appOrigin}/verify/${encodeURIComponent(String(receiptId || ''))}`;
+    const donateAgainUrl = `${appOrigin}/dashboard`;
     const { amountInr, txHash, taxExemptionCode, paymentMethod } = receipt;
     const donorName = esc(receipt.donorName);
     const patientName = esc(receipt.patientName);
@@ -35,12 +42,20 @@ export async function POST(request: Request) {
           Your generosity today lights the path to recovery for ${patientName || 'a patient in need'}. Whenever your heart moves you to give again, our community and patients will always be blessed by your support.
         </div>
         <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; margin: 20px 0; font-size: 13px;">
-          <div><strong>Receipt ID:</strong> ${receiptId || 'N/A'}</div>
-          <div><strong>Sample Code:</strong> ${taxExemptionCode || 'N/A'}</div>
-          <div><strong>Amount:</strong> ₹${Number(amountInr).toLocaleString()} (${(paymentMethod || 'upi').toUpperCase()})</div>
+          <div><strong>Receipt ID:</strong> ${esc(receiptId || 'N/A')}</div>
+          <div><strong>Sample Code:</strong> ${esc(taxExemptionCode || 'N/A')}</div>
+          <div><strong>Amount:</strong> ₹${Number(amountInr).toLocaleString()} (${esc((paymentMethod || 'upi').toUpperCase())})</div>
           <div><strong>Patient:</strong> ${patientName || 'Verified Patient'}</div>
           <div><strong>Hospital:</strong> ${hospitalName || 'Partner Hospital'}</div>
-          <div style="word-break: break-all;"><strong>Payment Reference:</strong> ${txHash || 'N/A'}</div>
+          <div style="word-break: break-all;"><strong>Payment Reference:</strong> ${esc(txHash || 'N/A')}</div>
+        </div>
+        <div style="margin: 24px 0 20px; text-align: center;">
+          <a href="${esc(donateAgainUrl)}" style="display: inline-block; background: #0F766E; color: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 600; padding: 12px 20px; border-radius: 8px; margin: 4px;">
+            Continue Spreading Hope &rarr;
+          </a>
+          <a href="${esc(receiptUrl)}" style="display: inline-block; background: #F1F5F9; color: #0F172A; border: 1px solid #CBD5E1; text-decoration: none; font-size: 13px; font-weight: 600; padding: 11px 18px; border-radius: 8px; margin: 4px;">
+            View Live 80G Receipt &rarr;
+          </a>
         </div>
         <p style="font-size: 12px; color: #64748B; margin-top: 20px;">
           With warmest blessings &amp; gratitude,<br/>
