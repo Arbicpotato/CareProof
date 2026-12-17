@@ -1,3 +1,25 @@
+export interface MilestoneTranche {
+  index: 0 | 1 | 2;
+  name: string;
+  percent: 30 | 40;
+  released: boolean;
+  releasedAmount?: number;
+  releasedAt?: string;
+  releasedBy?: string;
+  hospitalNotes?: string;
+  txRef?: string;
+}
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: "patient" | "doctor" | "admin";
+  licenseId?: string;
+  verified: boolean;
+  createdAt: string;
+}
+
 export interface Campaign {
   id?: string; // Firestore document ID
   patientName: string;
@@ -16,6 +38,10 @@ export interface Campaign {
   chainCampaignId?: number;
   ipfsCid?: string;
   icdCode?: string;
+  icd10Code?: string;
+  bodySystem?: "all" | "cardiac" | "neuro" | "spine";
+  esiLevel?: 1 | 2 | 3 | 4 | 5;
+  milestones?: MilestoneTranche[];
   aiTrustScore?: number;
   aiFraudProbability?: number;
   aiAuditReport?: string;
@@ -35,6 +61,7 @@ export interface HospitalNode {
   lng: number;
   phone: string;
   address: string;
+  availableIcuBeds?: number;
 }
 
 export interface CSRPool {
@@ -70,6 +97,7 @@ export interface MedicalReceipt {
   id?: string;
   receiptId: string;
   txHash: string;
+  donorUid?: string;
   patientName: string;
   patientId: string;
   donorName: string;
@@ -78,11 +106,13 @@ export interface MedicalReceipt {
   disease: string;
   icdCode: string;
   amountInr: number;
+  csrMatchedAmount?: number;
   amountEth: string;
-  paymentMethod: "upi" | "card" | "blockchain";
+  paymentMethod: "upi" | "card" | "netbanking" | "blockchain";
   taxExemptionCode: string;
   timestamp: string;
   qrChecksum: string;
+  verificationHash?: string;
   breakdown: {
     hospitalDepositPercent: number;
     surgicalSuppliesPercent: number;
@@ -96,6 +126,9 @@ export interface TriageAssessment {
   symptomSeverity: number; // 1 to 10
   hospitalName: string;
   icdCode: string;
+  icd10Code?: string;
+  esiLevel?: 1 | 2 | 3 | 4 | 5;
+  bodySystem?: "all" | "cardiac" | "neuro" | "spine";
   estimatedCostRange: string;
   suggestedTarget: number;
   icuDays: number;
