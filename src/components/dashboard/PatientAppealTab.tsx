@@ -1,16 +1,20 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { collection, addDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
+import { runBrowserElaForensics, type ElaForensicsResult } from "@/lib/visionCnn";
 import {
   FileText,
   Loader2,
   ExternalLink,
   UploadCloud,
   Sparkles,
+  ShieldAlert,
+  ShieldCheck,
 } from "lucide-react";
 import {
   Campaign,
@@ -58,10 +62,12 @@ export default function PatientAppealTab({
   const [ipfsUrl, setIpfsUrl] = useState("");
   const [ipfsCid, setIpfsCid] = useState("");
   const [duplicateWarning, setDuplicateWarning] = useState<string>("");
+  const [elaResult, setElaResult] = useState<ElaForensicsResult | null>(null);
 
   const handleDocumentParse = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setElaResult(null);
 
     setIsOcrScanning(true);
     setOcrLog([`[READ] Loaded clinical file: ${file.name} (${Math.round(file.size / 1024)} KB)`]);
@@ -97,7 +103,21 @@ export default function PatientAppealTab({
           } from uploaded file.`,
         ]);
       } else {
-        setOcrLog((prev) => [...prev, `[VISION] Sending ${file.type || "scan"} to Gemini Vision OCR...`]);
+        setOcrLog((prev) => [...prev, `[VISION] Running CNN Error Level Analysis (ELA) & Gemini Vision OCR on ${file.type || "scan"}...`]);
+
+        if (file.type.startsWith("image/")) {
+          try {
+            const ela = await runBrowserElaForensics(file);
+            setElaResult(ela);
+            setOcrLog((prev) => [
+              ...prev,
+              `[ELA FORENSICS] Tampering Risk: ${ela.tamperingScore}% (${ela.isTampered ? "ANOMALY DETECTED" : "PASS"}) · Max Block Δ: ${ela.maxBlockAnomaly.toFixed(1)}`,
+            ]);
+          } catch {
+            // Non-blocking fallback if image canvas decode fails
+          }
+        }
+
         const base64 = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => {
@@ -356,6 +376,42 @@ export default function PatientAppealTab({
                   {log}
                 </div>
               ))}
+            </div>
+          )}
+
+          {elaResult && (
+            <div
+              className={`rounded-xl border p-3.5 flex flex-col sm:flex-row items-start sm:items-center gap-4 ${
+                elaResult.isTampered
+                  ? "bg-rose-50 border-rose-200 text-rose-900"
+                  : "bg-emerald-50 border-emerald-200 text-emerald-900"
+              }`}
+            >
+              <Image
+                src={elaResult.heatmapDataUrl}
+                alt="ELA Forensics Heatmap"
+                width={96}
+                height={96}
+                unoptimized
+                className="w-24 h-24 rounded-lg object-cover border border-black/10 shrink-0 bg-slate-900"
+              />
+              <div className="space-y-1 text-xs">
+                <div className="flex items-center gap-1.5 font-bold">
+                  {elaResult.isTampered ? (
+                    <ShieldAlert className="w-4 h-4 text-rose-600" />
+                  ) : (
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  )}
+                  <span>
+                    CNN Bill Forgery Check: {elaResult.tamperingScore}% Tampering Risk (
+                    {elaResult.isTampered ? "Flagged for Staff Review" : "Authentic Compression Profile"})
+                  </span>
+                </div>
+                <p className="text-[11px] opacity-85 leading-relaxed">{elaResult.summary}</p>
+                <p className="text-[10px] font-mono opacity-75">
+                  Mean ELA: {elaResult.meanEla.toFixed(2)} · Max 16×16 Block Anomaly: {elaResult.maxBlockAnomaly.toFixed(2)}
+                </p>
+              </div>
             </div>
           )}
         </div>

@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Sparkles, Plus, AlertTriangle, Loader2, Activity } from "lucide-react";
+import { Sparkles, Plus, AlertTriangle, Loader2, Activity, Scan, UploadCloud } from "lucide-react";
 import { HospitalNode, calculateTriageMetrics } from "@/lib/db";
 import { authFetch } from "@/lib/authFetch";
+import { extractScanConvolutionFeatures } from "@/lib/visionCnn";
 import ClinicalHuman3D, { type AnatomicalSystem } from "@/components/ClinicalHuman3D";
 import { AppealPrefill } from "./PatientAppealTab";
 
@@ -43,8 +44,48 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
   const [isLoading, setIsLoading] = useState(false);
   const [selectedSystem, setSelectedSystem] = useState<AnatomicalSystem>("all");
   const [triageResult, setTriageResult] = useState<TriageResultState | null>(null);
+  const [scanType, setScanType] = useState<"chest_xray" | "skin_lesion" | "brain_mri">("chest_xray");
+  const [isScanLoading, setIsScanLoading] = useState(false);
+  const [scanFileName, setScanFileName] = useState("");
+  const [scanError, setScanError] = useState("");
+  const [scanResult, setScanResult] = useState<{
+    engine: string;
+    predictions: { label: string; confidence: number }[];
+    finding: string;
+  } | null>(null);
 
   const effectiveHospital = triageHospital || hospitals[0]?.name || "";
+
+  const handleRunScanCnn = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsScanLoading(true);
+    setScanError("");
+    setScanFileName(file.name);
+    try {
+      const { base64, mimeType, metrics } = await extractScanConvolutionFeatures(file);
+      const res = await authFetch("/api/vision-cnn", {
+        scanType,
+        imageBase64: base64,
+        mimeType,
+        metrics,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setScanError(data.error || "CNN pre-screening failed.");
+      } else {
+        setScanResult({
+          engine: data.engine,
+          predictions: data.predictions || [],
+          finding: data.finding || "",
+        });
+      }
+    } catch {
+      setScanError("Could not process medical scan image.");
+    } finally {
+      setIsScanLoading(false);
+    }
+  };
 
   const handleRunTriage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -361,6 +402,85 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
             activeSystem={selectedSystem}
             onSystemChange={setSelectedSystem}
           />
+
+          {/* CNN Medical Scan Pre-Screening */}
+          <div className="surface-card p-6 rounded-2xl space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+                  <Scan className="w-4 h-4 text-[#0F766E]" />
+                  <span>CNN Medical Scan Pre-Screening</span>
+                </h3>
+                <p className="text-xs text-[#6B7280] mt-0.5">
+                  Upload a Chest X-Ray, Skin Lesion photo, or Brain MRI slice for pre-screening confidence scores before doctor review.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={scanType}
+                  onChange={(e) => setScanType(e.target.value as "chest_xray" | "skin_lesion" | "brain_mri")}
+                  className="px-3 py-2 bg-[#FAF9F6] border border-[#E5E7EB] rounded-xl text-xs font-medium text-[#111827] outline-none"
+                >
+                  <option value="chest_xray">Chest X-Ray</option>
+                  <option value="skin_lesion">Skin Lesion</option>
+                  <option value="brain_mri">Brain MRI</option>
+                </select>
+                <label className="px-4 py-2 bg-[#0F766E] hover:bg-[#115E59] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors shrink-0">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleRunScanCnn}
+                    disabled={isScanLoading}
+                    className="hidden"
+                  />
+                  {isScanLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5" />}
+                  <span>{isScanLoading ? "Screening..." : "Upload Scan"}</span>
+                </label>
+              </div>
+            </div>
+
+            {scanError && (
+              <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl">
+                {scanError}
+              </p>
+            )}
+
+            {scanResult && (
+              <div className="bg-[#FAF9F6] border border-[#E5E7EB] rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-xs font-semibold text-[#111827]">
+                    Scan: {scanFileName || "Uploaded image"}
+                  </span>
+                  <span className="px-2.5 py-0.5 bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] text-[10px] font-mono font-semibold rounded-full">
+                    {scanResult.engine}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {scanResult.predictions.map((pred, idx) => (
+                    <div key={idx} className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span className="font-medium text-[#111827]">{pred.label}</span>
+                        <span className="font-mono font-semibold text-[#0F766E]">{pred.confidence}%</span>
+                      </div>
+                      <div className="w-full h-2 bg-[#E5E7EB] rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#0F766E] rounded-full transition-all"
+                          style={{ width: `${Math.min(100, Math.max(0, pred.confidence))}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {scanResult.finding && (
+                  <p className="text-xs text-[#475569] leading-relaxed border-t border-[#E5E7EB] pt-2.5">
+                    {scanResult.finding}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </motion.section>
