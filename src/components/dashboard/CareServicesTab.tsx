@@ -14,6 +14,10 @@ import {
   Search,
   CheckCircle2,
   Loader2,
+  Clock,
+  Video,
+  Sparkles,
+  BellRing,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
@@ -37,7 +41,23 @@ interface CareBooking {
   status: string;
   rated?: boolean;
   userRating?: number;
+  consultMode?: "in_person" | "video";
+  esiLevel?: number;
+  priority?: string;
+  tokenNumber?: number;
+  queueToken?: string;
+  currentServingToken?: number;
+  estWaitMinutes?: number;
+  aiIntakeBrief?: string;
   createdAt: string;
+}
+
+interface DoctorQueueInfo {
+  currentServingToken: number;
+  lastIssuedToken: number;
+  ewmaConsultMinutes: number;
+  patientsAhead: number;
+  estWaitMinutes: number;
 }
 
 interface CareServicesTabProps {
@@ -55,6 +75,7 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
   const [bedOverrides, setBedOverrides] = useState<
     Record<string, { icuBedsAvailable: number; normalBedsAvailable: number }>
   >({});
+  const [doctorQueues, setDoctorQueues] = useState<Record<string, DoctorQueueInfo>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // Filters & selections
@@ -65,6 +86,9 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
   const [specialtyFilter, setSpecialtyFilter] = useState<"All" | DoctorSpecialty>("All");
   const [doctorSort, setDoctorSort] = useState<"rating" | "nearest">("rating");
   const [selectedSlotByDoc, setSelectedSlotByDoc] = useState<Record<string, string>>({});
+  const [consultModeByDoc, setConsultModeByDoc] = useState<Record<string, "in_person" | "video">>({});
+  const [preConsultSymptoms, setPreConsultSymptoms] = useState("");
+  const [preConsultEsi, setPreConsultEsi] = useState<number>(3);
 
   // Rating state for doctor bookings
   const [ratingDraft, setRatingDraft] = useState<Record<string, { stars: number; review: string }>>({});
@@ -81,6 +105,7 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
       setBookings(Array.isArray(data.bookings) ? data.bookings : []);
       setRatingStats(data.ratingStats || {});
       setBedOverrides(data.bedOverrides || {});
+      setDoctorQueues(data.doctorQueues || {});
     } catch {
       // Ignore silent load errors
     }
@@ -101,6 +126,7 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
         setBookings(Array.isArray(data.bookings) ? data.bookings : []);
         setRatingStats(data.ratingStats || {});
         setBedOverrides(data.bedOverrides || {});
+        setDoctorQueues(data.doctorQueues || {});
       } catch {
         // Ignore silent load errors
       }
@@ -186,20 +212,54 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
 
   const bookDoctor = async (doctorId: string, defaultSlot: string) => {
     const slot = selectedSlotByDoc[doctorId] || defaultSlot;
+    const consultMode = consultModeByDoc[doctorId] || "in_person";
     setBusyId(`${doctorId}-doc`);
     try {
       const res = await authFetch("/api/care/book", {
         action: "book_doctor",
         doctorId,
         slot,
+        consultMode,
+        esiLevel: preConsultEsi,
+        symptoms: preConsultSymptoms,
       });
       const data = await res.json();
       if (!res.ok) {
         showToast(data.error || "Could not book doctor appointment.", "error");
         return;
       }
+      if (data.queue) {
+        setDoctorQueues((prev) => ({ ...prev, [doctorId]: data.queue }));
+      }
       if (data.booking) setBookings((prev) => [data.booking, ...prev]);
-      showToast("Doctor appointment booked! You can rate the doctor after your visit.", "success");
+      showToast(
+        `Token ${data.booking?.queueToken || ""} booked! Est. wait ~${data.booking?.estWaitMinutes ?? 10} mins.`,
+        "success"
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const advanceDoctorQueue = async (booking: CareBooking) => {
+    setBusyId(`adv-${booking.id}`);
+    try {
+      const res = await authFetch("/api/care/book", {
+        action: "advance_queue",
+        doctorId: booking.providerId,
+        bookingId: booking.id,
+      });
+      const data = await res.json();
+      if (!res.ok) return;
+      if (data.queue) {
+        setDoctorQueues((prev) => ({ ...prev, [booking.providerId]: data.queue }));
+      }
+      await loadCareData();
+      if (data.turnAlertSent) {
+        showToast(`"Your Turn Is Next" alert triggered for ${booking.queueToken}!`, "success");
+      } else {
+        showToast(`Queue advanced to T-${data.queue?.currentServingToken}.`, "info");
+      }
     } finally {
       setBusyId(null);
     }
@@ -493,6 +553,39 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
       {/* 3. SPECIALIST DOCTORS & RATINGS */}
       {subTab === "doctors" && (
         <div className="space-y-4">
+          {/* AI Pre-Consult Intake & ESI Fast-Track Bar */}
+          <div className="surface-card p-4 rounded-2xl grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+            <div className="lg:col-span-7">
+              <label className="text-[11px] font-semibold text-[#0F766E] flex items-center gap-1.5 mb-1">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>AI Pre-Consultation Symptoms (Sent to doctor before visit to cut wait time)</span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Fever 101°F for 2 days, mild chest tightness, BP 130/85..."
+                value={preConsultSymptoms}
+                onChange={(e) => setPreConsultSymptoms(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+              />
+            </div>
+            <div className="lg:col-span-5">
+              <label className="text-[11px] font-semibold text-[#475569] block mb-1">
+                Urgency Priority (ESI 1-2 Fast-Tracks Queue)
+              </label>
+              <select
+                value={preConsultEsi}
+                onChange={(e) => setPreConsultEsi(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+              >
+                <option value={1}>ESI 1 — Critical Emergency (Immediate Fast-Track)</option>
+                <option value={2}>ESI 2 — High Acuity (Priority Fast-Track)</option>
+                <option value={3}>ESI 3 — Moderate (Standard OPD Queue)</option>
+                <option value={4}>ESI 4 — Routine / Follow-up (Video Consult Eligible)</option>
+                <option value={5}>ESI 5 — Prescription Renewal</option>
+              </select>
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5">
               {(["All", ...DOCTOR_SPECIALTIES] as const).map((spec) => (
@@ -537,6 +630,15 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {doctorsSorted.map((doc) => {
               const slot = selectedSlotByDoc[doc.id] || doc.availableSlots[0];
+              const mode = consultModeByDoc[doc.id] || "in_person";
+              const q = doctorQueues[doc.id] || {
+                currentServingToken: 1,
+                lastIssuedToken: 3,
+                ewmaConsultMinutes: 10,
+                patientsAhead: 2,
+                estWaitMinutes: 20,
+              };
+              const fee = mode === "video" ? Math.round(doc.consultationFeeInr * 0.8) : doc.consultationFeeInr;
               return (
                 <div key={doc.id} className="surface-card surface-card-hover p-5 rounded-2xl flex flex-col justify-between space-y-4">
                   <div className="space-y-2">
@@ -557,6 +659,16 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
                       </p>
                     </div>
 
+                    <div className="flex items-center justify-between bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2 rounded-xl text-[11px]">
+                      <span className="font-mono text-[#334155]">
+                        Serving <strong>T-{q.currentServingToken}</strong> ({q.patientsAhead} ahead)
+                      </span>
+                      <span className="font-mono font-semibold text-[#0F766E] inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        ~{preConsultEsi <= 2 ? Math.max(5, Math.round(q.ewmaConsultMinutes * 0.5)) : q.estWaitMinutes}m wait
+                      </span>
+                    </div>
+
                     <div className="text-xs text-[#475569] space-y-0.5 pt-1">
                       <p className="font-medium text-[#0F172A]">{doc.hospitalName}</p>
                       <p className="text-[11px] text-[#64748B]">{doc.address}</p>
@@ -569,9 +681,31 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
                   </div>
 
                   <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
+                    <div className="grid grid-cols-2 gap-1.5 bg-[#F1F5F9] p-1 rounded-xl text-[11px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setConsultModeByDoc((prev) => ({ ...prev, [doc.id]: "in_person" }))}
+                        className={`py-1.5 rounded-lg cursor-pointer ${
+                          mode === "in_person" ? "bg-white text-[#0F172A] shadow-2xs" : "text-[#64748B]"
+                        }`}
+                      >
+                        Clinic Visit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConsultModeByDoc((prev) => ({ ...prev, [doc.id]: "video" }))}
+                        className={`py-1.5 rounded-lg cursor-pointer inline-flex items-center justify-center gap-1 ${
+                          mode === "video" ? "bg-white text-[#0F766E] shadow-2xs" : "text-[#64748B]"
+                        }`}
+                      >
+                        <Video className="w-3 h-3" />
+                        <span>Video (20% off)</span>
+                      </button>
+                    </div>
+
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-[#64748B]">Consultation Fee</span>
-                      <span className="font-mono font-bold text-[#0F172A]">₹{doc.consultationFeeInr.toLocaleString()}</span>
+                      <span className="font-mono font-bold text-[#0F172A]">₹{fee.toLocaleString()}</span>
                     </div>
 
                     <div className="flex flex-wrap gap-1.5">
@@ -597,7 +731,11 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
                       onClick={() => bookDoctor(doc.id, doc.availableSlots[0])}
                       className="w-full py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
                     >
-                      {busyId === `${doc.id}-doc` ? "Booking..." : `Book Appointment (${slot})`}
+                      {busyId === `${doc.id}-doc`
+                        ? "Booking..."
+                        : preConsultEsi <= 2
+                          ? `Fast-Track Book (${slot})`
+                          : `Get Token & Book (${slot})`}
                     </button>
                   </div>
                 </div>
@@ -626,9 +764,21 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
                   <div key={b.id} className="surface-card p-5 rounded-2xl space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1] font-semibold">
-                          {b.type}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1] font-semibold">
+                            {b.type}
+                          </span>
+                          {b.queueToken && (
+                            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#0F172A] text-white">
+                              Token {b.queueToken}
+                            </span>
+                          )}
+                          {b.priority && (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                              {b.priority}
+                            </span>
+                          )}
+                        </div>
                         <h4 className="text-sm font-bold text-[#0F172A] mt-1.5">{b.providerName}</h4>
                         <p className="text-xs text-[#64748B]">{b.subtitle}</p>
                       </div>
@@ -639,6 +789,31 @@ export default function CareServicesTab({ showToast }: CareServicesTabProps) {
                         <span className="block text-[10px] text-[#059669] font-semibold">{b.status}</span>
                       </div>
                     </div>
+
+                    {b.type === "doctor" && b.queueToken && (
+                      <div className="p-3 rounded-xl bg-[#F0FDFA]/70 border border-[#CCFBF1] space-y-2 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-[#0F766E]">
+                            Serving <strong>T-{b.currentServingToken ?? 1}</strong> &middot; Est. wait{" "}
+                            <strong>~{b.estWaitMinutes ?? 10} mins</strong>
+                          </span>
+                          <button
+                            type="button"
+                            disabled={busyId === `adv-${b.id}`}
+                            onClick={() => advanceDoctorQueue(b)}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-[#99F6E4] text-[#0F766E] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[#CCFBF1]/40"
+                          >
+                            <BellRing className="w-3 h-3" />
+                            <span>{busyId === `adv-${b.id}` ? "Updating..." : "Advance Queue"}</span>
+                          </button>
+                        </div>
+                        {b.aiIntakeBrief && (
+                          <p className="text-[11px] text-[#334155] bg-white/80 p-2 rounded-lg border border-[#E2E8F0]">
+                            <strong>Doctor Pre-Consult Brief:</strong> {b.aiIntakeBrief}
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     {b.type === "doctor" && !b.rated && (
                       <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">

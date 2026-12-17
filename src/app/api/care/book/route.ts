@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import { adminDb, requireUser } from "@/lib/server";
 import {
   DOCTORS_DIRECTORY,
@@ -6,16 +7,43 @@ import {
   DIAGNOSTIC_LABS,
 } from "@/lib/careDirectory";
 
+async function buildPreConsultBrief(
+  symptoms: string,
+  specialty: string,
+  esiLevel: number
+): Promise<string> {
+  const clean = symptoms.trim();
+  if (!clean) {
+    return `Routine ${specialty} consultation (ESI ${esiLevel}). No acute symptoms pre-reported.`;
+  }
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (apiKey && apiKey !== "mock-key") {
+    try {
+      const genAI = new GoogleGenerativeAI(apiKey);
+      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const res = await model.generateContent(
+        `Summarize these patient symptoms in 2 short clinical bullets (max 35 words total) for a ${specialty} doctor before consultation (ESI ${esiLevel}): "${clean}"`
+      );
+      const text = res.response.text().trim();
+      if (text) return text;
+    } catch {
+      // Fallback below
+    }
+  }
+  return `Pre-Consult Brief (ESI ${esiLevel} · ${specialty}): ${clean.slice(0, 140)}${clean.length > 140 ? "..." : ""}`;
+}
+
 export async function GET(request: Request) {
   const user = await requireUser(request);
   if (user instanceof NextResponse) return user;
 
   try {
     const db = adminDb();
-    const [bookingsSnap, ratingsSnap, bedsSnap] = await Promise.all([
+    const [bookingsSnap, ratingsSnap, bedsSnap, queuesSnap] = await Promise.all([
       db.collection("care_bookings").where("userUid", "==", user.uid).get(),
       db.collection("doctor_ratings").get(),
       db.collection("hospital_bed_inventory").get(),
+      db.collection("doctor_queues").get(),
     ]);
 
     const bookings = bookingsSnap.docs
@@ -44,7 +72,36 @@ export async function GET(request: Request) {
       };
     });
 
-    return NextResponse.json({ bookings, ratingStats, bedOverrides });
+    const doctorQueues: Record<
+      string,
+      {
+        currentServingToken: number;
+        lastIssuedToken: number;
+        ewmaConsultMinutes: number;
+        patientsAhead: number;
+        estWaitMinutes: number;
+      }
+    > = {};
+    queuesSnap.docs.forEach((d) => {
+      const q = d.data() as {
+        currentServingToken?: number;
+        lastIssuedToken?: number;
+        ewmaConsultMinutes?: number;
+      };
+      const serving = Number(q.currentServingToken ?? 1);
+      const issued = Number(q.lastIssuedToken ?? 1);
+      const ewma = Number(q.ewmaConsultMinutes ?? 10);
+      const ahead = Math.max(0, issued - serving);
+      doctorQueues[d.id] = {
+        currentServingToken: serving,
+        lastIssuedToken: issued,
+        ewmaConsultMinutes: ewma,
+        patientsAhead: ahead,
+        estWaitMinutes: Math.max(5, Math.round(ahead * ewma)),
+      };
+    });
+
+    return NextResponse.json({ bookings, ratingStats, bedOverrides, doctorQueues });
   } catch (err) {
     console.error("Failed to fetch care bookings:", err);
     return NextResponse.json({ error: "Could not load bookings." }, { status: 500 });
@@ -144,27 +201,149 @@ export async function POST(request: Request) {
     if (body.action === "book_doctor") {
       const doctorId = String(body.doctorId || "");
       const slot = String(body.slot || "10:00 AM").trim();
+      const consultMode = body.consultMode === "video" ? "video" : "in_person";
+      const esiLevel = Math.min(5, Math.max(1, Number(body.esiLevel) || 3));
+      const symptoms = String(body.symptoms || "").trim();
+
       const doctor = DOCTORS_DIRECTORY.find((d) => d.id === doctorId);
       if (!doctor) {
         return NextResponse.json({ error: "Doctor not found." }, { status: 404 });
       }
 
+      const aiIntakeBrief = await buildPreConsultBrief(symptoms, doctor.specialty, esiLevel);
+      const queueRef = db.collection("doctor_queues").doc(doctor.id);
       const bookingRef = db.collection("care_bookings").doc();
-      const booking = {
-        id: bookingRef.id,
-        type: "doctor",
-        userUid: user.uid,
-        patientName: String(body.patientName || user.email || "Patient").trim(),
-        providerId: doctor.id,
-        providerName: doctor.name,
-        subtitle: `${doctor.specialty} · ${doctor.hospitalName} · ${slot}`,
-        amountInr: doctor.consultationFeeInr,
-        status: "Booked",
-        rated: false,
-        createdAt: now,
-      };
-      await bookingRef.set(booking);
-      return NextResponse.json({ success: true, booking });
+
+      const result = await db.runTransaction(async (tx) => {
+        const qSnap = await tx.get(queueRef);
+        const qData = qSnap.exists
+          ? (qSnap.data() as {
+              currentServingToken?: number;
+              lastIssuedToken?: number;
+              ewmaConsultMinutes?: number;
+            })
+          : { currentServingToken: 1, lastIssuedToken: 3, ewmaConsultMinutes: 10 };
+
+        const currentServing = Number(qData.currentServingToken ?? 1);
+        const nextIssued = Number(qData.lastIssuedToken ?? 3) + 1;
+        const ewma = Number(qData.ewmaConsultMinutes ?? 10);
+        const isFastTrack = esiLevel <= 2;
+        const ahead = Math.max(0, nextIssued - currentServing - 1);
+        const estWaitMinutes = isFastTrack
+          ? Math.max(5, Math.round(ewma * 0.5))
+          : Math.max(5, Math.round(ahead * ewma));
+
+        tx.set(queueRef, {
+          currentServingToken: currentServing,
+          lastIssuedToken: nextIssued,
+          ewmaConsultMinutes: ewma,
+          updatedAt: now,
+        });
+
+        const booking = {
+          id: bookingRef.id,
+          type: "doctor",
+          userUid: user.uid,
+          patientEmail: user.email || "",
+          patientName: String(body.patientName || user.email || "Patient").trim(),
+          providerId: doctor.id,
+          providerName: doctor.name,
+          subtitle: `${doctor.specialty} · ${consultMode === "video" ? "Quick Video Consult" : doctor.hospitalName} · ${slot}`,
+          amountInr: consultMode === "video" ? Math.round(doctor.consultationFeeInr * 0.8) : doctor.consultationFeeInr,
+          consultMode,
+          esiLevel,
+          priority: isFastTrack ? "Fast-Track (ESI 1-2)" : "Standard Queue",
+          tokenNumber: nextIssued,
+          queueToken: `T-${nextIssued}`,
+          currentServingToken: currentServing,
+          estWaitMinutes,
+          aiIntakeBrief,
+          status: "Booked",
+          rated: false,
+          createdAt: now,
+        };
+        tx.set(bookingRef, booking);
+        return {
+          booking,
+          queue: {
+            currentServingToken: currentServing,
+            lastIssuedToken: nextIssued,
+            ewmaConsultMinutes: ewma,
+            patientsAhead: Math.max(0, nextIssued - currentServing),
+            estWaitMinutes,
+          },
+        };
+      });
+
+      return NextResponse.json({ success: true, ...result });
+    }
+
+    if (body.action === "advance_queue") {
+      const doctorId = String(body.doctorId || "");
+      const bookingId = String(body.bookingId || "");
+      const doctor = DOCTORS_DIRECTORY.find((d) => d.id === doctorId);
+      if (!doctor) return NextResponse.json({ error: "Doctor not found." }, { status: 404 });
+
+      const queueRef = db.collection("doctor_queues").doc(doctor.id);
+      const nextQueue = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(queueRef);
+        const data = snap.exists
+          ? (snap.data() as { currentServingToken?: number; lastIssuedToken?: number; ewmaConsultMinutes?: number })
+          : { currentServingToken: 1, lastIssuedToken: 4, ewmaConsultMinutes: 10 };
+
+        const nextServing = Number(data.currentServingToken ?? 1) + 1;
+        const lastIssued = Math.max(nextServing, Number(data.lastIssuedToken ?? nextServing));
+        // Update EWMA consult time slightly toward faster AI-prepped consultations (8-10 min)
+        const ewma = Number((0.4 * 8 + 0.6 * Number(data.ewmaConsultMinutes ?? 10)).toFixed(1));
+
+        tx.set(queueRef, {
+          currentServingToken: nextServing,
+          lastIssuedToken: lastIssued,
+          ewmaConsultMinutes: ewma,
+          updatedAt: now,
+        });
+
+        return {
+          currentServingToken: nextServing,
+          lastIssuedToken: lastIssued,
+          ewmaConsultMinutes: ewma,
+          patientsAhead: Math.max(0, lastIssued - nextServing),
+          estWaitMinutes: Math.max(0, Math.round(Math.max(0, lastIssued - nextServing) * ewma)),
+        };
+      });
+
+      let turnAlertSent = false;
+      if (bookingId) {
+        const bRef = db.collection("care_bookings").doc(bookingId);
+        const bData = (await bRef.get()).data() as { tokenNumber?: number; patientEmail?: string; patientName?: string } | undefined;
+        if (bData?.tokenNumber) {
+          const away = Math.max(0, bData.tokenNumber - nextQueue.currentServingToken);
+          const nextWait = Math.max(0, Math.round(away * nextQueue.ewmaConsultMinutes));
+          await bRef.update({
+            currentServingToken: nextQueue.currentServingToken,
+            estWaitMinutes: nextWait,
+          });
+
+          if (away <= 2 && away >= 0) {
+            turnAlertSent = true;
+            const resendKey = process.env.RESEND_API_KEY;
+            if (resendKey && bData.patientEmail) {
+              await fetch("https://api.resend.com/emails", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  from: process.env.RESEND_FROM_EMAIL || "MediTrust <onboarding@resend.dev>",
+                  to: [bData.patientEmail],
+                  subject: `Your Turn Is Almost Here (Token T-${bData.tokenNumber}) — ${doctor.name}`,
+                  html: `<p>Hi ${bData.patientName || "Patient"},</p><p>Queue is now serving <strong>T-${nextQueue.currentServingToken}</strong>. Your token <strong>T-${bData.tokenNumber}</strong> is <strong>${away === 0 ? "NOW SERVING" : `${away} patient(s) away`}</strong> (Est. wait: ~${nextWait} mins) with ${doctor.name}.</p>`,
+                }),
+              }).catch(() => null);
+            }
+          }
+        }
+      }
+
+      return NextResponse.json({ success: true, queue: nextQueue, turnAlertSent });
     }
 
     if (body.action === "rate_doctor") {
