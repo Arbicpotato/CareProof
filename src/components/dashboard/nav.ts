@@ -15,6 +15,7 @@ import {
   ClipboardCheck,
   BedDouble,
   Receipt,
+  ClipboardList,
 } from "lucide-react";
 import type { UserRole } from "@/lib/db";
 import { TabId } from "./types";
@@ -43,6 +44,7 @@ export const NAV_GROUPS: {
       { id: "pharmacy_portal", label: "Pharmacy Console", subtitle: "Dispensing queue, batch & expiry inventory", icon: Pill, roles: ["pharmacist", "doctor", "admin", "super_admin"] },
       { id: "nurse_station", label: "Nurse & Ward Ops", subtitle: "Admissions, vitals, MAR & bed cleaning", icon: BedDouble, roles: ["nurse", "doctor", "receptionist", "admin", "emergency_staff", "super_admin"] },
       { id: "billing_insurance", label: "Billing & Claims", subtitle: "Itemized invoices & insurance claims", icon: Receipt, roles: ["billing_staff", "receptionist", "admin", "super_admin"] },
+      { id: "reception_desk", label: "Reception Desk", subtitle: "Patient UHID registration, check-in & queue", icon: ClipboardList, roles: ["receptionist", "doctor", "admin", "super_admin"] },
     ],
   },
   {

@@ -37,10 +37,17 @@ export async function GET(request: Request) {
   const user = await requireUser(request);
   if (user instanceof NextResponse) return user;
 
+  const { searchParams } = new URL(request.url);
+  const scopeAll =
+    searchParams.get("scope") === "all" &&
+    ["receptionist", "admin", "doctor", "super_admin"].includes(user.role);
+
   try {
     const db = adminDb();
     const [bookingsSnap, ratingsSnap, bedsSnap, queuesSnap] = await Promise.all([
-      db.collection("care_bookings").where("userUid", "==", user.uid).get(),
+      scopeAll
+        ? db.collection("care_bookings").limit(60).get()
+        : db.collection("care_bookings").where("userUid", "==", user.uid).get(),
       db.collection("doctor_ratings").get(),
       db.collection("hospital_bed_inventory").get(),
       db.collection("doctor_queues").get(),
@@ -373,6 +380,93 @@ export async function POST(request: Request) {
       }
 
       return NextResponse.json({ success: true, rating });
+    }
+
+    if (body.action === "reschedule_booking") {
+      const id = String(body.id || "");
+      const newSlot = String(body.newSlot || "").trim();
+      if (!id || !newSlot) {
+        return NextResponse.json({ error: "id and newSlot are required." }, { status: 400 });
+      }
+      const ref = db.collection("care_bookings").doc(id);
+      const snap = await ref.get();
+      if (!snap.exists) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+      const data = snap.data() as { userUid?: string; subtitle?: string };
+      const isDesk = ["receptionist", "admin", "super_admin"].includes(user.role);
+      if (data.userUid !== user.uid && !isDesk) {
+        return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+      }
+      await ref.update({
+        status: "Rescheduled",
+        subtitle: `${(data.subtitle || "").split("·")[0].trim()} · ${newSlot}`,
+        updatedAt: now,
+      });
+      return NextResponse.json({ success: true });
+    }
+
+    if (body.action === "cancel_booking") {
+      const id = String(body.id || "");
+      const ref = db.collection("care_bookings").doc(id);
+      const snap = await ref.get();
+      if (!snap.exists) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+      const data = snap.data() as { userUid?: string; providerId?: string };
+      const isDesk = ["receptionist", "admin", "super_admin"].includes(user.role);
+      if (data.userUid !== user.uid && !isDesk) {
+        return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+      }
+      await ref.update({ status: "Cancelled", updatedAt: now });
+
+      // Waitlist redistribution: promote first waitlisted booking for this provider
+      let promotedWaitlistId: string | null = null;
+      if (data.providerId) {
+        const waitSnap = await db
+          .collection("care_bookings")
+          .where("providerId", "==", data.providerId)
+          .where("status", "==", "Waitlisted")
+          .limit(1)
+          .get();
+        if (!waitSnap.empty) {
+          const wDoc = waitSnap.docs[0];
+          await wDoc.ref.update({ status: "Confirmed (Promoted from Waitlist)", updatedAt: now });
+          promotedWaitlistId = wDoc.id;
+        }
+      }
+      return NextResponse.json({ success: true, promotedWaitlistId });
+    }
+
+    if (body.action === "join_waitlist") {
+      const doctorId = String(body.doctorId || "");
+      const doctor = DOCTORS_DIRECTORY.find((d) => d.id === doctorId);
+      if (!doctor) return NextResponse.json({ error: "Doctor not found." }, { status: 404 });
+
+      const ref = db.collection("care_bookings").doc();
+      const booking = {
+        id: ref.id,
+        userUid: user.uid,
+        patientEmail: user.email || "",
+        patientName: user.email?.split("@")[0] || "Patient",
+        type: "doctor",
+        providerId: doctor.id,
+        providerName: doctor.name,
+        subtitle: `${doctor.specialty} · Waitlist Queue`,
+        amountInr: doctor.consultationFeeInr,
+        status: "Waitlisted",
+        createdAt: now,
+      };
+      await ref.set(booking);
+      return NextResponse.json({ success: true, booking });
+    }
+
+    if (body.action === "check_in") {
+      if (!["receptionist", "nurse", "doctor", "admin", "super_admin"].includes(user.role)) {
+        return NextResponse.json({ error: "Staff access required." }, { status: 403 });
+      }
+      const id = String(body.id || "");
+      const ref = db.collection("care_bookings").doc(id);
+      const snap = await ref.get();
+      if (!snap.exists) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+      await ref.update({ status: "Checked In", checkedInAt: now });
+      return NextResponse.json({ success: true });
     }
 
     return NextResponse.json({ error: "Unsupported action." }, { status: 400 });

@@ -27,6 +27,7 @@ import LabPortalTab from "@/components/dashboard/LabPortalTab";
 import PharmacyPortalTab from "@/components/dashboard/PharmacyPortalTab";
 import NurseStationTab from "@/components/dashboard/NurseStationTab";
 import BillingInsuranceTab from "@/components/dashboard/BillingInsuranceTab";
+import ReceptionDeskTab from "@/components/dashboard/ReceptionDeskTab";
 
 export default function DashboardPage() {
   const [user, setUser] = useState<DashboardUser | null>(null);
@@ -289,6 +290,7 @@ export default function DashboardPage() {
             {activeTab === "pharmacy_portal" && <PharmacyPortalTab showToast={showToast} />}
             {activeTab === "nurse_station" && <NurseStationTab showToast={showToast} />}
             {activeTab === "billing_insurance" && <BillingInsuranceTab showToast={showToast} />}
+            {activeTab === "reception_desk" && <ReceptionDeskTab showToast={showToast} />}
           </AnimatePresence>
         </main>
 
