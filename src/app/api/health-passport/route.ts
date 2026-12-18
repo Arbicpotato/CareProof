@@ -227,7 +227,7 @@ export async function POST(request: Request) {
       try {
         const genAI = new GoogleGenerativeAI(apiKey);
         const model = genAI.getGenerativeModel({
-          model: "gemini-2.5-flash",
+          model: "gemini-3.5-flash-lite",
           generationConfig: { responseMimeType: "application/json" },
         });
         const prompt = `

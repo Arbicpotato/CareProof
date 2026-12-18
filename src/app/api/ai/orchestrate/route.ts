@@ -174,7 +174,7 @@ export async function POST(request: Request) {
       if (apiKey && apiKey !== "mock-key") {
         try {
           const genAI = new GoogleGenerativeAI(apiKey);
-          const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+          const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash-lite" });
           const res = await model.generateContent(`
             You are the MediFlow ${assistantType.toUpperCase()} Assistant.
             Answer strictly using the grounded context below. Never invent data or issue autonomous medical diagnoses.

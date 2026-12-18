@@ -490,7 +490,7 @@ export async function retrieveGuidelines(
     // --- STAGE 2: Cross-Encoder Reranking (Gemini Cross-Attention + NER Alignment) ---
     try {
       const rerankModel = genAI.getGenerativeModel({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
         generationConfig: { responseMimeType: "application/json" },
       });
 

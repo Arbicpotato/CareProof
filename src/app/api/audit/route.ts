@@ -105,7 +105,7 @@ async function extractBillWithGeminiVision(
 ): Promise<ExtractedBill> {
   const genAI = new GoogleGenerativeAI(apiKey);
   const visionModel = genAI.getGenerativeModel({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     generationConfig: { responseMimeType: 'application/json' },
   });
 
@@ -435,7 +435,7 @@ export async function POST(request: Request) {
         try {
           const genAI = new GoogleGenerativeAI(apiKey);
           const auditModel = genAI.getGenerativeModel({ 
-            model: "gemini-2.5-flash",
+            model: "gemini-3.5-flash-lite",
             generationConfig: { responseMimeType: "application/json" } // Force strict JSON parsing
           });
 
