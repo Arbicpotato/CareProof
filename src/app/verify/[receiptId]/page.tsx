@@ -9,7 +9,6 @@ import { MedicalReceipt } from '@/lib/db';
 import {
   ShieldCheck,
   AlertCircle,
-  ExternalLink,
   ArrowLeft,
   Building2,
   FileCheck2,

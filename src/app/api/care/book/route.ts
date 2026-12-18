@@ -20,7 +20,7 @@ async function buildPreConsultBrief(
   if (apiKey && apiKey !== "mock-key") {
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
       const res = await model.generateContent(
         `Summarize these patient symptoms in 2 short clinical bullets (max 35 words total) for a ${specialty} doctor before consultation (ESI ${esiLevel}): "${clean}"`
       );

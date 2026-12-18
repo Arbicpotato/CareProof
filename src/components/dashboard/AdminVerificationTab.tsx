@@ -8,7 +8,7 @@ import { authFetch } from "@/lib/authFetch";
 import { TRANCHES } from "@/lib/escrow";
 import { detectFraudRings, type FraudGraphReport } from "@/lib/fraudGraph";
 import { Building2, CheckCircle2, Network, AlertTriangle, Loader2, Sparkles, BarChart3 } from "lucide-react";
-import { ActivityLog, calculateTrustScore, calculateUrgencyScore, getUrgencyCategory } from "@/lib/db";
+import { ActivityLog, calculateTrustScore, calculateUrgencyScore, getUrgencyCategory, type UserProfile } from "@/lib/db";
 import { AuditedCampaign, NotificationItem, ShowToastFn } from "./types";
 
 interface AdminVerificationTabProps {
@@ -43,6 +43,35 @@ export default function AdminVerificationTab({
   const [nlQuestion, setNlQuestion] = useState("Which medicines are low on stock and how many claims are pending?");
   const [nlAnswer, setNlAnswer] = useState<{ answer: string; dataSources: string[] } | null>(null);
   const [isNlLoading, setIsNlLoading] = useState(false);
+  const [staffUsers, setStaffUsers] = useState<UserProfile[]>([]);
+  const [loadingStaff, setLoadingStaff] = useState(false);
+
+  const loadStaffUsers = async () => {
+    setLoadingStaff(true);
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) return;
+      const res = await fetch("/api/staff-verify", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.staffUsers)) setStaffUsers(data.staffUsers);
+    } finally {
+      setLoadingStaff(false);
+    }
+  };
+
+  const toggleStaffVerified = async (u: UserProfile) => {
+    const res = await authFetch("/api/staff-verify", { uid: u.uid, verified: !u.verified });
+    if (res.ok) {
+      setStaffUsers((prev) =>
+        prev.map((item) => (item.uid === u.uid ? { ...item, verified: !u.verified } : item))
+      );
+      showToast(`${u.displayName} marked ${!u.verified ? "Verified" : "Pending"}.`, "success");
+    } else {
+      showToast("Could not update staff verification.", "error");
+    }
+  };
 
   const loadOpsAnalytics = async () => {
     try {
@@ -628,6 +657,53 @@ export default function AdminVerificationTab({
             <p className="text-[10px] font-mono text-[#0F766E]">
               Sources: {nlAnswer.dataSources.join(", ")}
             </p>
+          </div>
+        )}
+      </div>
+
+      {/* Staff Account Verification */}
+      <div className="surface-card p-6 rounded-2xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3">
+          <div>
+            <h3 className="text-sm font-bold text-[#111827]">Staff Account Verification (Doctors, Nurses &amp; Dept Staff)</h3>
+            <p className="text-[11px] text-[#6B7280]">
+              Approve newly registered hospital staff accounts (<code className="font-mono">users/&#123;uid&#125;.verified</code>).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={loadStaffUsers}
+            disabled={loadingStaff}
+            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold cursor-pointer shrink-0"
+          >
+            {loadingStaff ? "Loading..." : "Load Staff Accounts"}
+          </button>
+        </div>
+
+        {staffUsers.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+            {staffUsers.map((u) => (
+              <div key={u.uid} className="p-3 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] flex items-center justify-between gap-2">
+                <div>
+                  <span className="font-bold text-[#111827]">{u.displayName}</span>
+                  <span className="text-[#6B7280] block text-[11px]">
+                    {u.email} · <span className="font-mono uppercase">{u.role}</span>
+                    {u.licenseId ? ` · ${u.licenseId}` : ""}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleStaffVerified(u)}
+                  className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer shrink-0 ${
+                    u.verified
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      : "bg-[#0F766E] text-white"
+                  }`}
+                >
+                  {u.verified ? "Verified" : "Approve Staff"}
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </div>
