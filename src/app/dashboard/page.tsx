@@ -9,7 +9,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { calculateTrustScore } from "@/lib/db";
 import { DashboardUser, STAFF_TABS, TabId } from "@/components/dashboard/types";
-import { ALL_TABS, NAV_GROUPS } from "@/components/dashboard/nav";
+import { ALL_TABS, NAV_GROUPS, getDefaultTabForRole } from "@/components/dashboard/nav";
 import { useDashboardData } from "@/components/dashboard/useDashboardData";
 import DonorFeedTab from "@/components/dashboard/DonorFeedTab";
 import PatientAppealTab, { AppealPrefill } from "@/components/dashboard/PatientAppealTab";
@@ -62,6 +62,22 @@ export default function DashboardPage() {
           "super_admin",
         ].includes(resolvedRole);
         setUser({ uid: u.uid, email: u.email, role: resolvedRole, staff: isStaffRole });
+
+        const allowedTabs = ALL_TABS.filter((t) => {
+          if (t.roles) return t.roles.includes(resolvedRole as import("@/lib/db").UserRole);
+          return isStaffRole || !STAFF_TABS.includes(t.id);
+        }).map((t) => t.id);
+
+        const requestedTab =
+          typeof window !== "undefined"
+            ? (new URLSearchParams(window.location.search).get("tab") as TabId | null)
+            : null;
+
+        if (requestedTab && allowedTabs.includes(requestedTab)) {
+          setActiveTab(requestedTab);
+        } else {
+          setActiveTab(getDefaultTabForRole(resolvedRole));
+        }
       }),
     []
   );

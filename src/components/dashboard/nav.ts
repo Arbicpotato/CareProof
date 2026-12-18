@@ -50,7 +50,7 @@ export const NAV_GROUPS: {
   {
     group: "Governance & Settlement",
     items: [
-      { id: "admin", label: "Verification Hub", subtitle: "Hospital sign-off & audit log", icon: ShieldCheck },
+      { id: "admin", label: "Verification Hub", subtitle: "Hospital sign-off & audit log", icon: ShieldCheck, roles: ["admin", "super_admin"] },
       { id: "csr", label: "CSR Matching Pools", subtitle: "Corporate 1:1 & 2:1 matching funds", icon: Layers },
       { id: "receipts", label: "Receipts Vault", subtitle: "Sample receipts & references", icon: FileText },
       { id: "leaderboard", label: "Top Donors", subtitle: "Top supporters & live contributions", icon: Trophy },
@@ -65,3 +65,27 @@ export const NAV_GROUPS: {
 ];
 
 export const ALL_TABS = NAV_GROUPS.flatMap((g) => g.items);
+
+export function getDefaultTabForRole(role?: string | null): TabId {
+  switch (role) {
+    case "doctor":
+      return "doctor_workspace";
+    case "admin":
+    case "super_admin":
+      return "admin";
+    case "nurse":
+      return "nurse_station";
+    case "receptionist":
+      return "reception_desk";
+    case "lab_staff":
+      return "lab_portal";
+    case "pharmacist":
+      return "pharmacy_portal";
+    case "billing_staff":
+      return "billing_insurance";
+    case "emergency_staff":
+      return "ambulance";
+    default:
+      return "donor";
+  }
+}

@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { auth, db } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import type { UserProfile } from '@/lib/db';
+import type { UserProfile, UserRole } from '@/lib/db';
+import { getDefaultTabForRole } from '@/components/dashboard/nav';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -152,13 +153,27 @@ const ROLE_META: Record<
   },
 };
 
-function getSafeRedirectPath(): string {
-  if (typeof window === 'undefined') return '/dashboard';
+const VALID_ROLES: UserRole[] = [
+  'patient',
+  'doctor',
+  'nurse',
+  'receptionist',
+  'admin',
+  'lab_staff',
+  'pharmacist',
+  'billing_staff',
+  'emergency_staff',
+  'super_admin',
+];
+
+function getSafeRedirectPath(resolvedRole?: string): string {
+  const defaultTab = getDefaultTabForRole(resolvedRole);
+  if (typeof window === 'undefined') return `/dashboard?tab=${defaultTab}`;
   const param = new URLSearchParams(window.location.search).get('redirect') || '';
   if (param.startsWith('/') && !param.startsWith('//')) {
     return param;
   }
-  return '/dashboard';
+  return `/dashboard?tab=${defaultTab}`;
 }
 
 export default function LoginPage() {
@@ -175,13 +190,23 @@ export default function LoginPage() {
 
   const activeMeta = ROLE_META[role];
 
-  const persistUserProfile = async (authUser: User) => {
+  const persistUserProfile = async (authUser: User): Promise<UserRole> => {
     const userRef = doc(db, 'users', authUser.uid);
-    const existing = await getDoc(userRef);
-    const existingData = existing.exists() ? (existing.data() as Partial<UserProfile>) : null;
+    let existingSnap = null;
+    try {
+      existingSnap = await getDoc(userRef);
+    } catch {
+      // If rules restrict pre-read, continue with selected role
+    }
 
-    const existingRole =
-      existingData?.role === 'patient' || existingData?.role === 'doctor' || existingData?.role === 'admin'
+    const existingData = existingSnap?.exists() ? (existingSnap.data() as Partial<UserProfile>) : null;
+    const tokenClaims = await authUser.getIdTokenResult().catch(() => null);
+    const claimRole = typeof tokenClaims?.claims?.role === 'string' ? tokenClaims.claims.role : undefined;
+
+    const resolvedRole: UserRole =
+      claimRole && VALID_ROLES.includes(claimRole as UserRole)
+        ? (claimRole as UserRole)
+        : existingData?.role && VALID_ROLES.includes(existingData.role)
         ? existingData.role
         : role;
 
@@ -194,13 +219,32 @@ export default function LoginPage() {
         existingData?.displayName ||
         (authUser.email || email).split('@')[0] ||
         'MediTrust User',
-      role: existingRole,
+      role: resolvedRole,
       licenseId: licenseId.trim() || existingData?.licenseId || '',
-      verified: existingData ? Boolean(existingData.verified) : existingRole === 'patient',
+      verified: existingData ? Boolean(existingData.verified) : resolvedRole === 'patient',
       createdAt: existingData?.createdAt || new Date().toISOString(),
     };
 
-    await setDoc(userRef, profile, { merge: true });
+    try {
+      if (!existingSnap?.exists()) {
+        await setDoc(userRef, profile);
+      } else {
+        // On repeat sign-in, only update mutable display fields so immutable rules never reject login
+        await setDoc(
+          userRef,
+          {
+            email: profile.email,
+            displayName: profile.displayName,
+            ...(profile.licenseId ? { licenseId: profile.licenseId } : {}),
+          },
+          { merge: true }
+        );
+      }
+    } catch (syncErr) {
+      console.warn('Non-fatal user profile sync warning:', syncErr);
+    }
+
+    return resolvedRole;
   };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -217,31 +261,34 @@ export default function LoginPage() {
     try {
       if (mode === 'signin') {
         const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-        await persistUserProfile(cred.user);
-        const target = getSafeRedirectPath();
-        setSuccessMsg(`Signed in as ${activeMeta.label}. Redirecting...`);
+        const resolvedRole = await persistUserProfile(cred.user);
+        const target = getSafeRedirectPath(resolvedRole);
+        const roleLabel = ROLE_META[resolvedRole as Role]?.label || resolvedRole;
+        setSuccessMsg(`Signed in as ${roleLabel}. Redirecting...`);
         setTimeout(() => {
           window.location.href = target;
-        }, 800);
+        }, 600);
       } else {
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-        await persistUserProfile(cred.user);
-        setSuccessMsg(`Account registered for ${activeMeta.label}. You can now sign in.`);
+        const resolvedRole = await persistUserProfile(cred.user);
+        const target = getSafeRedirectPath(resolvedRole);
+        setSuccessMsg(`Account registered for ${activeMeta.label}. Redirecting...`);
         setTimeout(() => {
-          setMode('signin');
-          setLoading(false);
-        }, 1200);
+          window.location.href = target;
+        }, 700);
       }
     } catch (error: unknown) {
       console.error(error);
       const err = error as { code?: string; message?: string };
       let cleanMsg = err.message || 'Authentication failed. Please check your credentials.';
       if (err.code === 'auth/email-already-in-use') {
-        cleanMsg = 'An account with this email address already exists.';
-      } else if (err.code === 'auth/invalid-credential') {
+        cleanMsg = 'An account with this email address already exists. Please use Sign In.';
+      } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
         cleanMsg = 'Invalid email or password. Please verify your credentials.';
       } else if (err.code === 'auth/weak-password') {
         cleanMsg = 'Password must be at least 6 characters long.';
+      } else if (err.code === 'auth/too-many-requests') {
+        cleanMsg = 'Too many failed attempts. Please wait a moment and try again.';
       }
       setErrorMsg(cleanMsg);
       setLoading(false);
@@ -256,12 +303,13 @@ export default function LoginPage() {
     const provider = new GoogleAuthProvider();
     try {
       const cred = await signInWithPopup(auth, provider);
-      await persistUserProfile(cred.user);
-      const target = getSafeRedirectPath();
-      setSuccessMsg(`Authenticated with Google as ${activeMeta.label}. Redirecting...`);
+      const resolvedRole = await persistUserProfile(cred.user);
+      const target = getSafeRedirectPath(resolvedRole);
+      const roleLabel = ROLE_META[resolvedRole as Role]?.label || resolvedRole;
+      setSuccessMsg(`Authenticated with Google as ${roleLabel}. Redirecting...`);
       setTimeout(() => {
         window.location.href = target;
-      }, 800);
+      }, 600);
     } catch (error: unknown) {
       console.error(error);
       const err = error as { message?: string };

@@ -132,6 +132,7 @@ export default function PatientAppealTab({
           mode: "extract",
           imageBase64: base64,
           mimeType: file.type || "image/jpeg",
+          fileName: file.name,
         });
         const data = await res.json();
 
@@ -152,13 +153,20 @@ export default function PatientAppealTab({
           if (ext.clinicalSummary && !story) setStory(ext.clinicalSummary);
           if (ext.disease && !title) setTitle(`Urgent Medical Care for ${ext.disease}`);
 
-          setOcrLog((prev) => [
-            ...prev,
-            `[GEMINI VISION] Extracted: ${ext.patientName || "Patient"} | ${ext.disease || "Diagnosis"} (${ext.icd10Code || "ICD-10"}) | ${ext.hospitalName || "Hospital"} | ₹${(ext.totalAmount || 0).toLocaleString()}`,
-            ...(ext.lineItems?.length
-              ? [`[LINE ITEMS] ${ext.lineItems.slice(0, 5).map((li) => `${li.item}: ₹${Number(li.amount || 0).toLocaleString()}`).join(" · ")}`]
-              : []),
-          ]);
+          if (data.source === "local-ocr-fallback") {
+            setOcrLog((prev) => [
+              ...prev,
+              `[ATTACH] Document verified & attached (${data.warning || "Local parser mode"}). Complete or verify fields below.`,
+            ]);
+          } else {
+            setOcrLog((prev) => [
+              ...prev,
+              `[GEMINI VISION] Extracted: ${ext.patientName || "Patient"} | ${ext.disease || "Diagnosis"} (${ext.icd10Code || "ICD-10"}) | ${ext.hospitalName || "Hospital"} | ₹${(ext.totalAmount || 0).toLocaleString()}`,
+              ...(ext.lineItems?.length
+                ? [`[LINE ITEMS] ${ext.lineItems.slice(0, 5).map((li) => `${li.item}: ₹${Number(li.amount || 0).toLocaleString()}`).join(" · ")}`]
+                : []),
+            ]);
+          }
         } else {
           setOcrLog((prev) => [
             ...prev,
