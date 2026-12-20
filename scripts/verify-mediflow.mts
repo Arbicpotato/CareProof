@@ -190,8 +190,8 @@ test("HL7 FHIR R4 Bundle Adapter produces valid Patient, AllergyIntolerance & Di
   assert.equal(bundle.entry[1].resource.resourceType, "AllergyIntolerance");
   assert.equal(bundle.entry[2].resource.resourceType, "DiagnosticReport");
   const ids = bundle.entry[0].resource.identifier as { system: string }[];
-  assert.equal(ids[0].system, "https://meditrust.health/uhid");
-  assert.ok(bundle.meta.source.includes("MediTrust"));
+  assert.equal(ids[0].system, "https://careproof.health/uhid");
+  assert.ok(bundle.meta.source.includes("CareProof"));
 });
 
 test("LSTM Adherence Model guards malformed scheduledTime (#6)", () => {
@@ -211,7 +211,7 @@ test("LSTM Adherence Model guards malformed scheduledTime (#6)", () => {
 });
 
 test("QR Generator supports 207-char URL with timing-line alignment (#7)", () => {
-  const url207 = "https://meditrust.health/verify/" + "A".repeat(174);
+  const url207 = "https://careproof.health/verify/" + "A".repeat(174);
   const mat = generateQrMatrix(url207);
   assert.equal(mat.length, 53);
   assert.equal(mat[6][22], true);
@@ -284,7 +284,7 @@ test("AWS config helpers accurately reflect environment flags", () => {
     process.env.AWS_ACCESS_KEY_ID = "test-id";
     process.env.AWS_SECRET_ACCESS_KEY = "test-secret";
     process.env.S3_BUCKET = "test-bucket";
-    process.env.SES_FROM_EMAIL = "MediTrust <noreply@example.com>";
+    process.env.SES_FROM_EMAIL = "CareProof <noreply@example.com>";
     process.env.BEDROCK_MODEL_ID = "apac.amazon.nova-lite-v1:0";
     assert.equal(isAwsIamConfigured(), true);
     assert.equal(isS3Configured(), true);

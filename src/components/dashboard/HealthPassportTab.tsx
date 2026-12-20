@@ -355,7 +355,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
               const url = URL.createObjectURL(blob);
               const a = document.createElement("a");
               a.href = url;
-              a.download = `meditrust-fhir-bundle-${patientProfile?.uhid || "patient"}.json`;
+              a.download = `careproof-fhir-bundle-${patientProfile?.uhid || "patient"}.json`;
               a.click();
               URL.revokeObjectURL(url);
               showToast("Health record downloaded!", "success");

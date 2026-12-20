@@ -1,4 +1,4 @@
-# MediTrust (CareProof)
+# CareProof
 
 **AI-assisted healthcare coordination and verified medical crowdfunding platform** built with Next.js 16, React 19, TypeScript, Firebase, AWS (`ap-south-1`), and Google Gemini.
 
@@ -6,7 +6,7 @@
 
 ## Overview
 
-During medical emergencies, families often face fragmented hospital workflows, unreadable prescriptions, delayed triage, and distrust around medical crowdfunding. **MediTrust** brings **10 role-based healthcare workspaces** and a **verified donor trust loop** into one unified application:
+During medical emergencies, families often face fragmented hospital workflows, unreadable prescriptions, delayed triage, and distrust around medical crowdfunding. **CareProof** brings **10 role-based healthcare workspaces** and a **verified donor trust loop** into one unified application:
 
 - **Patients & Families:** Assess urgency, upload hospital bills securely, apply PM-JAY gap-funding estimates, book nearby hospitals/labs/beds, view unified health records, and receive **Hindi & Marathi** medicine reminders with voice readout.
 - **Donors & CSR Teams:** Inspect hospital-verified campaigns without logging in via public QR-shareable pages (`/campaign/[id]`), pay through Razorpay Checkout, verify sample receipts (`/verify/[receiptId]`), and receive automated thank-you & **3-stage milestone (30% / 40% / 30%)** impact emails.
@@ -78,7 +78,7 @@ During medical emergencies, families often face fragmented hospital workflows, u
 
    # Email fallback / Optional SMS & IPFS
    RESEND_API_KEY=
-   RESEND_FROM_EMAIL=MediTrust <onboarding@resend.dev>
+   RESEND_FROM_EMAIL=CareProof <onboarding@resend.dev>
    PINATA_JWT=
    TWILIO_ACCOUNT_SID=
    TWILIO_AUTH_TOKEN=
@@ -136,4 +136,4 @@ npx -y tsx --test scripts/verify-mediflow.mts
 
 ## License
 
-Built for hackathon demonstration by the MediTrust / CareProof team.
+Built for hackathon demonstration by the CareProof team.

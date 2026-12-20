@@ -296,7 +296,7 @@ function maskPredicate(mask: number, r: number, c: number): boolean {
 }
 
 export function generateQrMatrix(text: string): boolean[][] {
-  const bytes = new TextEncoder().encode(text || 'https://meditrust.app');
+  const bytes = new TextEncoder().encode(text || 'https://careproof.app');
   const spec = selectVersion(bytes.length);
   const size = spec.version * 4 + 17;
   const codewords = encodeData(bytes, spec);

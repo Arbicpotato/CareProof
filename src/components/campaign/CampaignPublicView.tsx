@@ -44,7 +44,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
   const origin = useSyncExternalStore(
     emptySubscribe,
     () => window.location.origin,
-    () => 'https://meditrust.app'
+    () => 'https://careproof.app'
   );
   const publicUrl = `${origin}/campaign/${encodeURIComponent(campaignId)}`;
 

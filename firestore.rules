@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ============================================================================
-// Assumed Data Model — MediTrust (CareProof)
+// Assumed Data Model — CareProof
 // ============================================================================
 //
 // Collection: users/{uid}

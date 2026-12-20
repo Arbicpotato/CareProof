@@ -35,7 +35,7 @@ export function toFhirBundle(params: {
         resourceType: "Patient",
         id: patient.uid,
         identifier: [
-          { system: "https://meditrust.health/uhid", value: patient.uhid },
+          { system: "https://careproof.health/uhid", value: patient.uhid },
           ...(patient.abhaId
             ? [{ system: "https://abdm.gov.in/abha", value: patient.abhaId }]
             : []),
