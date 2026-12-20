@@ -556,7 +556,7 @@ export default function ClinicalHuman3D({
   return (
     <div className="surface-card rounded-2xl overflow-hidden">
       {/* Header Bar */}
-      <div className="px-6 py-4 border-b border-[#E5E7EB] flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white">
+      <div className="px-5 sm:px-6 py-4 border-b border-[#E5E7EB] flex flex-col gap-3 bg-white">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] flex items-center justify-center text-[#0F766E] shrink-0">
             <Activity className="w-4 h-4" />
@@ -577,7 +577,7 @@ export default function ClinicalHuman3D({
         </div>
 
         {/* Anatomical System Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-[#F3F1EC] p-1 rounded-xl border border-[#E5E7EB] shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 bg-[#F3F1EC] p-1 rounded-xl border border-[#E5E7EB] w-fit max-w-full">
           {SYSTEM_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeSystem === tab.id;
@@ -589,13 +589,13 @@ export default function ClinicalHuman3D({
                   setInternalSystem(tab.id);
                   onSystemChange?.(tab.id);
                 }}
-                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-white text-[#111827] shadow-2xs border border-[#E5E7EB]/80'
                     : 'text-[#6B7280] hover:text-[#111827]'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#0F766E]' : ''}`} />
+                <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#0F766E]' : ''}`} />
                 <span>{tab.label}</span>
               </button>
             );
