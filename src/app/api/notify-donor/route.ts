@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminDb, requireUser } from '@/lib/server';
+import { isSesConfigured, sendSesEmail } from '@/lib/aws';
 
 export async function POST(request: Request) {
   const user = await requireUser(request);
@@ -71,7 +72,19 @@ export async function POST(request: Request) {
     const fromEmail = process.env.RESEND_FROM_EMAIL || 'MediTrust <onboarding@resend.dev>';
     const webhookUrl = process.env.EMAIL_WEBHOOK_URL;
 
-    if (resendApiKey) {
+    const subject = `Thank you for your ₹${Number(amountInr).toLocaleString()} contribution — MediTrust Receipt ${receiptId || ''}`;
+
+    if (isSesConfigured()) {
+      try {
+        const sesRes = await sendSesEmail({ to: donorEmail, subject, html: htmlBody });
+        emailStatus = 'sent';
+        providerResponse = `Delivered via Amazon SES (MessageId: ${sesRes.messageId || 'ok'}).`;
+      } catch (err) {
+        console.warn('Amazon SES send failed, falling back to Resend/webhook:', err);
+      }
+    }
+
+    if (emailStatus !== 'sent' && resendApiKey) {
       try {
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',
@@ -82,7 +95,7 @@ export async function POST(request: Request) {
           body: JSON.stringify({
             from: fromEmail,
             to: [donorEmail],
-            subject: `Thank you for your ₹${Number(amountInr).toLocaleString()} contribution — MediTrust Receipt ${receiptId || ''}`,
+            subject,
             html: htmlBody,
           }),
         });
@@ -97,7 +110,7 @@ export async function POST(request: Request) {
         emailStatus = 'failed';
         providerResponse = err instanceof Error ? err.message : 'Resend request failed.';
       }
-    } else if (webhookUrl) {
+    } else if (emailStatus !== 'sent' && webhookUrl) {
       try {
         const res = await fetch(webhookUrl, {
           method: 'POST',

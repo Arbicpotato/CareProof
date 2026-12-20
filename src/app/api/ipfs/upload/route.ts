@@ -1,6 +1,27 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/server";
-import { isS3Configured, uploadAppealToS3 } from "@/lib/aws";
+import { getAppealPresignedUrl, isS3Configured, uploadAppealToS3 } from "@/lib/aws";
+
+export async function GET(request: Request) {
+  const user = await requireUser(request);
+  if (user instanceof NextResponse) return user;
+
+  const { searchParams } = new URL(request.url);
+  const key = searchParams.get("key")?.trim() || "";
+  if (!key || !key.startsWith("appeals/")) {
+    return NextResponse.json({ error: "Valid S3 appeals/* key is required." }, { status: 400 });
+  }
+  if (!isS3Configured()) {
+    return NextResponse.json({ error: "AWS S3 is not configured." }, { status: 503 });
+  }
+  try {
+    const url = await getAppealPresignedUrl(key, 3600);
+    return NextResponse.json({ key, url, expiresInSeconds: 3600 });
+  } catch (err) {
+    console.error("Failed to generate presigned URL:", err);
+    return NextResponse.json({ error: "Could not generate download link." }, { status: 500 });
+  }
+}
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
