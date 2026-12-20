@@ -1,5 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { embedWithTitanV2, isAwsIamConfigured } from '@/lib/aws';
+import { embedWithTitanV2, isAwsIamConfigured } from './aws';
 
 export interface MedicalGuideline {
   id: string;
