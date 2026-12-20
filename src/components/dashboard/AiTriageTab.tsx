@@ -44,6 +44,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
   const [triageHospital, setTriageHospital] = useState("");
   const [isZkAnonymous, setIsZkAnonymous] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [triageError, setTriageError] = useState("");
   const [selectedSystem, setSelectedSystem] = useState<AnatomicalSystem>("all");
   const [triageResult, setTriageResult] = useState<TriageResultState | null>(null);
   const [voiceLang, setVoiceLang] = useState<SpeechLangCode>("en-IN");
@@ -96,6 +97,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
   const handleRunTriage = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setTriageError("");
     const patientLabel = triagePatientName || "Emergency Patient";
 
     try {
@@ -108,8 +110,14 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
         hospitalName: effectiveHospital,
       });
 
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 400) {
+        setTriageResult(null);
+        setTriageError(data.error || "Please enter valid clinical symptoms or leave the field blank.");
+        return;
+      }
+
       if (res.ok) {
-        const data = await res.json();
         const bodySystem: AnatomicalSystem = data.bodySystem || "all";
         setSelectedSystem(bodySystem);
         setTriageResult({
@@ -317,6 +325,12 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
               />
             </label>
 
+            {triageError && (
+              <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl">
+                {triageError}
+              </p>
+            )}
+
             <button
               type="submit"
               disabled={isLoading}
@@ -343,6 +357,15 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                     <span className="px-2.5 py-1 bg-[#F1F5F9] text-[#334155] text-[11px] font-medium rounded-md inline-flex items-center gap-1">
                       <Activity className="w-3 h-3 text-[#0F766E]" />
                       {triageResult.recommendedDepartment}
+                    </span>
+                    <span
+                      className={`px-2.5 py-1 text-[10px] font-mono font-semibold rounded-md border ${
+                        triageResult.source === "gemini"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-amber-50 text-amber-800 border-amber-200"
+                      }`}
+                    >
+                      {triageResult.source === "gemini" ? "Live Gemini AI" : "Baseline Estimate (Fallback)"}
                     </span>
                   </div>
                   <h3 className="text-lg font-bold text-[#111827] mt-2">
@@ -406,9 +429,21 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                 </div>
               </div>
 
-              <div className="p-4 bg-[#F0FDFA] rounded-xl border border-[#CCFBF1] space-y-1.5">
-                <h4 className="text-xs font-semibold text-[#0F766E] uppercase font-mono">
-                  Clinical Verification Recommendation
+              <div
+                className={`p-4 rounded-xl border space-y-1.5 ${
+                  triageResult.source === "gemini"
+                    ? "bg-[#F0FDFA] border-[#CCFBF1]"
+                    : "bg-amber-50/70 border-amber-200"
+                }`}
+              >
+                <h4
+                  className={`text-xs font-semibold uppercase font-mono ${
+                    triageResult.source === "gemini" ? "text-[#0F766E]" : "text-amber-800"
+                  }`}
+                >
+                  {triageResult.source === "gemini"
+                    ? "AI Clinical Triage Summary (Verify With Clinician)"
+                    : "Baseline Guideline Estimate (AI Unavailable — Fallback)"}
                 </h4>
                 <p className="text-xs text-[#111827] leading-relaxed">
                   {triageResult.clinicalSummary} Recommended target: ₹{triageResult.suggestedTarget.toLocaleString()} (3-tranche 30/40/30 escrow).

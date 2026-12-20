@@ -556,28 +556,28 @@ export default function ClinicalHuman3D({
   return (
     <div className="surface-card rounded-2xl overflow-hidden">
       {/* Header Bar */}
-      <div className="px-6 py-4 border-b border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] flex items-center justify-center text-[#0F766E]">
+      <div className="px-6 py-4 border-b border-[#E5E7EB] flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] flex items-center justify-center text-[#0F766E] shrink-0">
             <Activity className="w-4 h-4" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold text-[#111827]">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-bold text-[#111827] whitespace-nowrap">
                 3D Clinical Digital Twin
               </h2>
-              <span className="text-[10px] font-mono font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#99F6E4] px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-mono font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#99F6E4] px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                 Interactive WebGL
               </span>
             </div>
-            <p className="text-xs text-[#6B7280] mt-0.5">
+            <p className="text-xs text-[#6B7280] mt-0.5 truncate">
               Drag to inspect 360° anatomical telemetry for <span className="font-medium text-[#111827]">{patientName}</span>
             </p>
           </div>
         </div>
 
         {/* Anatomical System Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-[#F3F1EC] p-1 rounded-xl border border-[#E5E7EB]">
+        <div className="flex flex-wrap items-center gap-1.5 bg-[#F3F1EC] p-1 rounded-xl border border-[#E5E7EB] shrink-0">
           {SYSTEM_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeSystem === tab.id;
