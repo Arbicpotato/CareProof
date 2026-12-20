@@ -6,6 +6,9 @@ import { detectFraudRings } from "../src/lib/fraudGraph.ts";
 import { toFhirBundle } from "../src/lib/fhirAdapter.ts";
 import { calculateTrustScore, calculateUrgencyScore, getPredictiveIndicator } from "../src/lib/db.ts";
 import { generateQrMatrix } from "../src/lib/qr.ts";
+import { isGibberishText } from "../src/lib/triageValidation.ts";
+import { estimatePmjayGap } from "../src/lib/pmjayEstimator.ts";
+import { isAwsIamConfigured, isBedrockConfigured, isS3Configured, isSesConfigured } from "../src/lib/aws.ts";
 
 test("Clinical Scoring: Trust & Urgency bounds check", () => {
   const trust = calculateTrustScore({
@@ -233,4 +236,64 @@ test("getPredictiveIndicator uses honest heuristic estimate copy (#8)", () => {
   });
   assert.ok(msg.toLowerCase().includes("heuristic"));
   assert.equal(/within \d+ days/i.test(msg), false);
+});
+
+test("isGibberishText rejects non-clinical mash and accepts real symptoms", () => {
+  assert.equal(isGibberishText("dadadadad"), true);
+  assert.equal(isGibberishText("111111"), true);
+  assert.equal(isGibberishText("aaaaaa"), true);
+  assert.equal(isGibberishText("bcdfghjklm"), true);
+  assert.equal(isGibberishText(""), false);
+  assert.equal(isGibberishText("Crushing chest pain, SpO2 88%, BP 90/60"), false);
+  assert.equal(isGibberishText("high fever and cough for 3 days"), false);
+});
+
+test("estimatePmjayGap applies package caps and respects opt-out", () => {
+  const onc = estimatePmjayGap({
+    totalEstimatedInr: 780000,
+    icd10Code: "C91.0",
+    disease: "Acute Lymphoblastic Leukemia",
+    eligibleForPmjay: true,
+  });
+  assert.equal(onc.govtCoverInr, 450000);
+  assert.equal(onc.netCrowdfundingGapInr, 330000);
+
+  const optOut = estimatePmjayGap({
+    totalEstimatedInr: 500000,
+    icd10Code: "Z95.1",
+    eligibleForPmjay: false,
+  });
+  assert.equal(optOut.govtCoverInr, 0);
+  assert.equal(optOut.netCrowdfundingGapInr, 500000);
+
+  const zero = estimatePmjayGap({ totalEstimatedInr: 0, eligibleForPmjay: true });
+  assert.equal(zero.govtCoverInr, 0);
+  assert.equal(zero.coveragePercent, 0);
+});
+
+test("AWS config helpers accurately reflect environment flags", () => {
+  const keys = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "S3_BUCKET", "SES_FROM_EMAIL", "BEDROCK_MODEL_ID", "AWS_BEARER_TOKEN_BEDROCK"];
+  const prev = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  try {
+    for (const k of keys) delete process.env[k];
+    assert.equal(isAwsIamConfigured(), false);
+    assert.equal(isS3Configured(), false);
+    assert.equal(isBedrockConfigured(), false);
+    assert.equal(isSesConfigured(), false);
+
+    process.env.AWS_ACCESS_KEY_ID = "test-id";
+    process.env.AWS_SECRET_ACCESS_KEY = "test-secret";
+    process.env.S3_BUCKET = "test-bucket";
+    process.env.SES_FROM_EMAIL = "MediTrust <noreply@example.com>";
+    process.env.BEDROCK_MODEL_ID = "apac.amazon.nova-lite-v1:0";
+    assert.equal(isAwsIamConfigured(), true);
+    assert.equal(isS3Configured(), true);
+    assert.equal(isBedrockConfigured(), true);
+    assert.equal(isSesConfigured(), true);
+  } finally {
+    for (const k of keys) {
+      if (prev[k] === undefined) delete process.env[k];
+      else process.env[k] = prev[k];
+    }
+  }
 });

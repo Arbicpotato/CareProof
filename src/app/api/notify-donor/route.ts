@@ -11,7 +11,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
     }
     const { receiptId } = parsed as { receiptId?: string };
-    const receipt = (await adminDb().collection('receipts').doc(String(receiptId)).get()).data();
+    const cleanReceiptId = typeof receiptId === 'string' ? receiptId.trim() : '';
+    if (!cleanReceiptId) {
+      return NextResponse.json({ error: 'Missing required receiptId.' }, { status: 400 });
+    }
+    const receipt = (await adminDb().collection('receipts').doc(cleanReceiptId).get()).data();
     const donorEmail = user.email;
     if (!receipt || receipt.donorUid !== user.uid || !donorEmail) {
       return NextResponse.json({ error: 'Receipt not found.' }, { status: 404 });
@@ -111,8 +115,9 @@ export async function POST(request: Request) {
           providerResponse = await res.text();
         }
       } catch (err) {
+        console.error('Resend request failed:', err);
         emailStatus = 'failed';
-        providerResponse = err instanceof Error ? err.message : 'Resend request failed.';
+        providerResponse = 'Email delivery provider request failed.';
       }
     } else if (emailStatus !== 'sent' && webhookUrl) {
       try {
@@ -140,8 +145,9 @@ export async function POST(request: Request) {
           providerResponse = await res.text();
         }
       } catch (err) {
+        console.error('Email webhook request failed:', err);
         emailStatus = 'failed';
-        providerResponse = err instanceof Error ? err.message : 'Webhook request failed.';
+        providerResponse = 'Email webhook delivery failed.';
       }
     }
 
@@ -168,7 +174,7 @@ export async function POST(request: Request) {
       providerResponse,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Notification automation failed.';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('Notification automation failed:', err);
+    return NextResponse.json({ error: 'Notification automation failed.' }, { status: 500 });
   }
 }

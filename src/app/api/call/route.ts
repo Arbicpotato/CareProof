@@ -76,8 +76,9 @@ export async function POST(request: Request) {
           details = data?.message || 'Twilio voice call failed.';
         }
       } catch (err) {
+        console.error('Twilio call request error:', err);
         callStatus = 'failed';
-        details = err instanceof Error ? err.message : 'Twilio call request error.';
+        details = 'Twilio voice call dispatch failed.';
       }
     }
 
@@ -100,7 +101,7 @@ export async function POST(request: Request) {
       details,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Call dispatch failed.';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('Call dispatch failed:', err);
+    return NextResponse.json({ error: 'Call dispatch failed.' }, { status: 500 });
   }
 }

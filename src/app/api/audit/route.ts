@@ -304,8 +304,8 @@ export async function POST(request: Request) {
       const dup = await detectDuplicateAppeal({ title, story, disease, excludeCampaignId });
       return NextResponse.json({ success: true, ...dup });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Duplicate check failed.';
-      return NextResponse.json({ error: message }, { status: 500 });
+      console.error('Duplicate appeal check failed:', err);
+      return NextResponse.json({ error: 'Duplicate check failed. Please try again.' }, { status: 500 });
     }
   }
 
@@ -376,9 +376,9 @@ export async function POST(request: Request) {
       const extracted = await extractBillWithGeminiVision(apiKey, imageBase64, mimeType);
       return NextResponse.json({ success: true, source: 'gemini-vision', extracted });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Gemini Vision extraction unavailable.';
+      console.warn('Gemini Vision extraction failed:', err);
       return NextResponse.json(
-        buildFallbackExtraction(`Gemini Vision fallback active (${message.slice(0, 120)})`)
+        buildFallbackExtraction('Gemini Vision fallback active; local attachment & ELA forensics completed')
       );
     }
   }
@@ -595,9 +595,8 @@ export async function POST(request: Request) {
 
   } catch (error: unknown) {
     console.error("Critical error in /api/audit API route:", error);
-    const message = error instanceof Error ? error.message : "An unexpected error occurred during medical auditing.";
     return NextResponse.json(
-      { error: message },
+      { error: "An unexpected error occurred during medical auditing." },
       { status: 500 }
     );
   }

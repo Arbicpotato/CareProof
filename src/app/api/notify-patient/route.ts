@@ -92,8 +92,9 @@ export async function POST(request: Request) {
           providerDetails = await res.text();
         }
       } catch (err) {
+        console.error('WhatsApp API error:', err);
         deliveryStatus = 'failed';
-        providerDetails = err instanceof Error ? err.message : 'WhatsApp API error.';
+        providerDetails = 'WhatsApp delivery failed.';
       }
     }
     // 2. Otherwise try Twilio SMS if configured
@@ -125,8 +126,9 @@ export async function POST(request: Request) {
           providerDetails = await res.text();
         }
       } catch (err) {
+        console.error('Twilio SMS error:', err);
         deliveryStatus = 'failed';
-        providerDetails = err instanceof Error ? err.message : 'Twilio SMS error.';
+        providerDetails = 'Twilio SMS delivery failed.';
       }
     }
     // 3. Otherwise try AWS SNS SMS if IAM credentials are configured
@@ -137,8 +139,9 @@ export async function POST(request: Request) {
         deliveryStatus = 'sent';
         providerDetails = `Delivered via AWS SNS SMS (MessageId: ${snsRes.messageId || 'ok'}).`;
       } catch (err) {
+        console.error('AWS SNS SMS error:', err);
         deliveryStatus = 'failed';
-        providerDetails = err instanceof Error ? err.message : 'AWS SNS SMS error.';
+        providerDetails = 'AWS SNS SMS delivery failed.';
       }
     }
 
@@ -168,7 +171,7 @@ export async function POST(request: Request) {
       providerDetails,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Patient alert failed.';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('Patient alert failed:', err);
+    return NextResponse.json({ error: 'Patient alert failed.' }, { status: 500 });
   }
 }

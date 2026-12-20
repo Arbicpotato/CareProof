@@ -54,7 +54,7 @@ export async function recordDonation(p: Payment) {
       icdCode: campaign.icdCode || 'ICD-10 General',
       amountInr: p.amountInr,
       paymentMethod: p.method,
-      taxExemptionCode: `SAMPLE-80G-${year}-${randomInt(100, 1000)}`,
+      taxExemptionCode: `SAMPLE-DEMO-${year}-${randomInt(100, 1000)}`,
       timestamp,
       qrChecksum: `VERIFIED-${p.paymentRef}`,
       breakdown: { hospitalDepositPercent: 60, surgicalSuppliesPercent: 20, postOpCarePercent: 20 },

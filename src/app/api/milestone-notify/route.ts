@@ -222,7 +222,7 @@ export async function POST(request: Request) {
       deliveryResults,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Milestone donor notification failed.';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('Milestone donor notification failed:', err);
+    return NextResponse.json({ error: 'Milestone donor notification failed.' }, { status: 500 });
   }
 }
