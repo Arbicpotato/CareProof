@@ -5,8 +5,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { LogoMark, Wordmark } from './Logo';
 
 const STORAGE_KEY = 'careproof:splash-seen';
-const SPLASH_MS = 3400;
-const REDUCED_MS = 900;
+const SPLASH_MS = 900;
+const REDUCED_MS = 350;
 
 /**
  * Full-screen brand intro, modelled on the CareProof logo animation:
@@ -35,9 +35,11 @@ export default function SplashScreen({ onReady }: { onReady?: () => void }) {
       seen = false;
     }
     if (seen) {
-      setVisible(false);
-      onReady?.();
-      return;
+      const skipTimer = window.setTimeout(() => {
+        setVisible(false);
+        onReady?.();
+      }, 0);
+      return () => window.clearTimeout(skipTimer);
     }
     const timer = window.setTimeout(dismiss, reduce ? REDUCED_MS : SPLASH_MS);
     const onKey = (e: KeyboardEvent) => {
@@ -70,7 +72,7 @@ export default function SplashScreen({ onReady }: { onReady?: () => void }) {
           className="fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-[#F6F6F4]"
           style={{ clipPath: 'circle(150% at 50% 40%)' }}
           exit={{ clipPath: 'circle(0% at 50% 40%)' }}
-          transition={{ duration: 0.95, ease: [0.76, 0, 0.24, 1] }}
+          transition={{ duration: 0.35, ease: [0.76, 0, 0.24, 1] }}
         >
           {/* soft studio backdrop */}
           <div

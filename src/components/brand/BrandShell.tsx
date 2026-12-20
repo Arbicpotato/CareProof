@@ -46,8 +46,8 @@ type OverlayState = {
   y: number;
 };
 
-const COVER_MS = 650; // time for the overlay to fully cover before we switch route
-const SAFETY_MS = 9000; // never leave the user stuck behind the overlay
+const COVER_MS = 180; // snappy transition for intentional sign-in / sign-out overlays
+const SAFETY_MS = 4000; // never leave the user stuck behind the overlay
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const COPY: Record<Variant, { title: string; sub: string }> = {
@@ -106,15 +106,16 @@ export default function BrandShell({ children }: { children: React.ReactNode }) 
       }
 
       const next = `${target.pathname}${target.search}${target.hash}`;
-      // Same page (only query/hash differs) or reduced motion: plain navigation.
-      if (reduce || target.pathname === window.location.pathname) {
+      const variant = options.variant ?? 'default';
+      // Navigate immediately without blocking normal page switches behind a full-screen logo overlay.
+      if (variant === 'default' || reduce || target.pathname === window.location.pathname) {
         router.push(next);
         return;
       }
 
       navigatingRef.current = true;
       startPathRef.current = pathnameRef.current;
-      variantRef.current = options.variant ?? 'default';
+      variantRef.current = variant;
 
       const p = pointerRef.current ?? {
         x: window.innerWidth / 2,
@@ -140,11 +141,11 @@ export default function BrandShell({ children }: { children: React.ReactNode }) 
     [closeOverlay, reduce, router]
   );
 
-  // Reveal the new page once the route has actually changed.
+  // Reveal the new page quickly once the route has actually changed.
   useEffect(() => {
     pathnameRef.current = pathname;
     if (navigatingRef.current && pathname !== startPathRef.current) {
-      const hold = variantRef.current === 'welcome' ? 1100 : variantRef.current === 'farewell' ? 700 : 350;
+      const hold = variantRef.current === 'welcome' ? 280 : 180;
       timersRef.current.push(window.setTimeout(closeOverlay, hold));
     }
   }, [pathname, closeOverlay]);
@@ -158,35 +159,7 @@ export default function BrandShell({ children }: { children: React.ReactNode }) 
     return () => window.removeEventListener('pointerdown', onPointer, { capture: true });
   }, []);
 
-  // Intercept internal <a> clicks (next/link renders anchors) so every link gets the transition.
-  useEffect(() => {
-    const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0) return;
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const anchor = (e.target as Element | null)?.closest?.('a');
-      if (!anchor) return;
-      const href = anchor.getAttribute('href');
-      if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
-      if (anchor.target && anchor.target !== '_self') return;
-      if (anchor.hasAttribute('download') || anchor.dataset.noTransition !== undefined) return;
-
-      let url: URL;
-      try {
-        url = new URL(anchor.href, window.location.href);
-      } catch {
-        return;
-      }
-      if (url.origin !== window.location.origin) return;
-      if (url.pathname === window.location.pathname) return; // hash / query only
-      if (url.pathname.startsWith('/api/')) return;
-
-      e.preventDefault();
-      pointerRef.current = { x: e.clientX, y: e.clientY };
-      navigate(url.pathname + url.search + url.hash);
-    };
-    document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
-  }, [navigate]);
+  // Internal <a> clicks navigate natively via Next.js <Link> with no blocking logo overlay.
 
   // Cleanup on unmount.
   useEffect(() => () => clearTimers(), []);
@@ -222,7 +195,7 @@ function TransitionOverlay({ overlay }: { overlay: OverlayState | null }) {
           initial={{ clipPath: `circle(0px at ${overlay.x}px ${overlay.y}px)` }}
           animate={{ clipPath: `circle(150% at ${overlay.x}px ${overlay.y}px)` }}
           exit={{ clipPath: 'circle(0% at 50% 50%)' }}
-          transition={{ duration: 0.65, ease }}
+          transition={{ duration: 0.25, ease }}
         >
           {/* teal glow */}
           <motion.div

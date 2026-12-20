@@ -532,12 +532,12 @@ export default function PatientAppealTab({
               {isIpfsUploading ? (
                 <div className="border border-dashed border-[#0A8571]/40 bg-[#F0FDFA] px-4 py-3 rounded-xl flex items-center gap-2 text-xs font-mono text-[#0A8571]">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Pinning document to IPFS...</span>
+                  <span>Uploading document securely...</span>
                 </div>
               ) : ipfsCid ? (
                 <div className="border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 rounded-xl space-y-1.5 text-[11px] font-mono text-[#065F46]">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold uppercase tracking-wider text-[10px]">IPFS Secured</span>
+                    <span className="font-semibold uppercase tracking-wider text-[10px]">Securely Stored</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -550,14 +550,14 @@ export default function PatientAppealTab({
                       Remove
                     </button>
                   </div>
-                  <div className="truncate">CID: {ipfsCid}</div>
+                  <div className="truncate">File ID: {ipfsCid}</div>
                   <a
                     href={ipfsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 underline font-semibold"
                   >
-                    <span>Open on IPFS Gateway</span>
+                    <span>View Uploaded Document</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>

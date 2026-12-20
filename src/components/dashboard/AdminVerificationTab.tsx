@@ -274,7 +274,7 @@ export default function AdminVerificationTab({
         message: `Hospital Partner Portal updated procedure status (${surgeryStatus}) and cost splits (${expenseBreakdown.surgery}%/${expenseBreakdown.medicines}%/${expenseBreakdown.icu}%) for campaign.`,
         timestamp: new Date().toISOString(),
       });
-      showToast("Clinical allocations saved to Firestore.", "success");
+      showToast("Clinical allocations saved.", "success");
     } catch (err) {
       console.error("Failed to save allocations:", err);
       showToast("Failed to save clinical allocations.", "error");
@@ -401,7 +401,7 @@ export default function AdminVerificationTab({
                 <span>Hospital Partner Portal</span>
               </h2>
               <p className="text-[11px] text-[#6B7280] mt-1">
-                Update live cost splits and procedure status for a campaign in Firestore.
+                Update live cost splits and procedure status for a campaign.
               </p>
             </div>
 
@@ -497,7 +497,7 @@ export default function AdminVerificationTab({
             disabled={!effectiveCampaignId}
             className="w-full py-2.5 bg-[#0A8571] hover:bg-[#076B5B] disabled:opacity-50 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
           >
-            Save Allocations to Firestore
+            Save Allocations
           </button>
         </div>
       </div>
@@ -636,8 +636,8 @@ export default function AdminVerificationTab({
           </p>
           <div className="grid grid-cols-2 gap-2 text-xs">
             {[
-              { id: "ela_tamper", label: "CNN ELA Forgery" },
-              { id: "bigru_alert", label: "Bi-GRU ER Alert" },
+              { id: "ela_tamper", label: "Document Tampering Check" },
+              { id: "bigru_alert", label: "Transit Vitals Alert" },
               { id: "fraud_ring", label: "Graph Fraud Ring" },
               { id: "tranche_email", label: "Tranche + Email" },
             ].map((sc) => (

@@ -3,6 +3,7 @@
 import { Logo } from '@/components/brand/Logo';
 import { useBrand } from '@/components/brand/BrandShell';
 import React, { useState, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,23 +14,37 @@ import { calculateTrustScore } from "@/lib/db";
 import { DashboardUser, STAFF_TABS, TabId } from "@/components/dashboard/types";
 import { ALL_TABS, NAV_GROUPS, getDefaultTabForRole } from "@/components/dashboard/nav";
 import { useDashboardData } from "@/components/dashboard/useDashboardData";
-import DonorFeedTab from "@/components/dashboard/DonorFeedTab";
-import PatientAppealTab, { AppealPrefill } from "@/components/dashboard/PatientAppealTab";
-import AiTriageTab from "@/components/dashboard/AiTriageTab";
-import AdminVerificationTab from "@/components/dashboard/AdminVerificationTab";
-import CsrPoolsTab from "@/components/dashboard/CsrPoolsTab";
-import ReceiptsVaultTab from "@/components/dashboard/ReceiptsVaultTab";
-import LeaderboardTab from "@/components/dashboard/LeaderboardTab";
-import AmbulanceDispatchTab from "@/components/dashboard/AmbulanceDispatchTab";
-import CareServicesTab from "@/components/dashboard/CareServicesTab";
-import MedicineRemindersTab from "@/components/dashboard/MedicineRemindersTab";
-import HealthPassportTab from "@/components/dashboard/HealthPassportTab";
-import DoctorWorkspaceTab from "@/components/dashboard/DoctorWorkspaceTab";
-import LabPortalTab from "@/components/dashboard/LabPortalTab";
-import PharmacyPortalTab from "@/components/dashboard/PharmacyPortalTab";
-import NurseStationTab from "@/components/dashboard/NurseStationTab";
-import BillingInsuranceTab from "@/components/dashboard/BillingInsuranceTab";
-import ReceptionDeskTab from "@/components/dashboard/ReceptionDeskTab";
+import type { AppealPrefill } from "@/components/dashboard/PatientAppealTab";
+
+const TabLoader = () => (
+  <div className="surface-card rounded-2xl p-8 animate-pulse space-y-4">
+    <div className="h-5 w-48 bg-[#E2E8F0] rounded-lg" />
+    <div className="h-4 w-72 bg-[#F1F5F9] rounded-lg" />
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+      <div className="h-28 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl" />
+      <div className="h-28 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl" />
+      <div className="h-28 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl" />
+    </div>
+  </div>
+);
+
+const DonorFeedTab = dynamic(() => import("@/components/dashboard/DonorFeedTab"), { ssr: false, loading: TabLoader });
+const PatientAppealTab = dynamic(() => import("@/components/dashboard/PatientAppealTab"), { ssr: false, loading: TabLoader });
+const AiTriageTab = dynamic(() => import("@/components/dashboard/AiTriageTab"), { ssr: false, loading: TabLoader });
+const AdminVerificationTab = dynamic(() => import("@/components/dashboard/AdminVerificationTab"), { ssr: false, loading: TabLoader });
+const CsrPoolsTab = dynamic(() => import("@/components/dashboard/CsrPoolsTab"), { ssr: false, loading: TabLoader });
+const ReceiptsVaultTab = dynamic(() => import("@/components/dashboard/ReceiptsVaultTab"), { ssr: false, loading: TabLoader });
+const LeaderboardTab = dynamic(() => import("@/components/dashboard/LeaderboardTab"), { ssr: false, loading: TabLoader });
+const AmbulanceDispatchTab = dynamic(() => import("@/components/dashboard/AmbulanceDispatchTab"), { ssr: false, loading: TabLoader });
+const CareServicesTab = dynamic(() => import("@/components/dashboard/CareServicesTab"), { ssr: false, loading: TabLoader });
+const MedicineRemindersTab = dynamic(() => import("@/components/dashboard/MedicineRemindersTab"), { ssr: false, loading: TabLoader });
+const HealthPassportTab = dynamic(() => import("@/components/dashboard/HealthPassportTab"), { ssr: false, loading: TabLoader });
+const DoctorWorkspaceTab = dynamic(() => import("@/components/dashboard/DoctorWorkspaceTab"), { ssr: false, loading: TabLoader });
+const LabPortalTab = dynamic(() => import("@/components/dashboard/LabPortalTab"), { ssr: false, loading: TabLoader });
+const PharmacyPortalTab = dynamic(() => import("@/components/dashboard/PharmacyPortalTab"), { ssr: false, loading: TabLoader });
+const NurseStationTab = dynamic(() => import("@/components/dashboard/NurseStationTab"), { ssr: false, loading: TabLoader });
+const BillingInsuranceTab = dynamic(() => import("@/components/dashboard/BillingInsuranceTab"), { ssr: false, loading: TabLoader });
+const ReceptionDeskTab = dynamic(() => import("@/components/dashboard/ReceptionDeskTab"), { ssr: false, loading: TabLoader });
 
 export default function DashboardPage() {
   const { navigate } = useBrand();
@@ -46,7 +61,7 @@ export default function DashboardPage() {
           navigate("/login");
           return;
         }
-        const { role } = (await u.getIdTokenResult(true)).claims;
+        const { role } = (await u.getIdTokenResult()).claims;
         let resolvedRole = typeof role === "string" ? role : "";
         if (!resolvedRole) {
           const userSnap = await getDoc(doc(db, "users", u.uid)).catch(() => null);
@@ -82,7 +97,7 @@ export default function DashboardPage() {
           setActiveTab(getDefaultTabForRole(resolvedRole));
         }
       }),
-    []
+    [navigate]
   );
 
   const showToast = useCallback((message: string, type: "success" | "error" | "info" = "info") => {
@@ -278,7 +293,7 @@ export default function DashboardPage() {
             ))}
           </section>
 
-          <AnimatePresence mode="wait">
+          <div className="min-w-0">
             {activeTab === "donor" && <DonorFeedTab campaigns={campaigns} donors={donors} csrPools={csrPools} showToast={showToast} setActiveTab={setActiveTab} />}
             {activeTab === "patient" && (
               <PatientAppealTab prefill={appealPrefill} onClearPrefill={() => setAppealPrefill(null)} showToast={showToast} setActiveTab={setActiveTab} />
@@ -306,7 +321,7 @@ export default function DashboardPage() {
             {activeTab === "nurse_station" && <NurseStationTab showToast={showToast} />}
             {activeTab === "billing_insurance" && <BillingInsuranceTab showToast={showToast} />}
             {activeTab === "reception_desk" && <ReceptionDeskTab showToast={showToast} />}
-          </AnimatePresence>
+          </div>
         </main>
 
         <footer className="max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">

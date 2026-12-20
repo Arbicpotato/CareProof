@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { collection, onSnapshot, query, orderBy, where } from "firebase/firestore";
+import { collection, onSnapshot, query, orderBy, where, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Donor, ActivityLog, MedicalReceipt, HospitalNode, CSRPool } from "@/lib/db";
 import { Ambulance, AuditedCampaign, DashboardUser, NotificationItem } from "./types";
@@ -21,20 +21,20 @@ export function useDashboardData(user: DashboardUser | null) {
     if (!user) return;
 
     const unsubCampaigns = onSnapshot(
-      query(collection(db, "campaigns"), orderBy("createdAt", "desc")),
+      query(collection(db, "campaigns"), orderBy("createdAt", "desc"), limit(50)),
       (snap) => setCampaigns(snap.docs.map((d) => ({ id: d.id, ...d.data() } as AuditedCampaign))),
       () => setCampaigns([])
     );
 
     const unsubDonors = onSnapshot(
-      query(collection(db, "donors"), orderBy("timestamp", "desc")),
+      query(collection(db, "donors"), orderBy("timestamp", "desc"), limit(100)),
       (snap) => setDonors(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Donor))),
       () => setDonors([])
     );
 
     const unsubLogs = onSnapshot(
-      query(collection(db, "logs"), orderBy("timestamp", "desc")),
-      (snap) => setLogs(snap.docs.map((d) => ({ id: d.id, ...d.data() } as ActivityLog)).slice(0, 50)),
+      query(collection(db, "logs"), orderBy("timestamp", "desc"), limit(50)),
+      (snap) => setLogs(snap.docs.map((d) => ({ id: d.id, ...d.data() } as ActivityLog))),
       () => setLogs([])
     );
 
@@ -52,7 +52,7 @@ export function useDashboardData(user: DashboardUser | null) {
 
     const unsubReceipts = onSnapshot(
       user.staff
-        ? query(collection(db, "receipts"), orderBy("timestamp", "desc"))
+        ? query(collection(db, "receipts"), orderBy("timestamp", "desc"), limit(50))
         : query(collection(db, "receipts"), where("donorUid", "==", user.uid)),
       (snap) => {
         const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as MedicalReceipt));
@@ -63,10 +63,10 @@ export function useDashboardData(user: DashboardUser | null) {
 
     const unsubNotifications = user.staff
       ? onSnapshot(
-          query(collection(db, "notifications"), orderBy("timestamp", "desc")),
+          query(collection(db, "notifications"), orderBy("timestamp", "desc"), limit(25)),
           (snap) =>
             setNotifications(
-              snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<NotificationItem, "id">) })).slice(0, 25)
+              snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<NotificationItem, "id">) }))
             ),
           () => setNotifications([])
         )

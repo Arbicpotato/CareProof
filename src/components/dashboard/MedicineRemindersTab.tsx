@@ -277,11 +277,11 @@ export default function MedicineRemindersTab({ showToast }: MedicineRemindersTab
         if (data.earlyNudgeSent && data.adherenceForecast.highestRiskDose) {
           const hr = data.adherenceForecast.highestRiskDose;
           showToast(
-            `LSTM Early Nudge scheduled at ${hr.recommendedNudgeTime} for ${hr.medicineName} (${hr.missProbability}% miss risk).`,
+            `Early reminder scheduled at ${hr.recommendedNudgeTime} for ${hr.medicineName} (${hr.missProbability}% chance of missing).`,
             "success"
           );
         } else {
-          showToast("LSTM adherence forecast updated.", "info");
+          showToast("Dose reminder forecast updated.", "info");
         }
       }
     } finally {
@@ -369,7 +369,7 @@ export default function MedicineRemindersTab({ showToast }: MedicineRemindersTab
           <div>
             <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#0A8571] uppercase">
               <TrendingDown className="w-4 h-4" />
-              <span>LSTM Medication Non-Adherence Forecast</span>
+              <span>Smart Missed-Dose Forecast</span>
             </div>
             <p className="text-xs text-[#64748B] mt-0.5">
               Sequence model over your <code className="font-mono">lastTakenAt</code> history &amp; time-of-day windows to predict doses at risk of being missed and trigger earlier nudges.
@@ -453,7 +453,7 @@ export default function MedicineRemindersTab({ showToast }: MedicineRemindersTab
           </div>
         ) : (
           <p className="text-xs text-[#64748B]">
-            Add at least one medicine schedule below to compute LSTM miss-risk probabilities and early nudge times.
+            Add at least one medicine schedule below to see which doses are most likely to be missed and get earlier reminders.
           </p>
         )}
       </div>
@@ -524,7 +524,7 @@ export default function MedicineRemindersTab({ showToast }: MedicineRemindersTab
                 className="hidden"
               />
               {isScanningRx ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
-              <span>{isScanningRx ? "Scanning Prescription..." : "Scan Prescription (Gemini AI)"}</span>
+              <span>{isScanningRx ? "Scanning Prescription..." : "Scan Prescription"}</span>
             </label>
           </div>
 

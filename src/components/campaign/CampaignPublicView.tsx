@@ -279,7 +279,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
           <div className="rounded-xl bg-[#F0FDFA] border border-[#99F6E4] px-4 py-3 text-xs text-[#0A8571] flex items-start gap-2.5">
             <Info className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
-              <strong>Demo Showcase Appeal:</strong> Showing a sample patient record for demonstration because no matching live Firestore campaign was found.
+              <strong>Demo Showcase Appeal:</strong> Showing a sample patient record for demonstration because no matching live campaign was found.
             </span>
           </div>
         )}

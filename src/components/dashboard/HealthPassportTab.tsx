@@ -358,12 +358,12 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
               a.download = `meditrust-fhir-bundle-${patientProfile?.uhid || "patient"}.json`;
               a.click();
               URL.revokeObjectURL(url);
-              showToast("HL7 FHIR R4 / ABDM Bundle exported!", "success");
+              showToast("Health record downloaded!", "success");
             }}
             className="px-3 py-1.5 rounded-xl bg-[#0A8571] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" />
-            <span>Export FHIR R4</span>
+            <span>Download Health Record</span>
           </button>
           <span className="px-3 py-1.5 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-[#0A8571]">
             {reports.length} Reports

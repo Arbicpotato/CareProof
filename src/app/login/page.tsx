@@ -72,7 +72,7 @@ const ROLE_META: Record<
     summary: 'Review patient histories, validate ICD-10 coding, sign prescriptions, and authorize surgical releases.',
     permissions: [
       'Review consented patient records & AI clinical triage',
-      'Run RAG + Biomedical NER clinical alignment audits',
+      'Run automated clinical record checks and audits',
       'Confirm surgical completion to record a release',
     ],
   },
@@ -145,11 +145,11 @@ const ROLE_META: Record<
   emergency_staff: {
     label: 'Emergency Coordinator',
     short: 'Emergency',
-    headline: 'Coordinate ambulances, Bi-GRU alerts, and ICU readiness.',
+    headline: 'Coordinate ambulances, live vital alerts, and ICU readiness.',
     summary: 'Dispatch nearest ambulances, monitor transit vitals, and prepare receiving ER bays.',
     permissions: [
       'Dispatch ambulances & reserve ICU beds atomically',
-      'Monitor Bi-GRU transit deterioration ER alerts',
+      'Monitor transit deterioration alerts for incoming ER patients',
       'Access audited break-glass emergency summaries',
     ],
   },

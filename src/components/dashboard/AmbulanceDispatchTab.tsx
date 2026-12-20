@@ -162,15 +162,15 @@ export default function AmbulanceDispatchTab({
       if (res.ok && data.success) {
         setVitalsResult(data);
         if (data.erAlertLogged) {
-          showToast(`Bi-GRU ER Alert dispatched to ${targetHosp?.name || "Receiving ER"}!`, "info");
+          showToast(`Urgent ER Alert sent to ${targetHosp?.name || "Receiving ER"}!`, "info");
         } else {
-          showToast(`Bi-GRU telemetry analyzed (${data.deteriorationRisk}% risk).`, "success");
+          showToast(`Patient vitals checked (${data.deteriorationRisk}% risk).`, "success");
         }
       } else {
-        showToast(data.error || "Bi-GRU telemetry failed.", "error");
+        showToast(data.error || "Could not check patient vitals.", "error");
       }
     } catch {
-      showToast("Failed to run Bi-GRU vitals model.", "error");
+      showToast("Failed to check patient vitals.", "error");
     } finally {
       setIsVitalsRunning(false);
     }
@@ -727,14 +727,14 @@ export default function AmbulanceDispatchTab({
 
             {hospitals.length === 0 ? (
               <div className="py-8 text-center space-y-3">
-                <p className="text-xs text-[#64748B]">No partner hospitals registered in Firestore yet.</p>
+                <p className="text-xs text-[#64748B]">No partner hospitals registered yet.</p>
                 <button
                   type="button"
                   onClick={async () => {
                     for (const h of initialHospitalsSeed) {
                       await addDoc(collection(db, "hospitals"), h);
                     }
-                    showToast("Partner hospitals registered in Firestore.", "success");
+                    showToast("Partner hospitals registered.", "success");
                   }}
                   className="px-4 py-2 bg-[#0A8571] hover:bg-[#076B5B] text-white rounded-lg text-xs font-semibold cursor-pointer"
                 >
@@ -861,7 +861,7 @@ export default function AmbulanceDispatchTab({
           <div>
             <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
               <Activity className="w-4 h-4 text-[#0A8571]" />
-              <span>Bi-GRU Transit Vitals Early Warning (15-min Sequence)</span>
+              <span>Live Transit Vitals Alert (15-min History)</span>
             </h3>
             <p className="text-xs text-[#6B7280] mt-0.5">
               Bidirectional GRU sequence model over SpO2, HR, Systolic BP, and Temp to predict deterioration en route and auto-alert the receiving ER.
@@ -884,7 +884,7 @@ export default function AmbulanceDispatchTab({
               className="px-4 py-2 bg-[#0A8571] hover:bg-[#076B5B] disabled:opacity-60 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               {isVitalsRunning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Activity className="w-3.5 h-3.5" />}
-              <span>{isVitalsRunning ? "Evaluating..." : "Run Bi-GRU Model"}</span>
+              <span>{isVitalsRunning ? "Checking..." : "Check Patient Vitals"}</span>
             </button>
           </div>
         </div>

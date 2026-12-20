@@ -64,7 +64,7 @@ export default function VerifyReceiptView({ receiptId }: { receiptId: string }) 
         {loading ? (
           <div className="surface-card rounded-2xl p-12 text-center space-y-3">
             <Loader2 className="w-8 h-8 text-[#0A8571] animate-spin mx-auto" />
-            <p className="text-xs font-mono text-[#64748B]">Verifying receipt in Firestore &amp; ledger...</p>
+            <p className="text-xs font-mono text-[#64748B]">Verifying receipt details...</p>
           </div>
         ) : !receipt ? (
           <div className="surface-card rounded-2xl p-10 text-center space-y-4">

@@ -302,7 +302,7 @@ export default function CareProofLanding() {
                 </motion.h1>
 
                 <motion.p variants={heroItem} className="text-[15px] text-[#475569] leading-relaxed max-w-lg">
-                  CareProof audits hospital admission records with Gemini Vision + RAG and tracks every rupee across three clinical treatment stages.
+                  CareProof reviews hospital admission records automatically and tracks every rupee across three clinical treatment stages.
                 </motion.p>
 
                 <motion.div variants={heroItem} className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
@@ -402,7 +402,7 @@ export default function CareProofLanding() {
               </h2>
               <p className="text-sm text-[#64748B] mt-1">
                 {isUsingDemo
-                  ? 'Showing demo patient cases until live appeals are published in Firestore.'
+                  ? 'Showing sample patient cases until live appeals are published.'
                   : 'Select any campaign to inspect milestone progress, donor ledger, and donate without logging in.'}
               </p>
             </div>
