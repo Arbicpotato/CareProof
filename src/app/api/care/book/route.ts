@@ -339,7 +339,7 @@ export async function POST(request: Request) {
                 method: "POST",
                 headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
                 body: JSON.stringify({
-                  from: process.env.RESEND_FROM_EMAIL || "MediTrust <onboarding@resend.dev>",
+                  from: process.env.RESEND_FROM_EMAIL || "CareProof <onboarding@resend.dev>",
                   to: [bData.patientEmail],
                   subject: `Your Turn Is Almost Here (Token T-${bData.tokenNumber}) — ${doctor.name}`,
                   html: `<p>Hi ${bData.patientName || "Patient"},</p><p>Queue is now serving <strong>T-${nextQueue.currentServingToken}</strong>. Your token <strong>T-${bData.tokenNumber}</strong> is <strong>${away === 0 ? "NOW SERVING" : `${away} patient(s) away`}</strong> (Est. wait: ~${nextWait} mins) with ${doctor.name}.</p>`,

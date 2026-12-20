@@ -45,12 +45,12 @@ export async function POST(request: Request) {
 
     const alertMessage =
       eventType === 'ambulance_dispatch'
-        ? `MediTrust Emergency Alert: Ambulance ${ambulanceVehicle || 'Unit'} (Driver: ${
+        ? `CareProof Emergency Alert: Ambulance ${ambulanceVehicle || 'Unit'} (Driver: ${
             driverName || 'Assigned'
           }, ${driverPhone || ''}) has been dispatched to ${
             hospitalName || 'your partner hospital'
           } for ${patientName || 'Patient'}.`
-        : `MediTrust Update: ${donorName || 'A supporter'} just contributed ₹${Number(
+        : `CareProof Update: ${donorName || 'A supporter'} just contributed ₹${Number(
             amountInr || 0
           ).toLocaleString()} toward ${patientName || 'your'} treatment at ${
             hospitalName || 'the partner hospital'

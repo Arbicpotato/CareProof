@@ -9,7 +9,8 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
-  --font-heading: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-outfit), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-outfit), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -34,25 +35,29 @@
 }
 
 :root {
-  --background: #F8FAFC;
-  --foreground: #0F172A;
+  --background: #F8FAFB;
+  --foreground: #0E1C31;
   --card: #FFFFFF;
-  --card-foreground: #0F172A;
+  --card-foreground: #0E1C31;
   --popover: #FFFFFF;
-  --popover-foreground: #0F172A;
-  --primary: #0F766E;
+  --popover-foreground: #0E1C31;
+  --primary: #0A8571;
   --primary-foreground: #FFFFFF;
   --secondary: #F1F5F9;
-  --secondary-foreground: #0F172A;
+  --secondary-foreground: #0E1C31;
   --muted: #F1F5F9;
   --muted-foreground: #64748B;
-  --accent: #059669;
+  --accent: #0FA38A;
   --accent-foreground: #FFFFFF;
   --destructive: #DC2626;
   --border: #E2E8F0;
   --input: #E2E8F0;
-  --ring: #0F766E;
+  --ring: #0A8571;
   --radius: 0.625rem;
+  --brand-navy: #0E1C31;
+  --brand-teal: #0FA38A;
+  --brand-teal-deep: #0A8571;
+  --brand-paper: #F6F6F4;
 }
 
 @layer base {
@@ -65,15 +70,19 @@
   html {
     @apply font-sans;
   }
+  h1, h2, h3 {
+    font-family: var(--font-outfit), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  }
 }
 
 .bg-grid-clinical {
-  background-color: #FFFFFF;
+  position: relative;
+  background-color: #FCFCFB;
   background-image:
-    radial-gradient(at 80% 0%, rgba(15, 118, 110, 0.06) 0px, transparent 55%),
-    radial-gradient(at 0% 100%, rgba(5, 150, 105, 0.04) 0px, transparent 50%),
-    radial-gradient(#E2E8F0 0.75px, transparent 0.75px);
-  background-size: 100% 100%, 100% 100%, 22px 22px;
+    radial-gradient(ellipse 60% 55% at 85% 0%, rgba(15, 163, 138, 0.10) 0px, transparent 70%),
+    radial-gradient(ellipse 50% 50% at 0% 100%, rgba(14, 28, 49, 0.05) 0px, transparent 70%),
+    radial-gradient(#E3E8E7 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
 }
 
 .surface-card {
@@ -114,4 +123,71 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
+}
+
+/* ---------- CareProof motion language ---------- */
+
+.text-gradient-brand {
+  background-image: linear-gradient(100deg, #0E1C31 0%, #0A8571 55%, #0FA38A 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes cp-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.animate-float { animation: cp-float 6s ease-in-out infinite; }
+.animate-float-slow { animation: cp-float 9s ease-in-out infinite; }
+
+@keyframes cp-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(30px, -24px, 0) scale(1.08); }
+}
+.animate-drift { animation: cp-drift 14s ease-in-out infinite; }
+
+@keyframes cp-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee-track { animation: cp-marquee 32s linear infinite; width: max-content; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+@keyframes cp-ring {
+  0% { transform: scale(0.8); opacity: 0.55; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.pulse-ring::before,
+.pulse-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid #0FA38A;
+  animation: cp-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.pulse-ring::after { animation-delay: 1.2s; }
+
+/* light sweep on hover, echoing the logo shimmer */
+.sheen { position: relative; overflow: hidden; isolation: isolate; }
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sheen:hover::after { transform: translateX(120%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-float-slow,
+  .animate-drift,
+  .marquee-track,
+  .pulse-ring::before,
+  .pulse-ring::after { animation: none !important; }
+  html { scroll-behavior: auto; }
 }

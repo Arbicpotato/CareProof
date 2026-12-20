@@ -336,12 +336,12 @@ export async function POST(request: Request) {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              from: process.env.RESEND_FROM_EMAIL || "MediTrust <onboarding@resend.dev>",
+              from: process.env.RESEND_FROM_EMAIL || "CareProof <onboarding@resend.dev>",
               to: [toEmail],
               subject: `Medicine Reminder: Take ${item.medicineName} (${item.dosage}) at ${item.scheduledTime}`,
               html: `
-                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 12px; color: #0F172A;">
-                  <strong style="color: #0F766E; font-size: 16px;">MediTrust Medicine Reminder</strong>
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 12px; color: #0E1C31;">
+                  <strong style="color: #0A8571; font-size: 16px;">CareProof Medicine Reminder</strong>
                   <h2 style="font-size: 18px; margin: 12px 0 8px;">Time to take ${item.medicineName}</h2>
                   <p style="font-size: 14px; color: #334155; line-height: 1.6;">
                     Scheduled Time: <strong>${item.scheduledTime}</strong><br/>
@@ -351,7 +351,7 @@ export async function POST(request: Request) {
                     ${item.plainExplanation ? `<br/><strong>Simple Guide (${item.preferredLanguage || "Plain"}):</strong> ${item.plainExplanation}` : ""}
                   </p>
                   <p style="font-size: 12px; color: #64748B; margin-top: 16px;">
-                    Wishing you a speedy recovery — Team MediTrust
+                    Wishing you a speedy recovery — Team CareProof
                   </p>
                 </div>
               `,

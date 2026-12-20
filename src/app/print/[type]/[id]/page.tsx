@@ -61,7 +61,7 @@ export default function PrintableDocumentPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-[#0F766E] gap-2 text-sm">
+      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-[#0A8571] gap-2 text-sm">
         <Loader2 className="w-4 h-4 animate-spin" />
         <span>Preparing clinical document...</span>
       </div>
@@ -74,7 +74,7 @@ export default function PrintableDocumentPage() {
         <div className="flex items-center justify-between print:hidden">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#0E1C31]"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Dashboard</span>
@@ -82,7 +82,7 @@ export default function PrintableDocumentPage() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="px-4 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#0A8571] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             <span>Print / Save PDF</span>
@@ -92,12 +92,12 @@ export default function PrintableDocumentPage() {
         <div className="bg-white border border-[#E2E8F0] rounded-2xl p-8 space-y-6 print:border-0 print:p-2">
           <div className="border-b border-[#E2E8F0] pb-4 flex justify-between items-start">
             <div>
-              <h1 className="text-xl font-bold text-[#0F172A]">MediFlow AI · Clinical Document</h1>
+              <h1 className="text-xl font-bold text-[#0E1C31]">MediFlow AI · Clinical Document</h1>
               <p className="text-xs text-[#64748B] font-mono uppercase mt-1">
                 Document Type: {docType} · ID: {docId}
               </p>
             </div>
-            <span className="text-xs font-mono text-[#0F766E]">
+            <span className="text-xs font-mono text-[#0A8571]">
               Printed {new Date().toLocaleDateString()}
             </span>
           </div>
@@ -106,7 +106,7 @@ export default function PrintableDocumentPage() {
 
           {admission && (
             <div className="space-y-4 text-sm">
-              <h2 className="text-lg font-bold text-[#111827]">Inpatient Discharge Summary</h2>
+              <h2 className="text-lg font-bold text-[#0E1C31]">Inpatient Discharge Summary</h2>
               <div className="grid grid-cols-2 gap-3 text-xs bg-[#F8FAFC] p-4 rounded-xl border border-[#E2E8F0]">
                 <div><strong>Patient:</strong> {admission.patientName}</div>
                 <div><strong>Hospital:</strong> {admission.hospitalName}</div>
@@ -117,7 +117,7 @@ export default function PrintableDocumentPage() {
               </div>
               <div>
                 <h3 className="text-xs font-bold uppercase text-[#475569] mb-1">Handover &amp; Care Notes</h3>
-                <p className="text-xs text-[#0F172A]">{admission.handoverNotes}</p>
+                <p className="text-xs text-[#0E1C31]">{admission.handoverNotes}</p>
               </div>
               <div>
                 <h3 className="text-xs font-bold uppercase text-[#475569] mb-1">
@@ -134,7 +134,7 @@ export default function PrintableDocumentPage() {
 
           {labOrder && (
             <div className="space-y-4 text-sm">
-              <h2 className="text-lg font-bold text-[#111827]">Verified Laboratory Report</h2>
+              <h2 className="text-lg font-bold text-[#0E1C31]">Verified Laboratory Report</h2>
               <div className="grid grid-cols-2 gap-3 text-xs bg-[#F8FAFC] p-4 rounded-xl border border-[#E2E8F0]">
                 <div><strong>Patient:</strong> {labOrder.patientName}</div>
                 <div><strong>Sample Barcode:</strong> {labOrder.sampleBarcode}</div>
@@ -142,7 +142,7 @@ export default function PrintableDocumentPage() {
                 <div><strong>Department:</strong> {labOrder.department}</div>
               </div>
               <div className="p-4 rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] text-xs space-y-1">
-                <div className="text-base font-bold text-[#0F766E]">
+                <div className="text-base font-bold text-[#0A8571]">
                   Result: {labOrder.resultValue || "Pending"} {labOrder.unit || ""}
                 </div>
                 {labOrder.referenceRange && <div>Reference Range: {labOrder.referenceRange}</div>}
@@ -155,7 +155,7 @@ export default function PrintableDocumentPage() {
 
           {invoice && (
             <div className="space-y-4 text-sm">
-              <h2 className="text-lg font-bold text-[#111827]">Itemized Hospital Invoice</h2>
+              <h2 className="text-lg font-bold text-[#0E1C31]">Itemized Hospital Invoice</h2>
               <div className="grid grid-cols-2 gap-3 text-xs bg-[#F8FAFC] p-4 rounded-xl border border-[#E2E8F0]">
                 <div><strong>Invoice No:</strong> {invoice.invoiceNo}</div>
                 <div><strong>Patient:</strong> {invoice.patientName}</div>
@@ -180,9 +180,9 @@ export default function PrintableDocumentPage() {
                   ))}
                 </tbody>
               </table>
-              <div className="text-right text-sm font-bold text-[#0F172A] space-y-0.5">
+              <div className="text-right text-sm font-bold text-[#0E1C31] space-y-0.5">
                 <div>Total: ₹{invoice.totalAmountInr.toLocaleString()}</div>
-                <div className="text-xs text-[#059669]">Paid: ₹{invoice.paidAmountInr.toLocaleString()}</div>
+                <div className="text-xs text-[#0FA38A]">Paid: ₹{invoice.paidAmountInr.toLocaleString()}</div>
               </div>
             </div>
           )}

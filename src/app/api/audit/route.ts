@@ -111,7 +111,7 @@ async function extractBillWithGeminiVision(
   });
 
   const prompt = `
-    You are a clinical document OCR & structured extraction engine for MediTrust.
+    You are a clinical document OCR & structured extraction engine for CareProof.
     Read the attached hospital bill, estimate sheet, or prescription image/PDF and extract:
     {
       "hospitalName": "string",
@@ -204,7 +204,7 @@ async function detectDuplicateAppeal(params: {
     return { isDuplicate: false, similarityPercent: 0, matchedCampaign: null, method: 'lexical-cosine' as const };
   }
 
-  if (isBedrockConfigured()) {
+  if (isAwsIamConfigured()) {
     try {
       const queryVec = await embedWithTitanV2(candidateText);
       if (queryVec.length > 0) {
@@ -485,7 +485,7 @@ export async function POST(request: Request) {
           });
 
           const prompt = `
-            You are an expert AI Medical Claims Auditor working for MediTrust AI, a decentralized medical crowdfunding platform.
+            You are an expert AI Medical Claims Auditor working for CareProof AI, a decentralized medical crowdfunding platform.
             Your task is to audit clinical prescriptions, diagnosis reports, and invoices uploaded by patients, cross-referencing them against verified reference guidelines.
 
             REFERENCE CLINICAL CONTEXT FROM RAG VECTOR SEARCH:

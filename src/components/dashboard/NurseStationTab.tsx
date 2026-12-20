@@ -193,8 +193,8 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
     >
       <div className="surface-card p-6 rounded-2xl space-y-4">
         <div className="border-b border-[#E5E7EB] pb-3">
-          <h2 className="text-lg font-bold text-[#111827] flex items-center gap-2">
-            <BedDouble className="w-5 h-5 text-[#0F766E]" />
+          <h2 className="text-lg font-bold text-[#0E1C31] flex items-center gap-2">
+            <BedDouble className="w-5 h-5 text-[#0A8571]" />
             <span>Nursing Station, Ward Beds &amp; Discharge Flow</span>
           </h2>
           <p className="text-xs text-[#6B7280] mt-0.5">
@@ -224,7 +224,7 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
             onChange={(e) => setBedCode(e.target.value)}
             className="w-28 px-3 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6]"
           />
-          <button type="submit" className="px-4 py-2 rounded-xl bg-[#0F766E] text-white font-semibold cursor-pointer">
+          <button type="submit" className="px-4 py-2 rounded-xl bg-[#0A8571] text-white font-semibold cursor-pointer">
             Admit to Bed
           </button>
         </form>
@@ -238,13 +238,13 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
             <div key={adm.id} className="surface-card p-5 rounded-2xl space-y-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="text-sm font-bold text-[#111827]">{adm.patientName}</span>
+                  <span className="text-sm font-bold text-[#0E1C31]">{adm.patientName}</span>
                   <span className="text-[#64748B] ml-2 font-mono">
                     {adm.ward} · {adm.bedCode}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] font-mono text-[10px] font-bold uppercase">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] text-[#0A8571] font-mono text-[10px] font-bold uppercase">
                     Bed: {adm.bedState}
                   </span>
                   <Link
@@ -258,7 +258,7 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
                     <button
                       type="button"
                       onClick={() => dischargePatient(adm.id)}
-                      className="px-3 py-1 rounded-lg bg-[#0F172A] text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1 rounded-lg bg-[#0E1C31] text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <LogOut className="w-3 h-3" />
                       <span>Discharge</span>
@@ -280,8 +280,8 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
               {adm.status === "admitted" && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
                   <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB] space-y-2">
-                    <div className="font-semibold text-[#111827] flex items-center gap-1.5">
-                      <Activity className="w-3.5 h-3.5 text-[#0F766E]" />
+                    <div className="font-semibold text-[#0E1C31] flex items-center gap-1.5">
+                      <Activity className="w-3.5 h-3.5 text-[#0A8571]" />
                       <span>Record Vitals</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -309,7 +309,7 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
                       <button
                         type="button"
                         onClick={() => recordVitals(adm.id)}
-                        className="px-3 py-1 rounded bg-[#0F766E] text-white font-semibold cursor-pointer"
+                        className="px-3 py-1 rounded bg-[#0A8571] text-white font-semibold cursor-pointer"
                       >
                         Log Vitals
                       </button>
@@ -322,8 +322,8 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
                   </div>
 
                   <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB] space-y-2">
-                    <div className="font-semibold text-[#111827] flex items-center gap-1.5">
-                      <Pill className="w-3.5 h-3.5 text-[#0F766E]" />
+                    <div className="font-semibold text-[#0E1C31] flex items-center gap-1.5">
+                      <Pill className="w-3.5 h-3.5 text-[#0A8571]" />
                       <span>Medication Administration (MAR)</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -344,7 +344,7 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
                       <button
                         type="button"
                         onClick={() => logMar(adm.id)}
-                        className="px-3 py-1 rounded bg-[#0F172A] text-white font-semibold cursor-pointer"
+                        className="px-3 py-1 rounded bg-[#0E1C31] text-white font-semibold cursor-pointer"
                       >
                         Give Dose
                       </button>
@@ -365,8 +365,8 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
       {/* Medical Equipment Inventory & Calibration */}
       <div className="surface-card p-6 rounded-2xl space-y-4">
         <div className="border-b border-[#E5E7EB] pb-3">
-          <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
-            <Wrench className="w-4 h-4 text-[#0F766E]" />
+          <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+            <Wrench className="w-4 h-4 text-[#0A8571]" />
             <span>Medical Equipment Inventory, Calibration &amp; Breakdowns</span>
           </h3>
         </div>
@@ -401,7 +401,7 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
             onChange={(e) => setEqWard(e.target.value)}
             className="w-36 px-3 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6]"
           />
-          <button type="submit" className="px-4 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer">
+          <button type="submit" className="px-4 py-2 rounded-xl bg-[#0E1C31] text-white font-semibold cursor-pointer">
             Add Equipment
           </button>
         </form>
@@ -411,7 +411,7 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
             {equipment.map((eq) => (
               <div key={eq.id} className="p-3 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] flex items-center justify-between gap-2">
                 <div>
-                  <span className="font-bold text-[#111827]">{eq.name}</span>
+                  <span className="font-bold text-[#0E1C31]">{eq.name}</span>
                   <span className="text-[#6B7280] block font-mono text-[10px]">
                     {eq.ward} · {eq.serialNo} · Cal: {eq.nextCalibrationDate}
                   </span>
@@ -451,7 +451,7 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
                         showToast("Equipment calibrated & available.", "success");
                         await loadAdmissions();
                       }}
-                      className="px-2 py-1 rounded bg-[#0F766E] text-white font-semibold cursor-pointer"
+                      className="px-2 py-1 rounded bg-[#0A8571] text-white font-semibold cursor-pointer"
                     >
                       Mark Calibrated
                     </button>
@@ -466,7 +466,7 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
       {/* Doctor-Assigned Care Tasks & Offline Sync Bar */}
       <div className="surface-card p-6 rounded-2xl space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-3">
-          <h3 className="text-sm font-bold text-[#111827]">
+          <h3 className="text-sm font-bold text-[#0E1C31]">
             Assigned Nursing Tasks &amp; Referrals ({careTasks.length})
           </h3>
           {pendingOfflineCount > 0 && (
@@ -492,7 +492,7 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
             {careTasks.slice(0, 8).map((t) => (
               <div key={t.id} className="p-3 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] flex items-center justify-between gap-2">
                 <div>
-                  <span className="font-bold text-[#111827]">{t.patientName}</span>
+                  <span className="font-bold text-[#0E1C31]">{t.patientName}</span>
                   <span className="text-[#6B7280] ml-2">({t.wardOrDepartment}) · {t.instruction}</span>
                 </div>
                 {t.status === "pending" ? (
@@ -503,7 +503,7 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
                       showToast("Care task marked completed.", "success");
                       await loadAdmissions();
                     }}
-                    className="px-3 py-1 rounded-lg bg-[#0F766E] text-white font-semibold cursor-pointer"
+                    className="px-3 py-1 rounded-lg bg-[#0A8571] text-white font-semibold cursor-pointer"
                   >
                     Mark Done
                   </button>

@@ -102,8 +102,8 @@ export default function LabPortalTab({ showToast }: LabPortalTabProps) {
       className="surface-card p-6 rounded-2xl space-y-5"
     >
       <div className="border-b border-[#E5E7EB] pb-4">
-        <h2 className="text-lg font-bold text-[#111827] flex items-center gap-2">
-          <FlaskConical className="w-5 h-5 text-[#0F766E]" />
+        <h2 className="text-lg font-bold text-[#0E1C31] flex items-center gap-2">
+          <FlaskConical className="w-5 h-5 text-[#0A8571]" />
           <span>Laboratory Diagnostics &amp; Sample Workflow</span>
         </h2>
         <p className="text-xs text-[#6B7280] mt-0.5">
@@ -123,15 +123,15 @@ export default function LabPortalTab({ showToast }: LabPortalTabProps) {
               <div key={ord.id} className="p-4 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] space-y-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-bold text-[#111827]">{ord.testName}</span>
+                    <span className="font-bold text-[#0E1C31]">{ord.testName}</span>
                     <span className="text-[#6B7280] ml-2">· {ord.patientName}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="px-2 py-0.5 rounded bg-white border border-[#E5E7EB] font-mono text-[10px] inline-flex items-center gap-1">
-                      <Barcode className="w-3 h-3 text-[#0F766E]" />
+                      <Barcode className="w-3 h-3 text-[#0A8571]" />
                       {ord.sampleBarcode}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] font-mono text-[10px] uppercase font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] text-[#0A8571] font-mono text-[10px] uppercase font-bold">
                       {ord.status.replace("_", " ")}
                     </span>
                   </div>
@@ -141,7 +141,7 @@ export default function LabPortalTab({ showToast }: LabPortalTabProps) {
                   <button
                     type="button"
                     onClick={() => collectSample(ord.id)}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#0F172A] text-white font-semibold cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#0E1C31] text-white font-semibold cursor-pointer"
                   >
                     Mark Sample Collected
                   </button>
@@ -192,7 +192,7 @@ export default function LabPortalTab({ showToast }: LabPortalTabProps) {
                     <button
                       type="button"
                       onClick={() => publishResult(ord.id)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#0F766E] text-white font-semibold cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg bg-[#0A8571] text-white font-semibold cursor-pointer"
                     >
                       Verify &amp; Publish
                     </button>
@@ -215,7 +215,7 @@ export default function LabPortalTab({ showToast }: LabPortalTabProps) {
                     </div>
                     <Link
                       href={`/print/lab/${ord.id}`}
-                      className="px-2.5 py-1 rounded-lg border border-[#E5E7EB] bg-white text-[#111827] font-semibold inline-flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-lg border border-[#E5E7EB] bg-white text-[#0E1C31] font-semibold inline-flex items-center gap-1"
                     >
                       <Printer className="w-3 h-3" />
                       <span>Print Report</span>

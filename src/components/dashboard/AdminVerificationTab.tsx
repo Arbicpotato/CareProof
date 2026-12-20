@@ -293,7 +293,7 @@ export default function AdminVerificationTab({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 surface-card p-6 rounded-2xl space-y-5">
           <div>
-            <h2 className="text-lg font-bold text-[#111827]">Hospital Verification Console</h2>
+            <h2 className="text-lg font-bold text-[#0E1C31]">Hospital Verification Console</h2>
             <p className="text-xs text-[#6B7280] mt-1">
               Review pending patient appeals, inspect invoices, and toggle clinical verification status.
             </p>
@@ -312,7 +312,7 @@ export default function AdminVerificationTab({
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center flex-wrap gap-2">
-                      <span className="text-xs font-semibold text-[#111827]">{c.patientName}</span>
+                      <span className="text-xs font-semibold text-[#0E1C31]">{c.patientName}</span>
                       <span className="text-[11px] bg-white border border-[#E5E7EB] px-2 py-0.5 rounded text-[#4B5563] font-medium">
                         {c.disease}
                       </span>
@@ -320,7 +320,7 @@ export default function AdminVerificationTab({
                         {urgencyCat.label}
                       </span>
                     </div>
-                    <h4 className="text-xs font-medium text-[#111827] line-clamp-1">{c.title}</h4>
+                    <h4 className="text-xs font-medium text-[#0E1C31] line-clamp-1">{c.title}</h4>
                     <span className="text-[11px] text-[#6B7280] flex items-center gap-1">
                       <Building2 className="w-3 h-3" />
                       {c.hospitalName}
@@ -345,7 +345,7 @@ export default function AdminVerificationTab({
                               type="button"
                               disabled={i !== released || releasingId !== null || !c.raisedAmount}
                               onClick={() => releaseTranche(c, i + 1)}
-                              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[#0F766E] text-[#0F766E] cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[#0A8571] text-[#0A8571] cursor-pointer disabled:opacity-40 disabled:cursor-default"
                             >
                               {i < released ? `✓ ${percent}% released` : `Release ${percent}%`}
                             </button>
@@ -358,7 +358,7 @@ export default function AdminVerificationTab({
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right tabular-nums">
                       <span className="text-[10px] text-[#6B7280] block font-mono uppercase">Trust</span>
-                      <span className="text-xs font-bold text-[#111827]">{trust}%</span>
+                      <span className="text-xs font-bold text-[#0E1C31]">{trust}%</span>
                     </div>
 
                     <button
@@ -367,7 +367,7 @@ export default function AdminVerificationTab({
                       className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
                         c.isFlagged
                           ? "bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]"
-                          : "bg-white border-[#E5E7EB] text-[#111827] hover:bg-[#F3F1EC]"
+                          : "bg-white border-[#E5E7EB] text-[#0E1C31] hover:bg-[#F3F1EC]"
                       }`}
                     >
                       {c.isFlagged ? "Flagged" : "Flag"}
@@ -379,7 +379,7 @@ export default function AdminVerificationTab({
                       className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors border cursor-pointer inline-flex items-center gap-1.5 ${
                         c.isHospitalVerified
                           ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46] hover:bg-[#D1FAE5]"
-                          : "bg-white border-[#E5E7EB] text-[#111827] hover:bg-[#F3F1EC]"
+                          : "bg-white border-[#E5E7EB] text-[#0E1C31] hover:bg-[#F3F1EC]"
                       }`}
                     >
                       {c.isHospitalVerified && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -396,8 +396,8 @@ export default function AdminVerificationTab({
         <div className="surface-card p-6 rounded-2xl space-y-6 flex flex-col justify-between">
           <div className="space-y-5">
             <div className="border-b border-[#E5E7EB] pb-3">
-              <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#0F766E]" />
+              <h2 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#0A8571]" />
                 <span>Hospital Partner Portal</span>
               </h2>
               <p className="text-[11px] text-[#6B7280] mt-1">
@@ -411,7 +411,7 @@ export default function AdminVerificationTab({
                 <select
                   value={effectiveCampaignId}
                   onChange={(e) => handleSelectCampaign(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
                 >
                   {campaigns.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -423,7 +423,7 @@ export default function AdminVerificationTab({
             )}
 
             <div className="space-y-3.5 text-xs">
-              <span className="font-semibold text-[#111827] block">Expense Allocations</span>
+              <span className="font-semibold text-[#0E1C31] block">Expense Allocations</span>
               <div>
                 <div className="flex justify-between mb-1 tabular-nums">
                   <span className="text-[#4B5563]">Surgery &amp; Surgeon Fees</span>
@@ -435,7 +435,7 @@ export default function AdminVerificationTab({
                   max="80"
                   value={expenseBreakdown.surgery}
                   onChange={(e) => setExpenseBreakdown((prev) => ({ ...prev, surgery: Number(e.target.value) }))}
-                  className="w-full accent-[#0F766E]"
+                  className="w-full accent-[#0A8571]"
                 />
               </div>
 
@@ -450,7 +450,7 @@ export default function AdminVerificationTab({
                   max="80"
                   value={expenseBreakdown.medicines}
                   onChange={(e) => setExpenseBreakdown((prev) => ({ ...prev, medicines: Number(e.target.value) }))}
-                  className="w-full accent-[#0F766E]"
+                  className="w-full accent-[#0A8571]"
                 />
               </div>
 
@@ -465,13 +465,13 @@ export default function AdminVerificationTab({
                   max="80"
                   value={expenseBreakdown.icu}
                   onChange={(e) => setExpenseBreakdown((prev) => ({ ...prev, icu: Number(e.target.value) }))}
-                  className="w-full accent-[#0F766E]"
+                  className="w-full accent-[#0A8571]"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <span className="text-xs font-semibold text-[#111827] block">Procedure Status</span>
+              <span className="text-xs font-semibold text-[#0E1C31] block">Procedure Status</span>
               <div className="grid grid-cols-3 gap-1.5">
                 {(["Scheduled", "In Progress", "Completed"] as const).map((status) => (
                   <button
@@ -480,7 +480,7 @@ export default function AdminVerificationTab({
                     onClick={() => setSurgeryStatus(status)}
                     className={`py-2 rounded-lg text-[11px] font-semibold transition-colors border cursor-pointer ${
                       surgeryStatus === status
-                        ? "bg-[#0F766E] border-[#0F766E] text-white"
+                        ? "bg-[#0A8571] border-[#0A8571] text-white"
                         : "bg-[#FAF9F6] border-[#E5E7EB] text-[#4B5563] hover:bg-[#F3F1EC]"
                     }`}
                   >
@@ -495,7 +495,7 @@ export default function AdminVerificationTab({
             type="button"
             onClick={saveHospitalAllocations}
             disabled={!effectiveCampaignId}
-            className="w-full py-2.5 bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+            className="w-full py-2.5 bg-[#0A8571] hover:bg-[#076B5B] disabled:opacity-50 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
           >
             Save Allocations to Firestore
           </button>
@@ -503,11 +503,11 @@ export default function AdminVerificationTab({
       </div>
 
       {/* Audit Log */}
-      <div className="bg-[#0B1120] text-slate-200 p-6 rounded-2xl shadow-lg font-mono">
+      <div className="bg-[#0A1526] text-slate-200 p-6 rounded-2xl shadow-lg font-mono">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
           <div className="flex items-center gap-2 text-emerald-400">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span className="text-xs font-semibold uppercase tracking-wider">MediTrust Audit Log</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">CareProof Audit Log</span>
           </div>
         </div>
 
@@ -532,8 +532,8 @@ export default function AdminVerificationTab({
       <div className="surface-card p-6 rounded-2xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3">
           <div>
-            <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2">
-              <Network className="w-4 h-4 text-[#0F766E]" />
+            <h2 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+              <Network className="w-4 h-4 text-[#0A8571]" />
               <span>Entity-Link Fraud Ring Graph Analysis</span>
             </h2>
             <p className="text-[11px] text-[#6B7280] mt-0.5">
@@ -544,7 +544,7 @@ export default function AdminVerificationTab({
             type="button"
             onClick={runFraudGraphScan}
             disabled={isGraphScanning}
-            className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0"
+            className="px-4 py-2 rounded-xl bg-[#0A8571] hover:bg-[#076B5B] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0"
           >
             {isGraphScanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Network className="w-3.5 h-3.5" />}
             <span>{isGraphScanning ? "Scanning Graph..." : "Scan Entity-Link Graph"}</span>
@@ -609,7 +609,7 @@ export default function AdminVerificationTab({
                       {ring.campaignTitles.map((title, idx) => (
                         <span
                           key={`t-${idx}`}
-                          className="px-2 py-0.5 rounded bg-white border border-[#E5E7EB] text-[10px] font-medium text-[#111827]"
+                          className="px-2 py-0.5 rounded bg-white border border-[#E5E7EB] text-[10px] font-medium text-[#0E1C31]"
                         >
                           Appeal: {title}
                         </span>
@@ -627,8 +627,8 @@ export default function AdminVerificationTab({
       {/* 1-Click Judge Demo Mode & Patient Complaint Tracker */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="surface-card p-6 rounded-2xl space-y-3">
-          <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
-            <Play className="w-4 h-4 text-[#0F766E]" />
+          <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+            <Play className="w-4 h-4 text-[#0A8571]" />
             <span>1-Click Judge Demo Scenarios</span>
           </h3>
           <p className="text-[11px] text-[#6B7280]">
@@ -646,7 +646,7 @@ export default function AdminVerificationTab({
                 type="button"
                 disabled={demoRunning === sc.id}
                 onClick={() => runDemoScenario(sc.id as "ela_tamper" | "bigru_alert" | "fraud_ring" | "tranche_email")}
-                className="px-3 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] hover:bg-[#F0FDFA] hover:border-[#0F766E] font-semibold text-left cursor-pointer"
+                className="px-3 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] hover:bg-[#F0FDFA] hover:border-[#0A8571] font-semibold text-left cursor-pointer"
               >
                 {demoRunning === sc.id ? "Running..." : sc.label}
               </button>
@@ -654,15 +654,15 @@ export default function AdminVerificationTab({
           </div>
           {demoOutcome && (
             <div className="p-3 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-xs space-y-0.5">
-              <div className="font-bold text-[#0F766E]">{demoOutcome.title}</div>
-              <div className="text-[#0F172A]">{demoOutcome.summary}</div>
+              <div className="font-bold text-[#0A8571]">{demoOutcome.title}</div>
+              <div className="text-[#0E1C31]">{demoOutcome.summary}</div>
             </div>
           )}
         </div>
 
         <div className="surface-card p-6 rounded-2xl space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#111827]">Patient Feedback &amp; Complaint Escalations</h3>
+            <h3 className="text-sm font-bold text-[#0E1C31]">Patient Feedback &amp; Complaint Escalations</h3>
             <button
               type="button"
               onClick={loadComplaints}
@@ -678,7 +678,7 @@ export default function AdminVerificationTab({
               {complaints.map((c) => (
                 <div key={c.id} className="p-3 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-[#111827]">{c.subject} ({c.category})</span>
+                    <span className="font-bold text-[#0E1C31]">{c.subject} ({c.category})</span>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ${c.severity === "escalated_clinical_review" ? "bg-rose-100 text-rose-800" : "bg-white border border-[#E5E7EB]"}`}>
                       {c.status}
                     </span>
@@ -707,8 +707,8 @@ export default function AdminVerificationTab({
       <div className="surface-card p-6 rounded-2xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3">
           <div>
-            <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#0F766E]" />
+            <h2 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-[#0A8571]" />
               <span>Operational Analytics &amp; AI Operations Assistant</span>
             </h2>
             <p className="text-[11px] text-[#6B7280] mt-0.5">
@@ -728,15 +728,15 @@ export default function AdminVerificationTab({
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
             <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
               <span className="text-[10px] font-mono text-[#6B7280] block">Bed Occupancy</span>
-              <strong className="text-sm font-mono text-[#0F766E]">{opsMetrics.bedOccupancyPct}%</strong>
+              <strong className="text-sm font-mono text-[#0A8571]">{opsMetrics.bedOccupancyPct}%</strong>
             </div>
             <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
               <span className="text-[10px] font-mono text-[#6B7280] block">Avail Beds</span>
-              <strong className="text-sm font-mono text-[#111827]">{opsMetrics.availableBeds}</strong>
+              <strong className="text-sm font-mono text-[#0E1C31]">{opsMetrics.availableBeds}</strong>
             </div>
             <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
               <span className="text-[10px] font-mono text-[#6B7280] block">Avg OPD Wait</span>
-              <strong className="text-sm font-mono text-[#111827]">{opsMetrics.avgOpdWaitMinutes}m</strong>
+              <strong className="text-sm font-mono text-[#0E1C31]">{opsMetrics.avgOpdWaitMinutes}m</strong>
             </div>
             <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
               <span className="text-[10px] font-mono text-[#6B7280] block">Low-Stock Meds</span>
@@ -744,7 +744,7 @@ export default function AdminVerificationTab({
             </div>
             <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
               <span className="text-[10px] font-mono text-[#6B7280] block">Pending Claims</span>
-              <strong className="text-sm font-mono text-[#111827]">{opsMetrics.pendingClaimsCount}</strong>
+              <strong className="text-sm font-mono text-[#0E1C31]">{opsMetrics.pendingClaimsCount}</strong>
             </div>
             <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB]">
               <span className="text-[10px] font-mono text-[#6B7280] block">Eq. Faults</span>
@@ -764,7 +764,7 @@ export default function AdminVerificationTab({
           <button
             type="submit"
             disabled={isNlLoading}
-            className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="px-4 py-2 rounded-xl bg-[#0A8571] hover:bg-[#076B5B] disabled:opacity-60 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             {isNlLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
             <span>Ask Operations AI</span>
@@ -773,8 +773,8 @@ export default function AdminVerificationTab({
 
         {nlAnswer && (
           <div className="p-4 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-xs space-y-1.5">
-            <p className="text-[#0F172A] leading-relaxed">{nlAnswer.answer}</p>
-            <p className="text-[10px] font-mono text-[#0F766E]">
+            <p className="text-[#0E1C31] leading-relaxed">{nlAnswer.answer}</p>
+            <p className="text-[10px] font-mono text-[#0A8571]">
               Sources: {nlAnswer.dataSources.join(", ")}
             </p>
           </div>
@@ -785,7 +785,7 @@ export default function AdminVerificationTab({
       <div className="surface-card p-6 rounded-2xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3">
           <div>
-            <h3 className="text-sm font-bold text-[#111827]">Staff Account Verification (Doctors, Nurses &amp; Dept Staff)</h3>
+            <h3 className="text-sm font-bold text-[#0E1C31]">Staff Account Verification (Doctors, Nurses &amp; Dept Staff)</h3>
             <p className="text-[11px] text-[#6B7280]">
               Approve newly registered hospital staff accounts (<code className="font-mono">users/&#123;uid&#125;.verified</code>).
             </p>
@@ -805,7 +805,7 @@ export default function AdminVerificationTab({
             {staffUsers.map((u) => (
               <div key={u.uid} className="p-3 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] flex items-center justify-between gap-2">
                 <div>
-                  <span className="font-bold text-[#111827]">{u.displayName}</span>
+                  <span className="font-bold text-[#0E1C31]">{u.displayName}</span>
                   <span className="text-[#6B7280] block text-[11px]">
                     {u.email} · <span className="font-mono uppercase">{u.role}</span>
                     {u.licenseId ? ` · ${u.licenseId}` : ""}
@@ -817,7 +817,7 @@ export default function AdminVerificationTab({
                   className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer shrink-0 ${
                     u.verified
                       ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "bg-[#0F766E] text-white"
+                      : "bg-[#0A8571] text-white"
                   }`}
                 >
                   {u.verified ? "Verified" : "Approve Staff"}
@@ -832,12 +832,12 @@ export default function AdminVerificationTab({
       <div className="surface-card p-6 rounded-2xl space-y-4">
         <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
           <div>
-            <h3 className="text-sm font-bold text-[#0F172A]">Instant Alerts &amp; Notifications Log</h3>
+            <h3 className="text-sm font-bold text-[#0E1C31]">Instant Alerts &amp; Notifications Log</h3>
             <p className="text-[11px] text-[#64748B]">
               Live WhatsApp Cloud API, Twilio SMS, donor thank-you emails, and milestone updates.
             </p>
           </div>
-          <span className="text-[11px] font-mono text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-1 rounded-full">
+          <span className="text-[11px] font-mono text-[#0A8571] bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-1 rounded-full">
             {notifications.length} Events
           </span>
         </div>
@@ -856,19 +856,19 @@ export default function AdminVerificationTab({
               >
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#0F766E]">
+                    <span className="text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#0A8571]">
                       {n.deliveryChannel || n.type || "alert"}
                     </span>
                     <span className="text-[11px] font-mono text-[#64748B]">
                       {n.patientPhone || n.donorEmail || ""}
                     </span>
                   </div>
-                  <p className="text-[#0F172A] leading-snug">{n.alertMessage || n.thankYouMessage}</p>
+                  <p className="text-[#0E1C31] leading-snug">{n.alertMessage || n.thankYouMessage}</p>
                 </div>
                 <div className="text-right shrink-0 space-y-0.5">
                   <span
                     className={`text-[10px] font-mono font-semibold uppercase block ${
-                      (n.deliveryStatus || n.emailStatus) === "sent" ? "text-[#059669]" : "text-[#64748B]"
+                      (n.deliveryStatus || n.emailStatus) === "sent" ? "text-[#0FA38A]" : "text-[#64748B]"
                     }`}
                   >
                     {n.deliveryStatus || n.emailStatus || "logged"}

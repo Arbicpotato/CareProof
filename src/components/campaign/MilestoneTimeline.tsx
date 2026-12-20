@@ -71,10 +71,10 @@ export default function MilestoneTimeline({
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
         <div>
-          <span className="text-[11px] font-mono uppercase tracking-widest text-[#0F766E] font-semibold block">
+          <span className="text-[11px] font-mono uppercase tracking-widest text-[#0A8571] font-semibold block">
             Milestone Timeline
           </span>
-          <h2 id="milestone-timeline-heading" className="text-lg font-bold text-[#0F172A] mt-0.5">
+          <h2 id="milestone-timeline-heading" className="text-lg font-bold text-[#0E1C31] mt-0.5">
             30% / 40% / 30% Release Breakdown
           </h2>
         </div>
@@ -86,7 +86,7 @@ export default function MilestoneTimeline({
           <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] block">
             Total Raised
           </span>
-          <p className="text-lg font-bold text-[#0F172A] tabular-nums mt-1">
+          <p className="text-lg font-bold text-[#0E1C31] tabular-nums mt-1">
             ₹{safeRaised.toLocaleString()}
           </p>
           <span className="text-[11px] text-[#64748B]">
@@ -98,7 +98,7 @@ export default function MilestoneTimeline({
           <span className="text-[11px] font-mono uppercase tracking-wider text-[#047857] block">
             Recorded as Released
           </span>
-          <p className="text-lg font-bold text-[#059669] tabular-nums mt-1">
+          <p className="text-lg font-bold text-[#0FA38A] tabular-nums mt-1">
             {hasExplicitReleased ? `₹${safeReleased.toLocaleString()}` : '₹0 (Pending Sync)'}
           </p>
           <span className="text-[11px] text-[#047857]">
@@ -112,7 +112,7 @@ export default function MilestoneTimeline({
           <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] block">
             Not Yet Released
           </span>
-          <p className="text-lg font-bold text-[#0F172A] tabular-nums mt-1">
+          <p className="text-lg font-bold text-[#0E1C31] tabular-nums mt-1">
             ₹{remainingAmount.toLocaleString()}
           </p>
           <span className="text-[11px] text-[#64748B]">
@@ -141,8 +141,8 @@ export default function MilestoneTimeline({
                   <span
                     className={`w-7 h-7 rounded-lg text-xs font-mono font-bold flex items-center justify-center shrink-0 ${
                       isReleased
-                        ? 'bg-[#059669] text-white'
-                        : 'bg-[#F1F5F9] text-[#0F766E] border border-[#E2E8F0]'
+                        ? 'bg-[#0FA38A] text-white'
+                        : 'bg-[#F1F5F9] text-[#0A8571] border border-[#E2E8F0]'
                     }`}
                   >
                     {stage.percent}%
@@ -151,16 +151,16 @@ export default function MilestoneTimeline({
                     <span className="text-[10px] font-mono uppercase tracking-wider text-[#64748B] block">
                       {stage.label}
                     </span>
-                    <h3 className="text-sm font-semibold text-[#0F172A]">{stage.title}</h3>
+                    <h3 className="text-sm font-semibold text-[#0E1C31]">{stage.title}</h3>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 sm:text-right pl-9 sm:pl-0">
-                  <span className="text-xs font-mono font-semibold text-[#0F172A] tabular-nums">
+                  <span className="text-xs font-mono font-semibold text-[#0E1C31] tabular-nums">
                     ≈ ₹{stageInr.toLocaleString()}
                   </span>
                   {isReleased ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-[11px] font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#0FA38A] text-[11px] font-semibold">
                       <CheckCircle2 className="w-3 h-3" />
                       Released
                     </span>
@@ -180,8 +180,8 @@ export default function MilestoneTimeline({
 
       {/* Treatment Updates Slot (for Member 4 treatmentUpdates field) */}
       <div className="border-t border-[#E2E8F0] pt-4 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
-          <Stethoscope className="w-4 h-4 text-[#0F766E]" />
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#0E1C31]">
+          <Stethoscope className="w-4 h-4 text-[#0A8571]" />
           <span>Hospital Treatment Updates</span>
         </div>
 
@@ -193,7 +193,7 @@ export default function MilestoneTimeline({
                 className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 text-xs space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#0F172A]">{upd.title}</span>
+                  <span className="font-semibold text-[#0E1C31]">{upd.title}</span>
                   <span className="text-[11px] font-mono text-[#64748B]">
                     {new Date(upd.timestamp).toLocaleDateString()}
                   </span>
@@ -204,7 +204,7 @@ export default function MilestoneTimeline({
           </div>
         ) : (
           <div className="rounded-xl bg-[#F8FAFC] border border-dashed border-[#CBD5E1] p-3.5 text-xs text-[#64748B] flex items-start gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+            <ShieldCheck className="w-4 h-4 text-[#0A8571] shrink-0 mt-0.5" />
             <span>
               {surgeryStatus
                 ? `Current clinical status: ${surgeryStatus}. Detailed hospital milestone notes will appear here as treating physicians log progress.`

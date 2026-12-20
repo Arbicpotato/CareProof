@@ -76,15 +76,15 @@ export default function LiveMap({
         />
         <ChangeView center={position} />
 
-        {route && <Polyline positions={route} pathOptions={{ color: '#0F766E', weight: 4 }} />}
+        {route && <Polyline positions={route} pathOptions={{ color: '#0A8571', weight: 4 }} />}
 
         {/* Ambulance Marker */}
         <Marker position={position} icon={medicalCrossIcon}>
           <Popup>
-            <div className="text-[#111827] font-sans p-1">
+            <div className="text-[#0E1C31] font-sans p-1">
               <div className="font-bold text-xs uppercase tracking-wide">Ambulance {vehicleNumber}</div>
               <div className="text-[11px] text-[#6B7280] mt-0.5">Driver: {driverName}</div>
-              <div className="text-[10px] font-mono text-[#059669] mt-1">Status: Active Telemetry</div>
+              <div className="text-[10px] font-mono text-[#0FA38A] mt-1">Status: Active Telemetry</div>
             </div>
           </Popup>
         </Marker>
@@ -93,8 +93,8 @@ export default function LiveMap({
         {hospitalLat && hospitalLng && (
           <Marker position={[hospitalLat, hospitalLng]} icon={hospitalIcon}>
             <Popup>
-              <div className="text-[#111827] font-sans p-1">
-                <div className="font-bold text-xs text-[#0F766E]">{hospitalName}</div>
+              <div className="text-[#0E1C31] font-sans p-1">
+                <div className="font-bold text-xs text-[#0A8571]">{hospitalName}</div>
                 <div className="text-[10px] text-[#6B7280] mt-0.5">Destination Hospital</div>
               </div>
             </Popup>
@@ -105,7 +105,7 @@ export default function LiveMap({
         {userLat && userLng && (
           <Marker position={[userLat, userLng]} icon={userIcon}>
             <Popup>
-              <div className="text-[#111827] font-sans p-1">
+              <div className="text-[#0E1C31] font-sans p-1">
                 <div className="font-bold text-xs text-[#0284C7]">Current Location</div>
                 <div className="text-[10px] text-[#6B7280] mt-0.5">Detected GPS Coordinates</div>
               </div>

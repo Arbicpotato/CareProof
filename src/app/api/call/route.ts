@@ -41,7 +41,7 @@ export async function POST(request: Request) {
       try {
         const cleanTo = targetPhone.replace(/\s+/g, '');
         const xml = (v: unknown) => String(v).replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(0)};`);
-        const twiml = `<Response><Say voice="alice">MediTrust Emergency Dispatch alert. ${
+        const twiml = `<Response><Say voice="alice">CareProof Emergency Dispatch alert. ${
           xml(callerName || 'A coordinator')
         } is requesting immediate coordination${
           ambulanceVehicle ? ` for ambulance ${xml(ambulanceVehicle)}` : ''

@@ -197,7 +197,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
   };
 
   const shareReportSummary = async (r: HealthReportRecord) => {
-    const shareText = `MediTrust Health Passport Report\nTest: ${r.testType}\nHospital/Lab: ${r.hospitalName}\nDate: ${r.reportDate}\nSummary: ${r.summary}`;
+    const shareText = `CareProof Health Passport Report\nTest: ${r.testType}\nHospital/Lab: ${r.hospitalName}\nDate: ${r.reportDate}\nSummary: ${r.summary}`;
     if (navigator.clipboard) {
       await navigator.clipboard.writeText(shareText).catch(() => null);
     }
@@ -335,11 +335,11 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
       {/* Unified Header */}
       <div className="surface-card p-6 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-[#0F766E] uppercase">
+          <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-[#0A8571] uppercase">
             <FolderHeart className="w-4 h-4" />
             <span>Unified Patient Health Passport</span>
           </div>
-          <h2 className="text-lg font-bold text-[#0F172A]">
+          <h2 className="text-lg font-bold text-[#0E1C31]">
             Cross-Hospital Reports, Repeat-Test Shield, Follow-Ups &amp; Bill Transparency
           </h2>
           <p className="text-xs text-[#64748B]">
@@ -360,12 +360,12 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
               URL.revokeObjectURL(url);
               showToast("HL7 FHIR R4 / ABDM Bundle exported!", "success");
             }}
-            className="px-3 py-1.5 rounded-xl bg-[#0F766E] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-[#0A8571] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>Export FHIR R4</span>
           </button>
-          <span className="px-3 py-1.5 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E]">
+          <span className="px-3 py-1.5 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-[#0A8571]">
             {reports.length} Reports
           </span>
           <span className="px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#334155]">
@@ -380,8 +380,8 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
       {/* SECTION 1: CROSS-HOSPITAL REPORT VAULT + REPEATED TEST SHIELD */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <form onSubmit={handleAddReport} className="surface-card p-5 rounded-2xl space-y-3.5 h-fit">
-          <h3 className="text-xs font-mono font-bold text-[#0F172A] uppercase flex items-center gap-1.5">
-            <FileCheck2 className="w-4 h-4 text-[#0F766E]" />
+          <h3 className="text-xs font-mono font-bold text-[#0E1C31] uppercase flex items-center gap-1.5">
+            <FileCheck2 className="w-4 h-4 text-[#0A8571]" />
             <span>Add Report from Any Hospital</span>
           </h3>
 
@@ -451,7 +451,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
           <button
             type="submit"
             disabled={isSavingReport}
-            className="w-full py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[#0A8571] hover:bg-[#076B5B] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{isSavingReport ? "Saving..." : "Save to Health Passport"}</span>
@@ -460,7 +460,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
 
         <div className="lg:col-span-2 surface-card p-5 rounded-2xl space-y-4">
           <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-            <h3 className="text-sm font-bold text-[#0F172A]">Portable Cross-Hospital Reports</h3>
+            <h3 className="text-sm font-bold text-[#0E1C31]">Portable Cross-Hospital Reports</h3>
             <span className="text-[11px] text-[#64748B]">Shareable across any hospital to prevent repeat tests</span>
           </div>
           {reports.length === 0 ? (
@@ -473,14 +473,14 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
                 <div key={r.id} className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="text-[10px] font-mono text-[#0F766E] font-semibold">{r.reportDate}</span>
-                      <h4 className="text-xs font-bold text-[#0F172A]">{r.testType}</h4>
+                      <span className="text-[10px] font-mono text-[#0A8571] font-semibold">{r.reportDate}</span>
+                      <h4 className="text-xs font-bold text-[#0E1C31]">{r.testType}</h4>
                       <p className="text-[11px] text-[#64748B]">{r.hospitalName}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => shareReportSummary(r)}
-                      className="px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] hover:bg-[#F0FDFA] text-[11px] font-semibold text-[#0F766E] inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] hover:bg-[#F0FDFA] text-[11px] font-semibold text-[#0A8571] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Share2 className="w-3 h-3" />
                       <span>Share</span>
@@ -499,8 +499,8 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
         {/* Follow-Up Appointments & Care Adherence */}
         <div className="surface-card p-5 rounded-2xl space-y-4">
           <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-            <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-              <CalendarClock className="w-4 h-4 text-[#0F766E]" />
+            <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+              <CalendarClock className="w-4 h-4 text-[#0A8571]" />
               <span>Follow-Up &amp; Care Reminders</span>
             </h3>
             <span className="text-[11px] font-mono text-[#64748B]">
@@ -533,7 +533,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
             />
             <button
               type="submit"
-              className="py-2 px-4 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold cursor-pointer"
+              className="py-2 px-4 rounded-xl bg-[#0A8571] hover:bg-[#076B5B] text-white text-xs font-semibold cursor-pointer"
             >
               Schedule Follow-Up Alert
             </button>
@@ -546,8 +546,8 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
                 className="p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-3 text-xs"
               >
                 <div>
-                  <span className="font-mono text-[10px] text-[#0F766E] font-semibold">{f.followUpDate}</span>
-                  <p className={`font-semibold ${f.completed ? "line-through text-[#94A3B8]" : "text-[#0F172A]"}`}>
+                  <span className="font-mono text-[10px] text-[#0A8571] font-semibold">{f.followUpDate}</span>
+                  <p className={`font-semibold ${f.completed ? "line-through text-[#94A3B8]" : "text-[#0E1C31]"}`}>
                     {f.title}
                   </p>
                   <span className="text-[11px] text-[#64748B]">{f.hospitalName}</span>
@@ -557,8 +557,8 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
                   onClick={() => toggleFollowUp(f.id)}
                   className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 ${
                     f.completed
-                      ? "bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]"
-                      : "bg-white border border-[#E2E8F0] text-[#0F172A]"
+                      ? "bg-[#ECFDF5] text-[#0FA38A] border border-[#A7F3D0]"
+                      : "bg-white border border-[#E2E8F0] text-[#0E1C31]"
                   }`}
                 >
                   <CheckCircle2 className="w-3 h-3" />
@@ -572,11 +572,11 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
         {/* Billing & Treatment Transparency Explainer */}
         <div className="surface-card p-5 rounded-2xl space-y-4">
           <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-            <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-              <Receipt className="w-4 h-4 text-[#0F766E]" />
+            <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+              <Receipt className="w-4 h-4 text-[#0A8571]" />
               <span>Hospital Bill &amp; Treatment Transparency</span>
             </h3>
-            <label className="px-3 py-1.5 rounded-lg bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+            <label className="px-3 py-1.5 rounded-lg bg-[#F0FDFA] border border-[#CCFBF1] text-[#0A8571] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
               <input type="file" accept="image/*,application/pdf" onChange={handleBillFile} className="hidden" />
               <UploadCloud className="w-3.5 h-3.5" />
               <span>Scan Bill Image</span>
@@ -595,7 +595,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
               type="button"
               disabled={isAnalyzingBill}
               onClick={() => analyzeBill()}
-              className="w-full py-2.5 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[#0E1C31] hover:bg-[#1E293B] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               {isAnalyzingBill && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>{isAnalyzingBill ? "Analyzing Charges..." : "Explain Bill & Flag Hidden Charges"}</span>
@@ -604,8 +604,8 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
 
           {billAnalysis && (
             <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F172A] leading-relaxed">
-                <strong className="text-[#0F766E] block mb-0.5">Treatment &amp; Billing Summary</strong>
+              <div className="p-3 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-[#0E1C31] leading-relaxed">
+                <strong className="text-[#0A8571] block mb-0.5">Treatment &amp; Billing Summary</strong>
                 {billAnalysis.treatmentExplanation}
               </div>
 
@@ -614,10 +614,10 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
                   <div key={idx} className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
                     <span className="text-[#334155]">{c.category}</span>
                     <div className="flex items-center gap-2 font-mono">
-                      <span className="font-bold text-[#0F172A]">₹{Number(c.amountInr || 0).toLocaleString()}</span>
+                      <span className="font-bold text-[#0E1C31]">₹{Number(c.amountInr || 0).toLocaleString()}</span>
                       <span
                         className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
-                          c.status === "Verify" ? "bg-amber-50 text-amber-800" : "bg-[#ECFDF5] text-[#059669]"
+                          c.status === "Verify" ? "bg-amber-50 text-amber-800" : "bg-[#ECFDF5] text-[#0FA38A]"
                         }`}
                       >
                         {c.status}
@@ -649,12 +649,12 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="surface-card p-6 rounded-2xl space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-[#0F766E]" />
+            <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-[#0A8571]" />
               <span>Patient Identity, Allergies &amp; ABHA</span>
             </h3>
             {patientProfile?.uhid && (
-              <span className="px-2.5 py-1 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] text-[10px] font-mono font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] text-[#0A8571] text-[10px] font-mono font-bold">
                 {patientProfile.uhid}
               </span>
             )}
@@ -710,7 +710,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
             />
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-[#0F766E] text-white font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#0A8571] text-white font-semibold cursor-pointer"
             >
               Save Patient Identity
             </button>
@@ -718,8 +718,8 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
         </div>
 
         <div className="surface-card p-6 rounded-2xl space-y-4">
-          <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#0F766E]" />
+          <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#0A8571]" />
             <span>Consent &amp; Record Sharing Ledger</span>
           </h3>
           <div className="flex flex-wrap gap-2 text-xs">
@@ -744,7 +744,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
             <button
               type="button"
               onClick={grantConsent}
-              className="px-4 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#0E1C31] text-white font-semibold cursor-pointer"
             >
               Grant 30-Day Access
             </button>
@@ -759,7 +759,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
                   className="p-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-2 text-xs"
                 >
                   <div>
-                    <span className="font-semibold text-[#0F172A]">{c.granteeName}</span>
+                    <span className="font-semibold text-[#0E1C31]">{c.granteeName}</span>
                     <span className="text-[#64748B] ml-1.5 font-mono text-[10px]">({c.granteeRole})</span>
                   </div>
                   {c.status === "active" ? (
@@ -783,8 +783,8 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
       {/* Unified Chronological Patient Journey Timeline */}
       <div className="surface-card p-6 rounded-2xl space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-            <CalendarClock className="w-4 h-4 text-[#0F766E]" />
+          <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+            <CalendarClock className="w-4 h-4 text-[#0A8571]" />
             <span>Patient Journey Timeline</span>
           </h3>
           <span className="text-[11px] font-mono text-[#64748B]">Chronological EHR View</span>
@@ -828,12 +828,12 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
               {events.slice(0, 10).map((ev, i) => (
                 <div key={i} className="text-xs space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] font-bold text-[#0F766E]">{ev.date}</span>
-                    <span className="px-2 py-0.5 rounded bg-[#F0FDFA] border border-[#CCFBF1] text-[10px] font-semibold text-[#0F766E]">
+                    <span className="font-mono text-[10px] font-bold text-[#0A8571]">{ev.date}</span>
+                    <span className="px-2 py-0.5 rounded bg-[#F0FDFA] border border-[#CCFBF1] text-[10px] font-semibold text-[#0A8571]">
                       {ev.kind}
                     </span>
                   </div>
-                  <p className="font-semibold text-[#0F172A]">{ev.title}</p>
+                  <p className="font-semibold text-[#0E1C31]">{ev.title}</p>
                   <p className="text-[#64748B]">{ev.detail}</p>
                 </div>
               ))}
@@ -844,7 +844,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
 
       {/* Patient Feedback & Complaint Escalation */}
       <div className="surface-card p-6 rounded-2xl space-y-3">
-        <h3 className="text-sm font-bold text-[#0F172A]">Hospital Feedback &amp; Complaint Escalation</h3>
+        <h3 className="text-sm font-bold text-[#0E1C31]">Hospital Feedback &amp; Complaint Escalation</h3>
         <form onSubmit={submitFeedback} className="space-y-2.5 text-xs">
           <div className="flex flex-wrap gap-2">
             <input
@@ -877,7 +877,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
           />
           <button
             type="submit"
-            className="px-4 py-2 rounded-xl bg-[#0F766E] text-white font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#0A8571] text-white font-semibold cursor-pointer"
           >
             Submit Feedback
           </button>

@@ -126,14 +126,14 @@ export default function GuestDonateModal({
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: 'MediTrust',
+        name: 'CareProof',
         description: `Direct support for ${campaign.title}`,
         order_id: orderData.orderId,
         prefill: {
           name: effectiveName,
           email: donorEmail.trim() || undefined,
         },
-        theme: { color: '#0F766E' },
+        theme: { color: '#0A8571' },
         handler: async (response: {
           razorpay_order_id: string;
           razorpay_payment_id: string;
@@ -169,7 +169,7 @@ export default function GuestDonateModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0F172A]/60 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0E1C31]/60 backdrop-blur-xs p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="guest-donate-title"
@@ -177,10 +177,10 @@ export default function GuestDonateModal({
       <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl border border-[#E2E8F0] shadow-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-5">
         <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
           <div className="min-w-0">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-[#0F766E] font-semibold block">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#0A8571] font-semibold block">
               No Login Required to Donate
             </span>
-            <h2 id="guest-donate-title" className="text-lg font-bold text-[#0F172A] truncate mt-0.5">
+            <h2 id="guest-donate-title" className="text-lg font-bold text-[#0E1C31] truncate mt-0.5">
               Support {campaign.title}
             </h2>
           </div>
@@ -188,7 +188,7 @@ export default function GuestDonateModal({
             type="button"
             onClick={onClose}
             aria-label="Close donation dialog"
-            className="w-10 h-10 rounded-xl border border-[#E2E8F0] flex items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] shrink-0 cursor-pointer"
+            className="w-10 h-10 rounded-xl border border-[#E2E8F0] flex items-center justify-center text-[#475569] hover:text-[#0E1C31] hover:bg-[#F8FAFC] shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -197,7 +197,7 @@ export default function GuestDonateModal({
         {paymentId ? (
           <div className="space-y-4 py-2">
             <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-4 flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-[#059669] shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-[#0FA38A] shrink-0 mt-0.5" />
               <div className="space-y-1 text-xs text-[#065F46]">
                 <p className="font-bold text-sm">Thank you, {effectiveName}!</p>
                 <p>Your contribution of ₹{amountInr.toLocaleString()} has been recorded.</p>
@@ -209,7 +209,7 @@ export default function GuestDonateModal({
               {completedReceiptId && (
                 <Link
                   href={`/verify/${encodeURIComponent(completedReceiptId)}`}
-                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0A8571] hover:bg-[#076B5B] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                 >
                   <span>View Sample Receipt</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -218,7 +218,7 @@ export default function GuestDonateModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F172A] text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0E1C31] text-xs font-semibold cursor-pointer"
               >
                 Done
               </button>
@@ -238,7 +238,7 @@ export default function GuestDonateModal({
                   value={donorName}
                   onChange={(e) => setDonorName(e.target.value)}
                   placeholder="Anonymous"
-                  className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
+                  className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0E1C31] focus:outline-none focus:ring-2 focus:ring-[#0A8571]/20 focus:border-[#0A8571]"
                 />
               </div>
               <div>
@@ -251,7 +251,7 @@ export default function GuestDonateModal({
                   value={donorEmail}
                   onChange={(e) => setDonorEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
+                  className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0E1C31] focus:outline-none focus:ring-2 focus:ring-[#0A8571]/20 focus:border-[#0A8571]"
                 />
               </div>
             </div>
@@ -269,8 +269,8 @@ export default function GuestDonateModal({
                     onClick={() => setAmountInr(amt)}
                     className={`min-h-[40px] rounded-xl text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
                       amountInr === amt
-                        ? 'bg-[#0F766E] border-[#0F766E] text-white'
-                        : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#0F172A] hover:bg-[#F1F5F9]'
+                        ? 'bg-[#0A8571] border-[#0A8571] text-white'
+                        : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#0E1C31] hover:bg-[#F1F5F9]'
                     }`}
                   >
                     ₹{amt.toLocaleString()}
@@ -283,7 +283,7 @@ export default function GuestDonateModal({
                 min={100}
                 value={amountInr || ''}
                 onChange={(e) => setAmountInr(Math.max(0, Number(e.target.value)))}
-                className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm font-semibold tabular-nums text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
+                className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm font-semibold tabular-nums text-[#0E1C31] focus:outline-none focus:ring-2 focus:ring-[#0A8571]/20 focus:border-[#0A8571]"
               />
             </div>
 
@@ -299,7 +299,7 @@ export default function GuestDonateModal({
                 {!user && (
                   <Link
                     href={`/login?redirect=${encodeURIComponent(campaignPath)}`}
-                    className="inline-flex items-center gap-1 font-semibold text-[#0F766E] underline pl-6"
+                    className="inline-flex items-center gap-1 font-semibold text-[#0A8571] underline pl-6"
                   >
                     Sign in to continue &rarr;
                   </Link>
@@ -311,7 +311,7 @@ export default function GuestDonateModal({
               type="button"
               onClick={handleRazorpayGuestFlow}
               disabled={isProcessing}
-              className="w-full min-h-[44px] bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white py-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+              className="w-full min-h-[44px] bg-[#0A8571] hover:bg-[#076B5B] disabled:opacity-50 text-white py-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
             >
               <Lock className="w-3.5 h-3.5" />
               <span>

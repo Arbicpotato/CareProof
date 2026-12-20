@@ -198,8 +198,8 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
       <div className="surface-card p-6 rounded-2xl space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] pb-4">
           <div>
-            <h2 className="text-lg font-bold text-[#111827] flex items-center gap-2">
-              <Stethoscope className="w-5 h-5 text-[#0F766E]" />
+            <h2 className="text-lg font-bold text-[#0E1C31] flex items-center gap-2">
+              <Stethoscope className="w-5 h-5 text-[#0A8571]" />
               <span>Doctor Consultation Workspace &amp; AI SOAP Drafter</span>
             </h2>
             <p className="text-xs text-[#6B7280] mt-0.5">
@@ -210,7 +210,7 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
             type="button"
             onClick={handleDraftSoap}
             disabled={isDrafting}
-            className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0"
+            className="px-4 py-2 rounded-xl bg-[#0A8571] hover:bg-[#076B5B] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0"
           >
             {isDrafting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
             <span>{isDrafting ? "Drafting SOAP..." : "AI Draft SOAP Note"}</span>
@@ -223,21 +223,21 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
             placeholder="Patient Name (e.g. Aarav Sharma)"
             value={patientName}
             onChange={(e) => setPatientName(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-xs outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-xs outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
           <input
             type="text"
             placeholder="Patient UID (optional, defaults to current)"
             value={patientUid}
             onChange={(e) => setPatientUid(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-xs outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-xs outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
           <input
             type="text"
             placeholder="ICD-10 Code (e.g. I25.1)"
             value={diagnosisIcd10}
             onChange={(e) => setDiagnosisIcd10(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-xs font-mono outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-xs font-mono outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
         </div>
 
@@ -247,14 +247,14 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
             placeholder="Chief Complaint (e.g. Fever & cough x 4 days)"
             value={chiefComplaint}
             onChange={(e) => setChiefComplaint(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-xs outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-xs outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
           <input
             type="text"
             placeholder="Quick Raw Consultation Notes for AI Drafter..."
             value={rawNotes}
             onChange={(e) => setRawNotes(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-xs outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-xs outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
         </div>
 
@@ -264,28 +264,28 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
             placeholder="History of Present Illness (Subjective)"
             value={hpi}
             onChange={(e) => setHpi(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-white text-xs outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-white text-xs outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
           <textarea
             rows={3}
             placeholder="Examination Findings (Objective)"
             value={examination}
             onChange={(e) => setExamination(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-white text-xs outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-white text-xs outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
           <textarea
             rows={3}
             placeholder="Clinical Assessment"
             value={assessment}
             onChange={(e) => setAssessment(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-white text-xs outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-white text-xs outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
           <textarea
             rows={3}
             placeholder="Treatment & Follow-Up Plan"
             value={plan}
             onChange={(e) => setPlan(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-white text-xs outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-white text-xs outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
         </div>
 
@@ -294,7 +294,7 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
             type="button"
             disabled={isSaving}
             onClick={() => handleSaveEncounter(false)}
-            className="px-4 py-2 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0E1C31] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <FilePlus2 className="w-3.5 h-3.5" />
             <span>Save Draft</span>
@@ -303,7 +303,7 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
             type="button"
             disabled={isSaving}
             onClick={() => handleSaveEncounter(true)}
-            className="px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#0A8571] hover:bg-[#076B5B] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>Approve &amp; Sign Official Record</span>
@@ -314,8 +314,8 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
       {/* Quick Diagnostic & e-Rx Dispatch */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="surface-card p-5 rounded-2xl space-y-3">
-          <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
-            <FlaskConical className="w-4 h-4 text-[#0F766E]" />
+          <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+            <FlaskConical className="w-4 h-4 text-[#0A8571]" />
             <span>Order Diagnostic Test</span>
           </h3>
           <div className="flex flex-wrap gap-2">
@@ -337,7 +337,7 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
             <button
               type="button"
               onClick={handleQuickLabOrder}
-              className="px-4 py-2 rounded-xl bg-[#0F172A] text-white text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#0E1C31] text-white text-xs font-semibold cursor-pointer"
             >
               Send to Lab
             </button>
@@ -345,8 +345,8 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
         </div>
 
         <div className="surface-card p-5 rounded-2xl space-y-3">
-          <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
-            <Pill className="w-4 h-4 text-[#0F766E]" />
+          <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+            <Pill className="w-4 h-4 text-[#0A8571]" />
             <span>Send Digital e-Prescription</span>
           </h3>
           <div className="flex flex-wrap gap-2">
@@ -373,7 +373,7 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
             <button
               type="button"
               onClick={handleQuickRx}
-              className="px-4 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#0A8571] text-white text-xs font-semibold cursor-pointer"
             >
               Send to Pharmacy
             </button>
@@ -383,7 +383,7 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
 
       {/* Recent Encounters */}
       <div className="surface-card p-5 rounded-2xl space-y-3">
-        <h3 className="text-sm font-bold text-[#111827]">Recent Clinical Encounters ({encounters.length})</h3>
+        <h3 className="text-sm font-bold text-[#0E1C31]">Recent Clinical Encounters ({encounters.length})</h3>
         {encounters.length === 0 ? (
           <p className="text-xs text-[#6B7280]">No encounters recorded yet.</p>
         ) : (
@@ -391,7 +391,7 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
             {encounters.slice(0, 6).map((enc) => (
               <div key={enc.id} className="p-3 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-xs flex flex-wrap justify-between gap-2">
                 <div>
-                  <span className="font-bold text-[#111827]">{enc.patientName}</span>
+                  <span className="font-bold text-[#0E1C31]">{enc.patientName}</span>
                   <span className="text-[#6B7280] ml-2">({enc.diagnosisIcd10}) · {enc.chiefComplaint}</span>
                 </div>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ${enc.status === "approved" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
@@ -405,7 +405,7 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
 
       {/* Doctor-to-Nurse Care Tasks & Referrals */}
       <div className="surface-card p-5 rounded-2xl space-y-3">
-        <h3 className="text-sm font-bold text-[#111827]">Assign Nursing Task / Department Referral</h3>
+        <h3 className="text-sm font-bold text-[#0E1C31]">Assign Nursing Task / Department Referral</h3>
         <div className="flex flex-wrap gap-2 text-xs">
           <select
             value={taskKind}
@@ -441,7 +441,7 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
           <button
             type="button"
             onClick={handleAssignCareTask}
-            className="px-4 py-2 rounded-xl bg-[#0F766E] text-white font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#0A8571] text-white font-semibold cursor-pointer"
           >
             Assign
           </button>

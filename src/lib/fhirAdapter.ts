@@ -102,7 +102,7 @@ export function toFhirBundle(params: {
     timestamp: new Date().toISOString(),
     meta: {
       profile: ["https://nrces.in/ndhm/fhir/r4/StructureDefinition/DocumentBundle"],
-      source: "MediTrust AI (ABDM-Ready Export)",
+      source: "CareProof AI (ABDM-Ready Export)",
     },
     entry,
   };

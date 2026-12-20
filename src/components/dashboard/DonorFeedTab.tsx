@@ -241,14 +241,14 @@ export default function DonorFeedTab({
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: "MediTrust",
+        name: "CareProof",
         description: `Support for ${selectedCampaign.patientName}`,
         order_id: orderData.orderId,
         prefill: {
           name: donorName,
           email: donorEmail,
         },
-        theme: { color: "#0F766E" },
+        theme: { color: "#0A8571" },
         handler: async (response: {
           razorpay_order_id: string;
           razorpay_payment_id: string;
@@ -350,7 +350,7 @@ export default function DonorFeedTab({
               placeholder="Search by diagnosis, hospital name, or patient..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F766E] text-sm transition-colors"
+              className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A8571] text-sm transition-colors"
             />
           </div>
 
@@ -372,8 +372,8 @@ export default function DonorFeedTab({
                         : level === "Moderate"
                           ? "bg-amber-600 text-white"
                           : level === "Stable"
-                            ? "bg-[#059669] text-white"
-                            : "bg-[#111827] text-white"
+                            ? "bg-[#0FA38A] text-white"
+                            : "bg-[#0E1C31] text-white"
                       : "bg-[#F3F1EC] text-[#4B5563] hover:bg-[#E5E7EB]"
                   }`}
                 >
@@ -388,7 +388,7 @@ export default function DonorFeedTab({
         {filteredCampaigns.length === 0 ? (
           <div className="surface-card p-12 rounded-2xl text-center space-y-3">
             <Search className="w-10 h-10 mx-auto text-[#9CA3AF]" />
-            <h3 className="text-base font-semibold text-[#0F172A]">
+            <h3 className="text-base font-semibold text-[#0E1C31]">
               {campaigns.length === 0 ? "No active campaigns in Firestore yet" : "No matching campaigns"}
             </h3>
             <p className="text-xs text-[#64748B] max-w-md mx-auto">
@@ -401,7 +401,7 @@ export default function DonorFeedTab({
                 <button
                   type="button"
                   onClick={() => setActiveTab("patient")}
-                  className="px-4 py-2 bg-[#0F766E] hover:bg-[#115E59] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 bg-[#0A8571] hover:bg-[#076B5B] text-white rounded-lg text-xs font-semibold cursor-pointer"
                 >
                   Create Appeal
                 </button>
@@ -429,12 +429,12 @@ export default function DonorFeedTab({
                             ? "bg-rose-50 text-rose-700 border-rose-200"
                             : urgencyCat.label === "Moderate"
                               ? "bg-amber-50 text-amber-700 border-amber-200"
-                              : "bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]"
+                              : "bg-[#ECFDF5] text-[#0FA38A] border-[#A7F3D0]"
                         }`}
                       >
                         {urgencyCat.label} Priority
                       </span>
-                      <span className="text-[11px] font-mono font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                      <span className="text-[11px] font-mono font-semibold text-[#0A8571] bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
                         <ShieldCheck className="w-3.5 h-3.5" />
                         {trustScore}% Trust
                       </span>
@@ -452,7 +452,7 @@ export default function DonorFeedTab({
                           </span>
                         )}
                       </div>
-                      <h3 className="font-semibold text-base text-[#111827] mt-2.5 line-clamp-2 leading-snug">
+                      <h3 className="font-semibold text-base text-[#0E1C31] mt-2.5 line-clamp-2 leading-snug">
                         {c.title}
                       </h3>
                       <p className="text-xs text-[#6B7280] mt-1 flex items-center gap-1.5">
@@ -467,32 +467,32 @@ export default function DonorFeedTab({
 
                     <div className="space-y-3">
                       <div>
-                        <div className="flex justify-between text-xs font-semibold text-[#111827] mb-1.5 tabular-nums">
+                        <div className="flex justify-between text-xs font-semibold text-[#0E1C31] mb-1.5 tabular-nums">
                           <span>Raised: ₹{c.raisedAmount.toLocaleString()}</span>
-                          <span className="text-[#0F766E]">{percentRaised}%</span>
+                          <span className="text-[#0A8571]">{percentRaised}%</span>
                         </div>
                         <div className="w-full bg-[#F3F1EC] h-2 rounded-full overflow-hidden">
                           <div
-                            className="bg-[#0F766E] h-full rounded-full transition-all duration-500"
+                            className="bg-[#0A8571] h-full rounded-full transition-all duration-500"
                             style={{ width: `${Math.min(100, percentRaised)}%` }}
                           />
                         </div>
                         <div className="flex justify-between text-[11px] text-[#6B7280] mt-1.5 tabular-nums">
                           <span>Goal: ₹{c.targetAmount.toLocaleString()}</span>
-                          <span className="font-medium text-[#111827]">{c.daysLeft} days left</span>
+                          <span className="font-medium text-[#0E1C31]">{c.daysLeft} days left</span>
                         </div>
                       </div>
 
                       <div className="bg-[#FAF9F6] border border-[#E5E7EB] p-3 rounded-xl text-[11px] text-[#4B5563] leading-snug flex items-start gap-2">
-                        <Sparkles className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+                        <Sparkles className="w-4 h-4 text-[#0A8571] shrink-0 mt-0.5" />
                         <div>
-                          <span className="font-semibold text-[#111827] block">AI Funding Projection</span>
+                          <span className="font-semibold text-[#0E1C31] block">AI Funding Projection</span>
                           {predictFundingVelocityEwma(c, donors)}
                         </div>
                       </div>
 
                       <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono text-center">
-                        <div className="py-1 rounded bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]">
+                        <div className="py-1 rounded bg-[#F0FDFA] text-[#0A8571] border border-[#CCFBF1]">
                           30% Intake
                         </div>
                         <div className="py-1 rounded bg-[#FAF9F6] text-[#6B7280] border border-[#E5E7EB]">
@@ -508,14 +508,14 @@ export default function DonorFeedTab({
                       <button
                         type="button"
                         onClick={() => setSelectedCampaign(c)}
-                        className="flex-1 bg-[#F3F1EC] hover:bg-[#E5E7EB] text-[#111827] py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                        className="flex-1 bg-[#F3F1EC] hover:bg-[#E5E7EB] text-[#0E1C31] py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                       >
                         Details &amp; Audits
                       </button>
                       <button
                         type="button"
                         onClick={() => openDonationModal(c)}
-                        className="flex-1 bg-[#0F766E] hover:bg-[#115E59] text-white py-2.5 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                        className="flex-1 bg-[#0A8571] hover:bg-[#076B5B] text-white py-2.5 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
                       >
                         Donate Now
                       </button>
@@ -535,7 +535,7 @@ export default function DonorFeedTab({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 overflow-y-auto bg-[#111827]/60 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 overflow-y-auto bg-[#0E1C31]/60 backdrop-blur-xs flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.97, y: 8 }}
@@ -546,14 +546,14 @@ export default function DonorFeedTab({
               <button
                 type="button"
                 onClick={() => setSelectedCampaign(null)}
-                className="absolute right-5 top-5 p-2 text-[#6B7280] hover:text-[#111827] rounded-xl hover:bg-[#F3F1EC] transition-colors cursor-pointer"
+                className="absolute right-5 top-5 p-2 text-[#6B7280] hover:text-[#0E1C31] rounded-xl hover:bg-[#F3F1EC] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
 
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="text-[11px] font-semibold bg-[#F0FDFA] text-[#0F766E] px-2.5 py-0.5 rounded-full border border-[#CCFBF1] inline-flex items-center gap-1">
+                  <span className="text-[11px] font-semibold bg-[#F0FDFA] text-[#0A8571] px-2.5 py-0.5 rounded-full border border-[#CCFBF1] inline-flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     {calculateTrustScore(selectedCampaign)}% Trust
                   </span>
@@ -565,7 +565,7 @@ export default function DonorFeedTab({
                     {getUrgencyCategory(calculateUrgencyScore(selectedCampaign)).label} Priority
                   </span>
                 </div>
-                <h3 className="text-lg font-bold text-[#111827] leading-snug pr-8">{selectedCampaign.title}</h3>
+                <h3 className="text-lg font-bold text-[#0E1C31] leading-snug pr-8">{selectedCampaign.title}</h3>
                 <span className="text-xs text-[#6B7280] flex items-center gap-1.5 mt-1">
                   <Building2 className="w-3.5 h-3.5" />
                   {selectedCampaign.hospitalName}
@@ -573,13 +573,13 @@ export default function DonorFeedTab({
               </div>
 
               <div className="space-y-1.5">
-                <span className="text-xs font-semibold text-[#111827] block">Case Appeal Summary</span>
+                <span className="text-xs font-semibold text-[#0E1C31] block">Case Appeal Summary</span>
                 <p className="text-xs text-[#4B5563] leading-relaxed bg-[#FAF9F6] p-4 rounded-xl border border-[#E5E7EB]">
                   &ldquo;{selectedCampaign.story}&rdquo;
                 </p>
               </div>
 
-              <div className="bg-[#0B1120] text-white p-5 rounded-2xl space-y-4 font-mono">
+              <div className="bg-[#0A1526] text-white p-5 rounded-2xl space-y-4 font-mono">
                 <div className="flex items-center gap-2 border-b border-slate-800 pb-2.5">
                   <Sparkles className="w-4 h-4 text-teal-400" />
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-teal-300">
@@ -626,9 +626,9 @@ export default function DonorFeedTab({
                 </div>
               </div>
 
-              <div className="bg-[#FAF9F6] border border-[#E5E7EB] p-5 rounded-2xl text-[#111827] space-y-4">
+              <div className="bg-[#FAF9F6] border border-[#E5E7EB] p-5 rounded-2xl text-[#0E1C31] space-y-4">
                 <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-2.5">
-                  <div className="flex items-center gap-2 text-[#0F766E]">
+                  <div className="flex items-center gap-2 text-[#0A8571]">
                     <ShieldCheck className="w-4 h-4" />
                     <span className="text-xs font-mono font-semibold uppercase tracking-wider">RAG AI Medical Claims Auditor</span>
                   </div>
@@ -642,7 +642,7 @@ export default function DonorFeedTab({
                     <div className="grid grid-cols-2 gap-3.5">
                       <div className="bg-white border border-[#E5E7EB] p-3 rounded-xl text-center">
                         <span className="text-[10px] font-mono text-[#6B7280] block uppercase">AI Trust Index</span>
-                        <span className="text-xl font-bold text-[#059669] block mt-1 tabular-nums">
+                        <span className="text-xl font-bold text-[#0FA38A] block mt-1 tabular-nums">
                           {selectedCampaign.aiTrustScore}%
                         </span>
                       </div>
@@ -652,7 +652,7 @@ export default function DonorFeedTab({
                           className={`text-xl font-bold block mt-1 tabular-nums ${
                             selectedCampaign.aiFraudProbability && selectedCampaign.aiFraudProbability > 30
                               ? "text-rose-600"
-                              : "text-[#0F766E]"
+                              : "text-[#0A8571]"
                           }`}
                         >
                           {selectedCampaign.aiFraudProbability || 0}%
@@ -661,7 +661,7 @@ export default function DonorFeedTab({
                     </div>
 
                     <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] text-xs leading-relaxed space-y-1.5">
-                      <div className="text-[#0F766E] font-semibold">Clinical Alignment Audit Report</div>
+                      <div className="text-[#0A8571] font-semibold">Clinical Alignment Audit Report</div>
                       <p className="text-[#4B5563]">
                         &ldquo;{selectedCampaign.aiAuditReport || "Approved by AI auditor without clinical anomalies."}&rdquo;
                       </p>
@@ -671,7 +671,7 @@ export default function DonorFeedTab({
                       type="button"
                       onClick={() => runRAGAudit(selectedCampaign)}
                       disabled={isAuditing}
-                      className="w-full bg-white hover:bg-[#F3F1EC] text-[#0F766E] py-2.5 rounded-xl text-xs font-semibold transition-colors border border-[#E5E7EB] flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full bg-white hover:bg-[#F3F1EC] text-[#0A8571] py-2.5 rounded-xl text-xs font-semibold transition-colors border border-[#E5E7EB] flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isAuditing ? "animate-spin" : ""}`} />
                       <span>{isAuditing ? "Re-Auditing..." : "Run RAG Auditor Re-Scan"}</span>
@@ -692,7 +692,7 @@ export default function DonorFeedTab({
                         value={auditText}
                         onChange={(e) => setAuditText(e.target.value)}
                         placeholder="Leave empty to auto-extract clinical records..."
-                        className="w-full bg-white text-[#111827] border border-[#E5E7EB] p-2.5 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
+                        className="w-full bg-white text-[#0E1C31] border border-[#E5E7EB] p-2.5 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571]/20 focus:border-[#0A8571]"
                       />
                     </div>
 
@@ -700,7 +700,7 @@ export default function DonorFeedTab({
                       type="button"
                       onClick={() => runRAGAudit(selectedCampaign)}
                       disabled={isAuditing}
-                      className="w-full bg-[#0F766E] hover:bg-[#115E59] text-white py-3 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                      className="w-full bg-[#0A8571] hover:bg-[#076B5B] text-white py-3 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                     >
                       {isAuditing ? (
                         <>
@@ -722,14 +722,14 @@ export default function DonorFeedTab({
                 <button
                   type="button"
                   onClick={() => setSelectedCampaign(null)}
-                  className="flex-1 bg-[#F3F1EC] hover:bg-[#E5E7EB] text-[#111827] py-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                  className="flex-1 bg-[#F3F1EC] hover:bg-[#E5E7EB] text-[#0E1C31] py-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Close
                 </button>
                 <button
                   type="button"
                   onClick={() => openDonationModal(selectedCampaign)}
-                  className="flex-1 bg-[#0F766E] hover:bg-[#115E59] text-white py-3 rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+                  className="flex-1 bg-[#0A8571] hover:bg-[#076B5B] text-white py-3 rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer"
                 >
                   Proceed to Donate
                 </button>
@@ -746,7 +746,7 @@ export default function DonorFeedTab({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 overflow-y-auto bg-[#111827]/60 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 overflow-y-auto bg-[#0E1C31]/60 backdrop-blur-xs flex items-center justify-center p-4"
           >
             <style
               dangerouslySetInnerHTML={{
@@ -779,7 +779,7 @@ export default function DonorFeedTab({
                     setSelectedCampaign(null);
                     setIsReceiptView(false);
                   }}
-                  className="absolute right-5 top-5 p-2 text-[#6B7280] hover:text-[#111827] rounded-xl hover:bg-[#F3F1EC] transition-colors cursor-pointer"
+                  className="absolute right-5 top-5 p-2 text-[#6B7280] hover:text-[#0E1C31] rounded-xl hover:bg-[#F3F1EC] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -787,9 +787,9 @@ export default function DonorFeedTab({
 
               {isSuccessAnimation ? (
                 <div className="py-10 text-center space-y-4 flex flex-col items-center">
-                  <Loader2 className="w-10 h-10 text-[#0F766E] animate-spin" />
+                  <Loader2 className="w-10 h-10 text-[#0A8571] animate-spin" />
                   <div className="space-y-1">
-                    <h3 className="text-sm font-bold text-[#0F172A] uppercase tracking-wider font-mono">
+                    <h3 className="text-sm font-bold text-[#0E1C31] uppercase tracking-wider font-mono">
                       Confirming Payment
                     </h3>
                     <p className="text-xs text-[#64748B]">
@@ -802,7 +802,7 @@ export default function DonorFeedTab({
                   {thankYouBanner && (
                     <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl p-4 text-xs text-[#065F46] space-y-1">
                       <div className="font-semibold flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#059669]" />
+                        <CheckCircle2 className="w-4 h-4 text-[#0FA38A]" />
                         <span>Thank You for Your Contribution!</span>
                       </div>
                       <p className="leading-relaxed">{thankYouBanner}</p>
@@ -813,10 +813,10 @@ export default function DonorFeedTab({
                       )}
                     </div>
                   )}
-                  <div className="print-receipt-only border border-dashed border-[#D1D5DB] rounded-2xl p-6 bg-[#FAF9F6] space-y-5 text-[#111827]">
+                  <div className="print-receipt-only border border-dashed border-[#D1D5DB] rounded-2xl p-6 bg-[#FAF9F6] space-y-5 text-[#0E1C31]">
                     <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-4">
                       <div>
-                        <h4 className="text-sm font-bold text-[#111827]">MediTrust Sample Receipt</h4>
+                        <h4 className="text-sm font-bold text-[#0E1C31]">CareProof Sample Receipt</h4>
                         <span className="text-[10px] font-mono text-[#6B7280] uppercase">
                           Payment Verified
                         </span>
@@ -829,7 +829,7 @@ export default function DonorFeedTab({
                     <div className="space-y-3 text-xs">
                       <div className="flex justify-between border-b border-[#E5E7EB] pb-1.5 items-center">
                         <span className="text-[#6B7280]">Payment Reference</span>
-                        <span className="font-mono font-semibold text-[11px] text-[#0F766E]">
+                        <span className="font-mono font-semibold text-[11px] text-[#0A8571]">
                           {latestTxHash.slice(0, 18)}...
                         </span>
                       </div>
@@ -853,7 +853,7 @@ export default function DonorFeedTab({
                       </div>
                       <div className="flex justify-between border-b border-[#E5E7EB] pb-1.5 tabular-nums">
                         <span className="text-[#6B7280]">Amount</span>
-                        <span className="text-sm font-bold text-[#0F766E]">₹{donationAmount.toLocaleString()}</span>
+                        <span className="text-sm font-bold text-[#0A8571]">₹{donationAmount.toLocaleString()}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-[#6B7280]">Channel</span>
@@ -864,7 +864,7 @@ export default function DonorFeedTab({
                     {latestReceiptId && (
                       <div className="border-t border-[#E5E7EB] pt-4 flex items-center justify-between gap-4">
                         <div className="space-y-1">
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-[#0F766E] font-semibold block">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-[#0A8571] font-semibold block">
                             QR-Verified Sample Receipt
                           </span>
                           <p className="text-[11px] text-[#6B7280] leading-snug">
@@ -873,7 +873,7 @@ export default function DonorFeedTab({
                           <Link
                             href={`/verify/${encodeURIComponent(latestReceiptId)}`}
                             target="_blank"
-                            className="text-[11px] font-semibold text-[#0F766E] hover:underline inline-flex items-center gap-1"
+                            className="text-[11px] font-semibold text-[#0A8571] hover:underline inline-flex items-center gap-1"
                           >
                             <span>Verify {latestReceiptId}</span>
                             <ExternalLink className="w-3 h-3" />
@@ -901,14 +901,14 @@ export default function DonorFeedTab({
                         setSelectedCampaign(null);
                         setIsReceiptView(false);
                       }}
-                      className="flex-1 bg-[#F3F1EC] hover:bg-[#E5E7EB] text-[#111827] py-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                      className="flex-1 bg-[#F3F1EC] hover:bg-[#E5E7EB] text-[#0E1C31] py-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                     >
                       Close
                     </button>
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="flex-1 bg-[#0F766E] hover:bg-[#115E59] text-white py-3 rounded-xl text-xs font-semibold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="flex-1 bg-[#0A8571] hover:bg-[#076B5B] text-white py-3 rounded-xl text-xs font-semibold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Printer className="w-4 h-4" />
                       <span>Print Receipt</span>
@@ -924,7 +924,7 @@ export default function DonorFeedTab({
                   className="space-y-4"
                 >
                   <div>
-                    <h3 className="text-base font-bold text-[#111827]">Secure Medical Contribution</h3>
+                    <h3 className="text-base font-bold text-[#0E1C31]">Secure Medical Contribution</h3>
                     <p className="text-xs text-[#6B7280] mt-0.5">
                       Paid through Razorpay. Payments are not held in escrow.
                     </p>
@@ -933,9 +933,9 @@ export default function DonorFeedTab({
                   <div className="bg-[#FAF9F6] border border-[#E5E7EB] p-3.5 rounded-xl text-xs flex justify-between items-center">
                     <div>
                       <span className="text-[#6B7280] block font-mono uppercase text-[10px]">Recipient</span>
-                      <span className="font-semibold text-[#111827] block mt-0.5">{selectedCampaign.patientName}</span>
+                      <span className="font-semibold text-[#0E1C31] block mt-0.5">{selectedCampaign.patientName}</span>
                     </div>
-                    <span className="text-xs font-bold text-[#0F766E] bg-white border border-[#E5E7EB] px-3 py-1 rounded-full tabular-nums">
+                    <span className="text-xs font-bold text-[#0A8571] bg-white border border-[#E5E7EB] px-3 py-1 rounded-full tabular-nums">
                       ₹{donationAmount.toLocaleString()}
                     </span>
                   </div>
@@ -971,7 +971,7 @@ export default function DonorFeedTab({
                         value={donorName}
                         onChange={(e) => setDonorName(e.target.value)}
                         required
-                        className="w-full px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
                       />
                     </div>
                     <div>
@@ -981,7 +981,7 @@ export default function DonorFeedTab({
                         value={donationAmount || ""}
                         onChange={(e) => setDonationAmount(Number(e.target.value))}
                         required
-                        className="w-full px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E] font-semibold tabular-nums"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571] font-semibold tabular-nums"
                       />
                     </div>
                   </div>
@@ -996,7 +996,7 @@ export default function DonorFeedTab({
                       value={donorEmail}
                       onChange={(e) => setDonorEmail(e.target.value)}
                       required
-                      className="w-full px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                      className="w-full px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
                     />
                   </div>
 
@@ -1008,8 +1008,8 @@ export default function DonorFeedTab({
                         onClick={() => setDonationAmount(amt)}
                         className={`py-2 rounded-lg text-xs font-semibold transition-colors border cursor-pointer tabular-nums ${
                           donationAmount === amt
-                            ? "bg-[#0F766E] border-[#0F766E] text-white"
-                            : "bg-[#FAF9F6] border-[#E5E7EB] text-[#111827] hover:bg-[#F3F1EC]"
+                            ? "bg-[#0A8571] border-[#0A8571] text-white"
+                            : "bg-[#FAF9F6] border-[#E5E7EB] text-[#0E1C31] hover:bg-[#F3F1EC]"
                         }`}
                       >
                         ₹{amt.toLocaleString()}
@@ -1019,8 +1019,8 @@ export default function DonorFeedTab({
 
                   <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 space-y-3">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#0F172A]">Razorpay Verified Checkout</span>
-                      <span className="font-mono text-[11px] text-[#0F766E]">UPI · Cards · NetBanking</span>
+                      <span className="font-semibold text-[#0E1C31]">Razorpay Verified Checkout</span>
+                      <span className="font-mono text-[11px] text-[#0A8571]">UPI · Cards · NetBanking</span>
                     </div>
                     <p className="text-[11px] text-[#64748B] leading-relaxed">
                       Opens the official Razorpay payment modal, verifies the HMAC signature on the server, and emails your sample receipt automatically.
@@ -1029,7 +1029,7 @@ export default function DonorFeedTab({
                       type="button"
                       onClick={processRazorpayDonation}
                       disabled={isRazorpayLoading}
-                      className="w-full bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white py-3 rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+                      className="w-full bg-[#0A8571] hover:bg-[#076B5B] disabled:opacity-50 text-white py-3 rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
                     >
                       <Lock className="w-3.5 h-3.5" />
                       <span>{isRazorpayLoading ? "Initializing Razorpay..." : `Pay ₹${donationAmount.toLocaleString()} with Razorpay`}</span>

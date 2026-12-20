@@ -9,7 +9,7 @@ interface FraudRingGraphSvgProps {
 }
 
 const NODE_COLORS: Record<FraudGraphNode["type"], string> = {
-  campaign: "#0F766E",
+  campaign: "#0A8571",
   phone: "#D97706",
   donor: "#2563EB",
   hospital: "#475569",
@@ -54,14 +54,14 @@ export default function FraudRingGraphSvg({ nodes, edges }: FraudRingGraphSvgPro
   if (nodes.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-[#E5E7EB] bg-[#0B1120] p-3 space-y-2.5 text-white">
+    <div className="rounded-xl border border-[#E5E7EB] bg-[#0A1526] p-3 space-y-2.5 text-white">
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <span className="font-mono font-semibold text-teal-300">
           Interactive Entity-Link Graph ({nodes.length} nodes · {edges.length} edges)
         </span>
         <div className="flex flex-wrap items-center gap-3 text-[10px] text-slate-300">
           <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#0F766E]" /> Appeal
+            <span className="w-2.5 h-2.5 rounded-full bg-[#0A8571]" /> Appeal
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="w-2.5 h-2.5 rounded-full bg-[#D97706]" /> Phone
@@ -80,7 +80,7 @@ export default function FraudRingGraphSvg({ nodes, edges }: FraudRingGraphSvgPro
 
       <svg
         viewBox={`0 0 ${layout.width} ${layout.height}`}
-        className="w-full h-64 rounded-lg bg-[#0F172A]/80 border border-slate-800"
+        className="w-full h-64 rounded-lg bg-[#0E1C31]/80 border border-slate-800"
       >
         {edges.map((e, idx) => {
           const p1 = layout.positions.get(e.source);

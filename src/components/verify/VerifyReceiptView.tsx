@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { Logo } from '@/components/brand/Logo';
 import Link from 'next/link';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -44,19 +45,15 @@ export default function VerifyReceiptView({ receiptId }: { receiptId: string }) 
   }, [receiptId]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0E1C31] flex flex-col">
       <header className="bg-white border-b border-[#E2E8F0] h-16 px-4 sm:px-8 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2.5">
-          <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <rect width="32" height="32" rx="7" fill="#0F766E" />
-            <path d="M16 8V24M8 16H24" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
-          </svg>
-          <span className="text-base font-bold tracking-tight text-[#0F172A]">MediTrust</span>
+          <Logo markSize={26} />
         </Link>
 
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E] hover:text-[#115E59]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A8571] hover:text-[#076B5B]"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Clinical Console</span>
@@ -66,7 +63,7 @@ export default function VerifyReceiptView({ receiptId }: { receiptId: string }) 
       <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-12">
         {loading ? (
           <div className="surface-card rounded-2xl p-12 text-center space-y-3">
-            <Loader2 className="w-8 h-8 text-[#0F766E] animate-spin mx-auto" />
+            <Loader2 className="w-8 h-8 text-[#0A8571] animate-spin mx-auto" />
             <p className="text-xs font-mono text-[#64748B]">Verifying receipt in Firestore &amp; ledger...</p>
           </div>
         ) : !receipt ? (
@@ -74,13 +71,13 @@ export default function VerifyReceiptView({ receiptId }: { receiptId: string }) 
             <div className="w-12 h-12 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
               <AlertCircle className="w-6 h-6" />
             </div>
-            <h1 className="text-lg font-bold text-[#0F172A]">Receipt Not Found</h1>
+            <h1 className="text-lg font-bold text-[#0E1C31]">Receipt Not Found</h1>
             <p className="text-xs text-[#64748B] max-w-md mx-auto">
-              No receipt matching <span className="font-mono font-semibold text-[#0F172A]">{receiptId}</span> was found in the MediTrust registry.
+              No receipt matching <span className="font-mono font-semibold text-[#0E1C31]">{receiptId}</span> was found in the CareProof registry.
             </p>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F766E] text-white text-xs font-semibold"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0A8571] text-white text-xs font-semibold"
             >
               Return to Console
             </Link>
@@ -89,17 +86,17 @@ export default function VerifyReceiptView({ receiptId }: { receiptId: string }) 
           <div className="surface-card rounded-2xl p-7 sm:p-8 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#0FA38A] flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-6 h-6" />
                 </div>
                 <div>
-                  <span className="text-[11px] font-mono font-semibold text-[#059669] uppercase tracking-wider block">
+                  <span className="text-[11px] font-mono font-semibold text-[#0FA38A] uppercase tracking-wider block">
                     Sample Receipt (not for tax claims)
                   </span>
-                  <h1 className="text-lg font-bold text-[#0F172A]">{receipt.receiptId}</h1>
+                  <h1 className="text-lg font-bold text-[#0E1C31]">{receipt.receiptId}</h1>
                 </div>
               </div>
-              <span className="text-xs font-mono font-semibold px-3 py-1 rounded-full bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1] self-start sm:self-center">
+              <span className="text-xs font-mono font-semibold px-3 py-1 rounded-full bg-[#F0FDFA] text-[#0A8571] border border-[#CCFBF1] self-start sm:self-center">
                 {receipt.taxExemptionCode}
               </span>
             </div>
@@ -107,12 +104,12 @@ export default function VerifyReceiptView({ receiptId }: { receiptId: string }) 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 space-y-1">
                 <span className="text-[10px] font-mono uppercase text-[#64748B]">Donor / Supporter</span>
-                <p className="text-sm font-semibold text-[#0F172A]">{receipt.donorName}</p>
-                <p className="text-[11px] font-mono text-[#0F766E] uppercase">{receipt.paymentMethod}</p>
+                <p className="text-sm font-semibold text-[#0E1C31]">{receipt.donorName}</p>
+                <p className="text-[11px] font-mono text-[#0A8571] uppercase">{receipt.paymentMethod}</p>
               </div>
               <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 space-y-1">
                 <span className="text-[10px] font-mono uppercase text-[#64748B]">Contribution</span>
-                <p className="text-sm font-bold text-[#059669] tabular-nums">
+                <p className="text-sm font-bold text-[#0FA38A] tabular-nums">
                   ₹{receipt.amountInr.toLocaleString()}
                 </p>
                 <p className="text-[11px] text-[#64748B]">{new Date(receipt.timestamp).toLocaleString()}</p>
@@ -122,7 +119,7 @@ export default function VerifyReceiptView({ receiptId }: { receiptId: string }) 
             <div className="space-y-3 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-5">
               <div className="flex justify-between border-b border-[#E2E8F0] pb-2">
                 <span className="text-[#64748B]">Patient Beneficiary</span>
-                <span className="font-semibold text-[#0F172A]">
+                <span className="font-semibold text-[#0E1C31]">
                   {receipt.patientName} ({receipt.patientId})
                 </span>
               </div>
@@ -131,20 +128,20 @@ export default function VerifyReceiptView({ receiptId }: { receiptId: string }) 
                   <Building2 className="w-3.5 h-3.5" />
                   Hospital Billing Node
                 </span>
-                <span className="font-semibold text-[#0F172A]">{receipt.hospitalName}</span>
+                <span className="font-semibold text-[#0E1C31]">{receipt.hospitalName}</span>
               </div>
               <div className="flex justify-between border-b border-[#E2E8F0] pb-2 items-center">
                 <span className="text-[#64748B] inline-flex items-center gap-1">
                   <FileCheck2 className="w-3.5 h-3.5" />
                   ICD-10 Standard
                 </span>
-                <span className="font-mono font-semibold text-[#0F766E]">
+                <span className="font-mono font-semibold text-[#0A8571]">
                   {receipt.disease} ({receipt.icdCode})
                 </span>
               </div>
               <div className="flex justify-between items-center pt-1">
                 <span className="text-[#64748B]">Payment Reference</span>
-                <span className="font-mono text-[#0F766E] truncate max-w-[240px]">{receipt.txHash}</span>
+                <span className="font-mono text-[#0A8571] truncate max-w-[240px]">{receipt.txHash}</span>
               </div>
             </div>
 
@@ -152,14 +149,14 @@ export default function VerifyReceiptView({ receiptId }: { receiptId: string }) 
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex-1 py-2.5 bg-[#0F766E] hover:bg-[#115E59] text-white rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 py-2.5 bg-[#0A8571] hover:bg-[#076B5B] text-white rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Print Verified Certificate</span>
               </button>
               <Link
                 href="/dashboard"
-                className="px-5 py-2.5 bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F172A] rounded-xl text-xs font-semibold"
+                className="px-5 py-2.5 bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0E1C31] rounded-xl text-xs font-semibold"
               >
                 Console
               </Link>

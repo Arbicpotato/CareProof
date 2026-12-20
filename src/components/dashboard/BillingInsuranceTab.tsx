@@ -127,8 +127,8 @@ export default function BillingInsuranceTab({ showToast }: BillingInsuranceTabPr
     >
       <div className="surface-card p-6 rounded-2xl space-y-4">
         <div className="border-b border-[#E5E7EB] pb-3">
-          <h2 className="text-lg font-bold text-[#111827] flex items-center gap-2">
-            <Receipt className="w-5 h-5 text-[#0F766E]" />
+          <h2 className="text-lg font-bold text-[#0E1C31] flex items-center gap-2">
+            <Receipt className="w-5 h-5 text-[#0A8571]" />
             <span>Unified Hospital Billing &amp; Insurance Claims</span>
           </h2>
           <p className="text-xs text-[#6B7280] mt-0.5">
@@ -158,7 +158,7 @@ export default function BillingInsuranceTab({ showToast }: BillingInsuranceTabPr
             onChange={(e) => setAmountInr(Number(e.target.value))}
             className="w-28 px-3 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6]"
           />
-          <button type="submit" className="px-4 py-2 rounded-xl bg-[#0F766E] text-white font-semibold cursor-pointer">
+          <button type="submit" className="px-4 py-2 rounded-xl bg-[#0A8571] text-white font-semibold cursor-pointer">
             Create Invoice
           </button>
         </form>
@@ -191,12 +191,12 @@ export default function BillingInsuranceTab({ showToast }: BillingInsuranceTabPr
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="surface-card p-5 rounded-2xl space-y-3">
-          <h3 className="text-sm font-bold text-[#111827]">Itemized Invoices ({invoices.length})</h3>
+          <h3 className="text-sm font-bold text-[#0E1C31]">Itemized Invoices ({invoices.length})</h3>
           {invoices.map((inv) => (
             <div key={inv.id} className="p-3.5 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] space-y-2 text-xs">
-              <div className="flex justify-between font-bold text-[#111827]">
+              <div className="flex justify-between font-bold text-[#0E1C31]">
                 <span>{inv.invoiceNo} · {inv.patientName}</span>
-                <span className="font-mono text-[#0F766E]">₹{inv.totalAmountInr.toLocaleString()}</span>
+                <span className="font-mono text-[#0A8571]">₹{inv.totalAmountInr.toLocaleString()}</span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono uppercase text-[10px] px-2 py-0.5 rounded bg-white border border-[#E5E7EB]">
@@ -207,7 +207,7 @@ export default function BillingInsuranceTab({ showToast }: BillingInsuranceTabPr
                     <button
                       type="button"
                       onClick={() => markPaid(inv)}
-                      className="px-2.5 py-1 rounded-lg bg-[#0F766E] text-white font-semibold cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#0A8571] text-white font-semibold cursor-pointer"
                     >
                       Settle
                     </button>
@@ -215,7 +215,7 @@ export default function BillingInsuranceTab({ showToast }: BillingInsuranceTabPr
                   <button
                     type="button"
                     onClick={() => submitClaim(inv.id)}
-                    className="px-2.5 py-1 rounded-lg bg-[#0F172A] text-white font-semibold cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[#0E1C31] text-white font-semibold cursor-pointer"
                   >
                     File Claim
                   </button>
@@ -233,15 +233,15 @@ export default function BillingInsuranceTab({ showToast }: BillingInsuranceTabPr
         </div>
 
         <div className="surface-card p-5 rounded-2xl space-y-3">
-          <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#0F766E]" />
+          <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#0A8571]" />
             <span>Insurance Claims ({claims.length})</span>
           </h3>
           {claims.map((c) => (
             <div key={c.id} className="p-3.5 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] space-y-1.5 text-xs">
-              <div className="flex justify-between font-bold text-[#111827]">
+              <div className="flex justify-between font-bold text-[#0E1C31]">
                 <span>{c.claimNo} · {c.insurerName}</span>
-                <span className="font-mono uppercase text-[10px] text-[#0F766E]">{c.status}</span>
+                <span className="font-mono uppercase text-[10px] text-[#0A8571]">{c.status}</span>
               </div>
               <p className="text-[#475569]">
                 {c.patientName} · Policy {c.policyNumber} · ₹{c.claimedAmountInr.toLocaleString()}

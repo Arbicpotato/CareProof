@@ -29,7 +29,7 @@ export default function LeaderboardTab({ donors }: LeaderboardTabProps) {
     >
       <div className="lg:col-span-2 surface-card p-6 rounded-2xl space-y-6">
         <div>
-          <h2 className="text-lg font-bold text-[#111827]">Top Supporters Leaderboard</h2>
+          <h2 className="text-lg font-bold text-[#0E1C31]">Top Supporters Leaderboard</h2>
           <p className="text-xs text-[#6B7280] mt-1">Verified donors funding critical clinical interventions.</p>
         </div>
 
@@ -51,21 +51,21 @@ export default function LeaderboardTab({ donors }: LeaderboardTabProps) {
                     <span
                       className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-mono font-bold ${
                         index === 0
-                          ? "bg-[#0F766E] text-white"
+                          ? "bg-[#0A8571] text-white"
                           : isTop3
-                            ? "bg-[#111827] text-white"
+                            ? "bg-[#0E1C31] text-white"
                             : "bg-white border border-[#E5E7EB] text-[#4B5563]"
                       }`}
                     >
                       {rankLabel}
                     </span>
                     <div>
-                      <span className="font-semibold text-sm text-[#111827] block">{d.name}</span>
+                      <span className="font-semibold text-sm text-[#0E1C31] block">{d.name}</span>
                       <span className="text-[11px] text-[#6B7280] block">Verified Medical Supporter</span>
                     </div>
                   </div>
 
-                  <span className="text-base font-bold text-[#111827] tabular-nums">₹{d.amount.toLocaleString()}</span>
+                  <span className="text-base font-bold text-[#0E1C31] tabular-nums">₹{d.amount.toLocaleString()}</span>
                 </div>
               );
             })}
@@ -75,7 +75,7 @@ export default function LeaderboardTab({ donors }: LeaderboardTabProps) {
 
       <div className="surface-card p-6 rounded-2xl space-y-5">
         <div className="border-b border-[#E5E7EB] pb-3">
-          <h2 className="text-sm font-bold text-[#111827]">Recent Contributions</h2>
+          <h2 className="text-sm font-bold text-[#0E1C31]">Recent Contributions</h2>
           <p className="text-[11px] text-[#6B7280] mt-0.5">Live public donation activity</p>
         </div>
 
@@ -83,8 +83,8 @@ export default function LeaderboardTab({ donors }: LeaderboardTabProps) {
           {donors.slice(0, 6).map((d) => (
             <div key={d.id} className="border-b border-[#E5E7EB] pb-3 last:border-b-0 space-y-1">
               <div className="flex justify-between text-xs tabular-nums">
-                <span className="font-semibold text-[#111827]">{d.name}</span>
-                <span className="font-bold text-[#059669]">+₹{d.amount.toLocaleString()}</span>
+                <span className="font-semibold text-[#0E1C31]">{d.name}</span>
+                <span className="font-bold text-[#0FA38A]">+₹{d.amount.toLocaleString()}</span>
               </div>
               <p className="text-[11px] text-[#6B7280] line-clamp-1">{d.campaignTitle}</p>
               <span className="text-[10px] font-mono text-[#9CA3AF] block">

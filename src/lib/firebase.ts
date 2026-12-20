@@ -10,7 +10,7 @@ const hasFirebaseEnv = Boolean(
 
 if (!hasFirebaseEnv && typeof window !== 'undefined') {
   console.warn(
-    '[MediTrust] Missing NEXT_PUBLIC_FIREBASE_* environment variables. Falling back to default project configuration (careproof-7da0b).'
+    '[CareProof] Missing NEXT_PUBLIC_FIREBASE_* environment variables. Falling back to default project configuration (careproof-7da0b).'
   );
 }
 

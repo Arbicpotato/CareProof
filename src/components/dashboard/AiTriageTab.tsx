@@ -188,12 +188,12 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
     >
       <div className="surface-card p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-lg font-bold text-[#111827]">AI Emergency Triage &amp; 3D Organ Mapping</h2>
+          <h2 className="text-lg font-bold text-[#0E1C31]">AI Emergency Triage &amp; 3D Organ Mapping</h2>
           <p className="text-xs text-[#6B7280] mt-1">
             Compute ESI Level (1–5), red-flag alerts, ICD-10 coding, and auto-highlight the affected system on the 3D twin.
           </p>
         </div>
-        <span className="text-xs font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5">
+        <span className="text-xs font-semibold text-[#0A8571] bg-[#F0FDFA] border border-[#CCFBF1] px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
           <span>ESI Clinical AI Active</span>
         </span>
@@ -201,7 +201,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="surface-card p-6 rounded-2xl space-y-5">
-          <h3 className="text-xs font-mono font-bold text-[#111827] uppercase tracking-wider border-b border-[#E5E7EB] pb-3">
+          <h3 className="text-xs font-mono font-bold text-[#0E1C31] uppercase tracking-wider border-b border-[#E5E7EB] pb-3">
             Clinical Assessment Intake
           </h3>
 
@@ -215,7 +215,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                 placeholder="e.g. Aarav Sharma"
                 value={triagePatientName}
                 onChange={(e) => setTriagePatientName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
               />
             </div>
 
@@ -224,7 +224,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
               <select
                 value={triageDisease}
                 onChange={(e) => setTriageDisease(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E] bg-white"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571] bg-white"
               >
                 <option value="Acute Lymphoblastic Leukemia">Acute Lymphoblastic Leukemia (Oncology)</option>
                 <option value="Cardiac Bypass">Cardiac Bypass Surgery (Cardiology)</option>
@@ -293,7 +293,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                         ? "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
                         : isListening
                         ? "bg-rose-600 text-white cursor-pointer"
-                        : "bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1] cursor-pointer"
+                        : "bg-[#F0FDFA] text-[#0A8571] border border-[#CCFBF1] cursor-pointer"
                     }`}
                   >
                     <Mic className="w-3 h-3" />
@@ -311,14 +311,14 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                 placeholder="e.g. Crushing chest pain, SpO2 88%, BP 90/60"
                 value={triageSymptoms}
                 onChange={(e) => setTriageSymptoms(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                className="w-full px-3.5 py-2 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
               />
             </div>
 
             <div>
               <div className="flex justify-between text-[11px] font-semibold text-[#4B5563] mb-1.5 tabular-nums">
                 <span>Symptom Severity</span>
-                <span className="text-[#0F766E]">{triageSeverity} / 10</span>
+                <span className="text-[#0A8571]">{triageSeverity} / 10</span>
               </div>
               <input
                 type="range"
@@ -326,7 +326,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                 max={10}
                 value={triageSeverity}
                 onChange={(e) => setTriageSeverity(Number(e.target.value))}
-                className="w-full accent-[#0F766E] cursor-pointer"
+                className="w-full accent-[#0A8571] cursor-pointer"
               />
             </div>
 
@@ -336,7 +336,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                 <select
                   value={effectiveHospital}
                   onChange={(e) => setTriageHospital(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E] bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571] bg-white"
                 >
                   {hospitals.map((h) => (
                     <option key={h.id} value={h.name}>
@@ -350,18 +350,18 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                   placeholder="Enter hospital facility name"
                   value={triageHospital}
                   onChange={(e) => setTriageHospital(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
                 />
               )}
             </div>
 
             <label className="flex items-center justify-between p-3 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] cursor-pointer">
-              <span className="text-xs font-medium text-[#111827]">Zero-Knowledge Privacy Mask</span>
+              <span className="text-xs font-medium text-[#0E1C31]">Zero-Knowledge Privacy Mask</span>
               <input
                 type="checkbox"
                 checked={isZkAnonymous}
                 onChange={(e) => setIsZkAnonymous(e.target.checked)}
-                className="w-4 h-4 accent-[#0F766E] rounded cursor-pointer"
+                className="w-4 h-4 accent-[#0A8571] rounded cursor-pointer"
               />
             </label>
 
@@ -374,7 +374,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-3 bg-[#0A8571] hover:bg-[#076B5B] disabled:opacity-60 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
               {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
               <span>{isLoading ? "Running ESI Classification..." : "Run AI Triage Assessment"}</span>
@@ -388,14 +388,14 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
               <div className="flex flex-wrap justify-between items-start gap-3 border-b border-[#E5E7EB] pb-4">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2.5 py-1 bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] text-[11px] font-mono font-semibold rounded-md">
+                    <span className="px-2.5 py-1 bg-[#F0FDFA] border border-[#CCFBF1] text-[#0A8571] text-[11px] font-mono font-semibold rounded-md">
                       {triageResult.icdCode}
                     </span>
-                    <span className="px-2.5 py-1 bg-[#0F172A] text-white text-[11px] font-mono font-semibold rounded-md">
+                    <span className="px-2.5 py-1 bg-[#0E1C31] text-white text-[11px] font-mono font-semibold rounded-md">
                       ESI Level {triageResult.esiLevel}
                     </span>
                     <span className="px-2.5 py-1 bg-[#F1F5F9] text-[#334155] text-[11px] font-medium rounded-md inline-flex items-center gap-1">
-                      <Activity className="w-3 h-3 text-[#0F766E]" />
+                      <Activity className="w-3 h-3 text-[#0A8571]" />
                       {triageResult.recommendedDepartment}
                     </span>
                     <span
@@ -408,7 +408,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                       {triageResult.source === "gemini" ? "Live Gemini AI" : "Baseline Estimate (Fallback)"}
                     </span>
                   </div>
-                  <h3 className="text-lg font-bold text-[#111827] mt-2">
+                  <h3 className="text-lg font-bold text-[#0E1C31] mt-2">
                     {isZkAnonymous
                       ? `ZK-Verified Patient (#${
                           (((triageResult.patientName || "Anon")
@@ -455,17 +455,17 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-4 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] space-y-1">
                   <span className="text-[10px] font-mono text-[#6B7280] uppercase">Estimated Expense</span>
-                  <p className="text-sm font-bold text-[#0F766E] tabular-nums">{triageResult.estimatedCostRange}</p>
+                  <p className="text-sm font-bold text-[#0A8571] tabular-nums">{triageResult.estimatedCostRange}</p>
                 </div>
 
                 <div className="p-4 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] space-y-1">
                   <span className="text-[10px] font-mono text-[#6B7280] uppercase">Projected ICU Stay</span>
-                  <p className="text-sm font-bold text-[#111827] tabular-nums">{triageResult.icuDays} Days ICU Ward</p>
+                  <p className="text-sm font-bold text-[#0E1C31] tabular-nums">{triageResult.icuDays} Days ICU Ward</p>
                 </div>
 
                 <div className="p-4 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] space-y-1">
                   <span className="text-[10px] font-mono text-[#6B7280] uppercase">Matched CSR Pool</span>
-                  <p className="text-xs font-semibold text-[#059669]">{triageResult.recommendedCSR}</p>
+                  <p className="text-xs font-semibold text-[#0FA38A]">{triageResult.recommendedCSR}</p>
                 </div>
               </div>
 
@@ -478,14 +478,14 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
               >
                 <h4
                   className={`text-xs font-semibold uppercase font-mono ${
-                    triageResult.source === "gemini" ? "text-[#0F766E]" : "text-amber-800"
+                    triageResult.source === "gemini" ? "text-[#0A8571]" : "text-amber-800"
                   }`}
                 >
                   {triageResult.source === "gemini"
                     ? "AI Clinical Triage Summary (Verify With Clinician)"
                     : "Baseline Guideline Estimate (AI Unavailable — Fallback)"}
                 </h4>
-                <p className="text-xs text-[#111827] leading-relaxed">
+                <p className="text-xs text-[#0E1C31] leading-relaxed">
                   {triageResult.clinicalSummary} Recommended target: ₹{triageResult.suggestedTarget.toLocaleString()} (3-tranche 30/40/30 escrow).
                 </p>
               </div>
@@ -500,7 +500,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                 return (
                   <div className="p-4 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] space-y-2 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-[#0F766E] uppercase text-[11px]">
+                      <span className="font-mono font-bold text-[#0A8571] uppercase text-[11px]">
                         PM-JAY / Govt Scheme Gap-Funding Estimator
                       </span>
                       <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
@@ -514,8 +514,8 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                     </div>
                     <div className="grid grid-cols-3 gap-2 font-mono">
                       <div>Total: ₹{pmjay.totalEstimatedInr.toLocaleString()}</div>
-                      <div className="text-[#059669]">Govt Cover: -₹{pmjay.govtCoverInr.toLocaleString()}</div>
-                      <div className="font-bold text-[#111827]">Net Gap: ₹{pmjay.netCrowdfundingGapInr.toLocaleString()}</div>
+                      <div className="text-[#0FA38A]">Govt Cover: -₹{pmjay.govtCoverInr.toLocaleString()}</div>
+                      <div className="font-bold text-[#0E1C31]">Net Gap: ₹{pmjay.netCrowdfundingGapInr.toLocaleString()}</div>
                     </div>
                     <p className="text-[11px] text-[#6B7280]">{pmjay.schemeName} — {pmjay.notes}</p>
                   </div>
@@ -542,7 +542,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                       targetAmount: pmjay.netCrowdfundingGapInr > 0 ? pmjay.netCrowdfundingGapInr : triageResult.suggestedTarget,
                     });
                   }}
-                  className="px-5 py-2.5 bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-xs rounded-xl shadow-sm transition-colors cursor-pointer inline-flex items-center gap-2"
+                  className="px-5 py-2.5 bg-[#0A8571] hover:bg-[#076B5B] text-white font-semibold text-xs rounded-xl shadow-sm transition-colors cursor-pointer inline-flex items-center gap-2"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Convert to Crowdfunding Appeal</span>
@@ -555,7 +555,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
           <ClinicalHuman3D
             patientName={triageResult?.patientName || "Awaiting Triage"}
             disease={triageResult?.disease || triageDisease}
-            hospitalName={triageResult?.hospitalName || effectiveHospital || "MediTrust Network"}
+            hospitalName={triageResult?.hospitalName || effectiveHospital || "CareProof Network"}
             activeSystem={selectedSystem}
             onSystemChange={setSelectedSystem}
           />
@@ -564,8 +564,8 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
           <div className="surface-card p-6 rounded-2xl space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
-                  <Scan className="w-4 h-4 text-[#0F766E]" />
+                <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+                  <Scan className="w-4 h-4 text-[#0A8571]" />
                   <span>CNN Medical Scan Pre-Screening</span>
                 </h3>
                 <p className="text-xs text-[#6B7280] mt-0.5">
@@ -576,13 +576,13 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                 <select
                   value={scanType}
                   onChange={(e) => setScanType(e.target.value as "chest_xray" | "skin_lesion" | "brain_mri")}
-                  className="px-3 py-2 bg-[#FAF9F6] border border-[#E5E7EB] rounded-xl text-xs font-medium text-[#111827] outline-none"
+                  className="px-3 py-2 bg-[#FAF9F6] border border-[#E5E7EB] rounded-xl text-xs font-medium text-[#0E1C31] outline-none"
                 >
                   <option value="chest_xray">Chest X-Ray</option>
                   <option value="skin_lesion">Skin Lesion</option>
                   <option value="brain_mri">Brain MRI</option>
                 </select>
-                <label className="px-4 py-2 bg-[#0F766E] hover:bg-[#115E59] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors shrink-0">
+                <label className="px-4 py-2 bg-[#0A8571] hover:bg-[#076B5B] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors shrink-0">
                   <input
                     type="file"
                     accept="image/*"
@@ -605,10 +605,10 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
             {scanResult && (
               <div className="bg-[#FAF9F6] border border-[#E5E7EB] rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs font-semibold text-[#111827]">
+                  <span className="text-xs font-semibold text-[#0E1C31]">
                     Scan: {scanFileName || "Uploaded image"}
                   </span>
-                  <span className="px-2.5 py-0.5 bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] text-[10px] font-mono font-semibold rounded-full">
+                  <span className="px-2.5 py-0.5 bg-[#F0FDFA] border border-[#CCFBF1] text-[#0A8571] text-[10px] font-mono font-semibold rounded-full">
                     {scanResult.engine}
                   </span>
                 </div>
@@ -617,12 +617,12 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                   {scanResult.predictions.map((pred, idx) => (
                     <div key={idx} className="space-y-1">
                       <div className="flex justify-between text-xs">
-                        <span className="font-medium text-[#111827]">{pred.label}</span>
-                        <span className="font-mono font-semibold text-[#0F766E]">{pred.confidence}%</span>
+                        <span className="font-medium text-[#0E1C31]">{pred.label}</span>
+                        <span className="font-mono font-semibold text-[#0A8571]">{pred.confidence}%</span>
                       </div>
                       <div className="w-full h-2 bg-[#E5E7EB] rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#0F766E] rounded-full transition-all"
+                          className="h-full bg-[#0A8571] rounded-full transition-all"
                           style={{ width: `${Math.min(100, Math.max(0, pred.confidence))}%` }}
                         />
                       </div>

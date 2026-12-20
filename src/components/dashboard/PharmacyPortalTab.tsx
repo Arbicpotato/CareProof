@@ -102,8 +102,8 @@ export default function PharmacyPortalTab({ showToast }: PharmacyPortalTabProps)
     >
       <div className="surface-card p-6 rounded-2xl space-y-4">
         <div className="border-b border-[#E5E7EB] pb-3">
-          <h2 className="text-lg font-bold text-[#111827] flex items-center gap-2">
-            <Pill className="w-5 h-5 text-[#0F766E]" />
+          <h2 className="text-lg font-bold text-[#0E1C31] flex items-center gap-2">
+            <Pill className="w-5 h-5 text-[#0A8571]" />
             <span>Pharmacy Dispensing Queue</span>
           </h2>
           <p className="text-xs text-[#6B7280] mt-0.5">
@@ -118,7 +118,7 @@ export default function PharmacyPortalTab({ showToast }: PharmacyPortalTabProps)
             {prescriptions.map((rx) => (
               <div key={rx.id} className="p-4 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] space-y-2 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-[#111827]">{rx.patientName}</span>
+                  <span className="font-bold text-[#0E1C31]">{rx.patientName}</span>
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ${rx.status === "dispensed" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
                     {rx.status}
                   </span>
@@ -140,7 +140,7 @@ export default function PharmacyPortalTab({ showToast }: PharmacyPortalTabProps)
                   <button
                     type="button"
                     onClick={() => dispenseRx(rx.id)}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#0F766E] text-white font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#0A8571] text-white font-semibold cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Verify &amp; Dispense</span>
@@ -154,8 +154,8 @@ export default function PharmacyPortalTab({ showToast }: PharmacyPortalTabProps)
 
       {/* Batch & Expiry Inventory */}
       <div className="surface-card p-6 rounded-2xl space-y-4">
-        <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
-          <PackagePlus className="w-4 h-4 text-[#0F766E]" />
+        <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
+          <PackagePlus className="w-4 h-4 text-[#0A8571]" />
           <span>Pharmacy Batch &amp; Expiry Inventory</span>
         </h3>
         <form onSubmit={addBatch} className="flex flex-wrap gap-2 text-xs">
@@ -187,7 +187,7 @@ export default function PharmacyPortalTab({ showToast }: PharmacyPortalTabProps)
           />
           <button
             type="submit"
-            className="px-4 py-2 rounded-xl bg-[#0F172A] text-white font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#0E1C31] text-white font-semibold cursor-pointer"
           >
             Add Batch
           </button>
@@ -198,13 +198,13 @@ export default function PharmacyPortalTab({ showToast }: PharmacyPortalTabProps)
             {inventory.map((b) => (
               <div key={b.id} className="p-3 rounded-xl border border-[#E5E7EB] bg-white flex items-center justify-between gap-2">
                 <div>
-                  <span className="font-bold text-[#111827]">{b.medicineName}</span>
+                  <span className="font-bold text-[#0E1C31]">{b.medicineName}</span>
                   <span className="text-[#6B7280] block text-[11px] font-mono">
                     Batch {b.batchNo} · Exp {b.expiryDate}
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="font-mono font-bold text-[#0F766E] block">{b.quantity} units</span>
+                  <span className="font-mono font-bold text-[#0A8571] block">{b.quantity} units</span>
                   {(b.isLowStock || b.isNearExpiry) && (
                     <span className="text-[10px] font-bold text-rose-700">
                       {b.isNearExpiry ? "Near Expiry" : "Low Stock"}

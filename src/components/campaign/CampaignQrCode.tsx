@@ -40,7 +40,7 @@ export default function CampaignQrCode({
                 y={r + quietZone}
                 width={1}
                 height={1}
-                fill="#0F172A"
+                fill="#0E1C31"
               />
             ) : null
           )

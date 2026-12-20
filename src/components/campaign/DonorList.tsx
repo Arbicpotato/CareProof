@@ -36,11 +36,11 @@ export default function DonorList({ donors, loading = false }: DonorListProps) {
     >
       <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#F0FDFA] border border-[#99F6E4] text-[#0F766E] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#F0FDFA] border border-[#99F6E4] text-[#0A8571] flex items-center justify-center shrink-0">
             <Users className="w-4 h-4" />
           </div>
           <div>
-            <h2 id="donor-list-heading" className="text-base font-bold text-[#0F172A]">
+            <h2 id="donor-list-heading" className="text-base font-bold text-[#0E1C31]">
               Recent Supporters
             </h2>
             <p className="text-xs text-[#64748B]">
@@ -48,7 +48,7 @@ export default function DonorList({ donors, loading = false }: DonorListProps) {
             </p>
           </div>
         </div>
-        <span className="text-xs font-mono font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-1 rounded-full tabular-nums">
+        <span className="text-xs font-mono font-semibold text-[#0A8571] bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-1 rounded-full tabular-nums">
           {donors.length} {donors.length === 1 ? 'donor' : 'donors'}
         </span>
       </div>
@@ -61,8 +61,8 @@ export default function DonorList({ donors, loading = false }: DonorListProps) {
         </div>
       ) : donors.length === 0 ? (
         <div className="rounded-xl bg-[#F8FAFC] border border-dashed border-[#CBD5E1] p-6 text-center space-y-1.5">
-          <Heart className="w-5 h-5 text-[#0F766E] mx-auto" />
-          <p className="text-sm font-semibold text-[#0F172A]">Be the first to support this campaign</p>
+          <Heart className="w-5 h-5 text-[#0A8571] mx-auto" />
+          <p className="text-sm font-semibold text-[#0E1C31]">Be the first to support this campaign</p>
           <p className="text-xs text-[#64748B]">
             Your contribution name (or &ldquo;Anonymous&rdquo;) and amount will appear here transparently.
           </p>
@@ -79,12 +79,12 @@ export default function DonorList({ donors, loading = false }: DonorListProps) {
                 className="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] text-[#0F766E] font-semibold text-xs flex items-center justify-center shrink-0 uppercase">
+                  <div className="w-9 h-9 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] text-[#0A8571] font-semibold text-xs flex items-center justify-center shrink-0 uppercase">
                     {displayName.slice(0, 2)}
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[#0F172A] truncate">
+                      <span className="text-sm font-semibold text-[#0E1C31] truncate">
                         {displayName}
                       </span>
                       {badge && (
@@ -101,7 +101,7 @@ export default function DonorList({ donors, loading = false }: DonorListProps) {
                 </div>
 
                 <div className="text-right shrink-0">
-                  <span className="text-sm font-bold text-[#0F172A] tabular-nums">
+                  <span className="text-sm font-bold text-[#0E1C31] tabular-nums">
                     ₹{(donor.amount || 0).toLocaleString()}
                   </span>
                 </div>

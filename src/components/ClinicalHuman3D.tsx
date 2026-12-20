@@ -558,20 +558,20 @@ export default function ClinicalHuman3D({
       {/* Header Bar */}
       <div className="px-5 sm:px-6 py-4 border-b border-[#E5E7EB] flex flex-col gap-3 bg-white">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] flex items-center justify-center text-[#0F766E] shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] flex items-center justify-center text-[#0A8571] shrink-0">
             <Activity className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-bold text-[#111827] whitespace-nowrap">
+              <h2 className="text-sm font-bold text-[#0E1C31] whitespace-nowrap">
                 3D Clinical Digital Twin
               </h2>
-              <span className="text-[10px] font-mono font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#99F6E4] px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+              <span className="text-[10px] font-mono font-semibold text-[#0A8571] bg-[#F0FDFA] border border-[#99F6E4] px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                 Interactive WebGL
               </span>
             </div>
             <p className="text-xs text-[#6B7280] mt-0.5 truncate">
-              Drag to inspect 360° anatomical telemetry for <span className="font-medium text-[#111827]">{patientName}</span>
+              Drag to inspect 360° anatomical telemetry for <span className="font-medium text-[#0E1C31]">{patientName}</span>
             </p>
           </div>
         </div>
@@ -591,11 +591,11 @@ export default function ClinicalHuman3D({
                 }}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-white text-[#111827] shadow-2xs border border-[#E5E7EB]/80'
-                    : 'text-[#6B7280] hover:text-[#111827]'
+                    ? 'bg-white text-[#0E1C31] shadow-2xs border border-[#E5E7EB]/80'
+                    : 'text-[#6B7280] hover:text-[#0E1C31]'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#0F766E]' : ''}`} />
+                <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#0A8571]' : ''}`} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -635,9 +635,9 @@ export default function ClinicalHuman3D({
             <button
               type="button"
               onClick={() => setAutoRotate((prev) => !prev)}
-              className="bg-white/95 hover:bg-white border border-[#E5E7EB] text-[#111827] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
+              className="bg-white/95 hover:bg-white border border-[#E5E7EB] text-[#0E1C31] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
             >
-              {autoRotate ? <Pause className="w-3 h-3 text-[#0F766E]" /> : <Play className="w-3 h-3 text-[#0F766E]" />}
+              {autoRotate ? <Pause className="w-3 h-3 text-[#0A8571]" /> : <Play className="w-3 h-3 text-[#0A8571]" />}
               <span>{autoRotate ? 'Pause' : 'Rotate'}</span>
             </button>
             <button
@@ -646,7 +646,7 @@ export default function ClinicalHuman3D({
                 resetTriggerRef.current += 1;
               }}
               aria-label="Reset 3D camera angle"
-              className="bg-white/95 hover:bg-white border border-[#E5E7EB] text-[#6B7280] hover:text-[#111827] p-1.5 rounded-lg shadow-2xs cursor-pointer transition-colors"
+              className="bg-white/95 hover:bg-white border border-[#E5E7EB] text-[#6B7280] hover:text-[#0E1C31] p-1.5 rounded-lg shadow-2xs cursor-pointer transition-colors"
             >
               <RotateCw className="w-3.5 h-3.5" />
             </button>
@@ -660,38 +660,38 @@ export default function ClinicalHuman3D({
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#6B7280] block">
                 Active Case Telemetry
               </span>
-              <h3 className="text-base font-bold text-[#111827] mt-1">{patientName}</h3>
-              <p className="text-xs text-[#0F766E] font-medium mt-0.5">{disease}</p>
+              <h3 className="text-base font-bold text-[#0E1C31] mt-1">{patientName}</h3>
+              <p className="text-xs text-[#0A8571] font-medium mt-0.5">{disease}</p>
               <p className="text-xs text-[#6B7280] mt-0.5">{hospitalName}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-[#FAF9F6] border border-[#E5E7EB] rounded-xl p-3">
                 <span className="text-[10px] font-mono text-[#6B7280] uppercase block">Cardiac Pulse</span>
-                <span className="text-lg font-bold text-[#111827] tabular-nums mt-0.5 block">72 BPM</span>
-                <span className="text-[10px] text-[#059669] font-medium">Sinus rhythm</span>
+                <span className="text-lg font-bold text-[#0E1C31] tabular-nums mt-0.5 block">72 BPM</span>
+                <span className="text-[10px] text-[#0FA38A] font-medium">Sinus rhythm</span>
               </div>
               <div className="bg-[#FAF9F6] border border-[#E5E7EB] rounded-xl p-3">
                 <span className="text-[10px] font-mono text-[#6B7280] uppercase block">SpO₂ Saturation</span>
-                <span className="text-lg font-bold text-[#111827] tabular-nums mt-0.5 block">98%</span>
-                <span className="text-[10px] text-[#059669] font-medium">Respiratory normal</span>
+                <span className="text-lg font-bold text-[#0E1C31] tabular-nums mt-0.5 block">98%</span>
+                <span className="text-[10px] text-[#0FA38A] font-medium">Respiratory normal</span>
               </div>
             </div>
 
             <div className="bg-[#FAF9F6] border border-[#E5E7EB] rounded-xl p-3.5 space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-[#6B7280] font-medium">AI Clinical Trust Index</span>
-                <span className="font-bold text-[#111827] tabular-nums">{trustScore}%</span>
+                <span className="font-bold text-[#0E1C31] tabular-nums">{trustScore}%</span>
               </div>
               <div className="w-full bg-[#E5E7EB] h-1.5 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#0F766E] h-full rounded-full transition-all duration-500"
+                  className="bg-[#0A8571] h-full rounded-full transition-all duration-500"
                   style={{ width: `${Math.min(100, Math.max(0, trustScore))}%` }}
                 />
               </div>
               <div className="flex items-center justify-between text-[11px] pt-1">
                 <span className="text-[#6B7280]">Verification Status</span>
-                <span className={`inline-flex items-center gap-1 font-semibold ${isVerified ? 'text-[#059669]' : 'text-amber-700'}`}>
+                <span className={`inline-flex items-center gap-1 font-semibold ${isVerified ? 'text-[#0FA38A]' : 'text-amber-700'}`}>
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>{isVerified ? 'Hospital Verified' : 'Pending Audit'}</span>
                 </span>

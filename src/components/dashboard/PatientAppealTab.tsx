@@ -352,24 +352,24 @@ export default function PatientAppealTab({
     >
       <div className="lg:col-span-2 surface-card p-6 rounded-2xl space-y-6">
         <div>
-          <h2 className="text-lg font-bold text-[#111827]">Create Fundraising Appeal</h2>
+          <h2 className="text-lg font-bold text-[#0E1C31]">Create Fundraising Appeal</h2>
           <p className="text-xs text-[#6B7280] mt-1">
             Submit clinical details, attach IPFS-pinned hospital records, and compute real-time AI trust metrics.
           </p>
         </div>
 
         {/* Clinical Document Intake */}
-        <div className="border border-dashed border-[#0F766E]/40 bg-[#F0FDFA]/50 p-5 rounded-2xl space-y-4">
+        <div className="border border-dashed border-[#0A8571]/40 bg-[#F0FDFA]/50 p-5 rounded-2xl space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-xs font-semibold text-[#0F172A] uppercase tracking-wider font-mono">
+              <h3 className="text-xs font-semibold text-[#0E1C31] uppercase tracking-wider font-mono">
                 Clinical Document Parser
               </h3>
               <p className="text-xs text-[#475569] mt-0.5">
                 Upload a clinical admission sheet (.txt, .csv, .pdf, or image) to extract fields and attach proof.
               </p>
             </div>
-            <label className="bg-[#0F766E] hover:bg-[#115E59] text-white px-4 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 shadow-2xs transition-colors cursor-pointer shrink-0">
+            <label className="bg-[#0A8571] hover:bg-[#076B5B] text-white px-4 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 shadow-2xs transition-colors cursor-pointer shrink-0">
               <input
                 type="file"
                 accept=".txt,.csv,.json,application/pdf,image/*"
@@ -383,7 +383,7 @@ export default function PatientAppealTab({
           </div>
 
           {ocrLog.length > 0 && (
-            <div className="bg-[#0B1120] text-slate-200 p-4 rounded-xl text-[11px] font-mono space-y-1.5 max-h-44 overflow-y-auto">
+            <div className="bg-[#0A1526] text-slate-200 p-4 rounded-xl text-[11px] font-mono space-y-1.5 max-h-44 overflow-y-auto">
               <div className="text-teal-300 font-semibold border-b border-slate-800 pb-1 mb-1">
                 Document Parser Output
               </div>
@@ -441,7 +441,7 @@ export default function PatientAppealTab({
                 placeholder="e.g. Aarav Sharma"
                 value={patientName}
                 onChange={(e) => setPatientName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
               />
             </div>
 
@@ -454,7 +454,7 @@ export default function PatientAppealTab({
                 placeholder="e.g. +919876543210"
                 value={patientPhone}
                 onChange={(e) => setPatientPhone(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
               />
             </div>
 
@@ -465,7 +465,7 @@ export default function PatientAppealTab({
                 placeholder="e.g. Acute Lymphoblastic Leukemia"
                 value={disease}
                 onChange={(e) => setDisease(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
               />
             </div>
           </div>
@@ -477,7 +477,7 @@ export default function PatientAppealTab({
               placeholder="e.g. Emergency bone marrow transplant treatment funding"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
             />
           </div>
 
@@ -489,7 +489,7 @@ export default function PatientAppealTab({
                 placeholder="e.g. Apollo Health City, Hyderabad"
                 value={hospitalName}
                 onChange={(e) => setHospitalName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
               />
             </div>
 
@@ -500,7 +500,7 @@ export default function PatientAppealTab({
                 placeholder="Goal in ₹"
                 value={targetAmount || ""}
                 onChange={(e) => setTargetAmount(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0F766E] tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0A8571] tabular-nums"
               />
             </div>
           </div>
@@ -513,7 +513,7 @@ export default function PatientAppealTab({
                 placeholder="e.g. 10"
                 value={daysLeft || ""}
                 onChange={(e) => setDaysLeft(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0F766E] tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0A8571] tabular-nums"
               />
             </div>
 
@@ -530,7 +530,7 @@ export default function PatientAppealTab({
               />
 
               {isIpfsUploading ? (
-                <div className="border border-dashed border-[#0F766E]/40 bg-[#F0FDFA] px-4 py-3 rounded-xl flex items-center gap-2 text-xs font-mono text-[#0F766E]">
+                <div className="border border-dashed border-[#0A8571]/40 bg-[#F0FDFA] px-4 py-3 rounded-xl flex items-center gap-2 text-xs font-mono text-[#0A8571]">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Pinning document to IPFS...</span>
                 </div>
@@ -564,7 +564,7 @@ export default function PatientAppealTab({
               ) : (
                 <label
                   htmlFor="ipfs-file-uploader"
-                  className="flex items-center justify-center gap-2 border border-dashed border-[#D1D5DB] hover:border-[#0F766E] hover:bg-[#FAF9F6] py-2.5 rounded-xl cursor-pointer text-xs font-semibold text-[#4B5563] hover:text-[#0F766E] transition-colors"
+                  className="flex items-center justify-center gap-2 border border-dashed border-[#D1D5DB] hover:border-[#0A8571] hover:bg-[#FAF9F6] py-2.5 rounded-xl cursor-pointer text-xs font-semibold text-[#4B5563] hover:text-[#0A8571] transition-colors"
                 >
                   <UploadCloud className="w-4 h-4" />
                   <span>Upload Medical Scan (PDF / Image)</span>
@@ -580,7 +580,7 @@ export default function PatientAppealTab({
                 type="button"
                 onClick={generateAiStory}
                 disabled={isAiWriting}
-                className="text-xs font-semibold text-[#0F766E] hover:text-[#115E59] inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                className="text-xs font-semibold text-[#0A8571] hover:text-[#076B5B] inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{isAiWriting ? "Drafting..." : "Draft with AI"}</span>
@@ -591,7 +591,7 @@ export default function PatientAppealTab({
               placeholder="Describe the medical situation and urgency..."
               value={story}
               onChange={(e) => setStory(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
             />
           </div>
 
@@ -603,7 +603,7 @@ export default function PatientAppealTab({
 
           <button
             type="submit"
-            className="w-full bg-[#0F766E] hover:bg-[#115E59] text-white py-3 rounded-xl text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+            className="w-full bg-[#0A8571] hover:bg-[#076B5B] text-white py-3 rounded-xl text-sm font-semibold shadow-sm transition-colors cursor-pointer"
           >
             Publish Healthcare Appeal
           </button>
@@ -614,8 +614,8 @@ export default function PatientAppealTab({
       <div className="surface-card p-6 rounded-2xl flex flex-col justify-between space-y-6">
         <div className="space-y-6">
           <div className="flex items-center gap-2 border-b border-[#E5E7EB] pb-3.5">
-            <Sparkles className="w-4 h-4 text-[#0F766E]" />
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-[#0F766E]">
+            <Sparkles className="w-4 h-4 text-[#0A8571]" />
+            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-[#0A8571]">
               Medi-AI Core Analytics
             </h3>
           </div>
@@ -626,14 +626,14 @@ export default function PatientAppealTab({
             </span>
             <div className="mt-2.5 space-y-2">
               <div className="flex items-center justify-between text-xs tabular-nums">
-                <span className="font-semibold text-[#111827]">
+                <span className="font-semibold text-[#0E1C31]">
                   {urgencyCat.label} ({urgency}%)
                 </span>
                 <span className="text-[#6B7280] text-[11px]">Severity weight 0.5</span>
               </div>
               <div className="w-full bg-[#F3F1EC] h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#0F766E] h-full rounded-full transition-all duration-300"
+                  className="bg-[#0A8571] h-full rounded-full transition-all duration-300"
                   style={{ width: `${urgency}%` }}
                 />
               </div>
@@ -646,13 +646,13 @@ export default function PatientAppealTab({
             </span>
             <div className="mt-2.5 bg-[#FAF9F6] border border-[#E5E7EB] p-4 rounded-xl space-y-2.5">
               <div className="flex items-center justify-between text-xs tabular-nums">
-                <span className="font-semibold text-[#0F766E]">Total Trust Score</span>
-                <span className="font-bold text-[#111827]">{trust}%</span>
+                <span className="font-semibold text-[#0A8571]">Total Trust Score</span>
+                <span className="font-bold text-[#0E1C31]">{trust}%</span>
               </div>
               <div className="text-[11px] text-[#6B7280] space-y-1.5 pt-2 border-t border-[#E5E7EB]">
                 <div className="flex justify-between">
                   <span>Base Score</span>
-                  <span className="text-[#111827] font-medium">50%</span>
+                  <span className="text-[#0E1C31] font-medium">50%</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Hospital Verification</span>
@@ -660,13 +660,13 @@ export default function PatientAppealTab({
                 </div>
                 <div className="flex justify-between">
                   <span>OCR Document Attach</span>
-                  <span className={mockCampaign.hasDocument ? "text-[#059669] font-semibold" : "text-[#9CA3AF]"}>
+                  <span className={mockCampaign.hasDocument ? "text-[#0FA38A] font-semibold" : "text-[#9CA3AF]"}>
                     +15%
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span>AI Case Summary</span>
-                  <span className={mockCampaign.hasAIStory ? "text-[#059669] font-semibold" : "text-[#9CA3AF]"}>
+                  <span className={mockCampaign.hasAIStory ? "text-[#0FA38A] font-semibold" : "text-[#9CA3AF]"}>
                     +15%
                   </span>
                 </div>

@@ -174,10 +174,10 @@ export async function POST(request: Request) {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            from: process.env.RESEND_FROM_EMAIL || "MediTrust <onboarding@resend.dev>",
+            from: process.env.RESEND_FROM_EMAIL || "CareProof <onboarding@resend.dev>",
             to: [user.email],
             subject: `Follow-Up Scheduled: ${title} on ${followUpDate}`,
-            html: `<p>Hi,</p><p>Your follow-up <strong>${title}</strong> at <strong>${followUp.hospitalName}</strong> is scheduled for <strong>${followUpDate}</strong>.</p>${notes ? `<p>Notes: ${notes}</p>` : ""}<p>— Team MediTrust</p>`,
+            html: `<p>Hi,</p><p>Your follow-up <strong>${title}</strong> at <strong>${followUp.hospitalName}</strong> is scheduled for <strong>${followUpDate}</strong>.</p>${notes ? `<p>Notes: ${notes}</p>` : ""}<p>— Team CareProof</p>`,
           }),
         }).catch(() => null);
       }

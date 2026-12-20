@@ -76,7 +76,7 @@ export default function CsrPoolsTab({ csrPools, showToast }: CsrPoolsTabProps) {
     >
       <form onSubmit={createCsrPool} className="surface-card p-6 rounded-2xl space-y-4 h-fit">
         <div>
-          <h2 className="text-base font-bold text-[#0F172A]">Create CSR Matching Pool</h2>
+          <h2 className="text-base font-bold text-[#0E1C31]">Create CSR Matching Pool</h2>
           <p className="text-xs text-[#64748B] mt-0.5">
             Sponsor 1:1 or 2:1 matching funds so donor impact is multiplied automatically at checkout.
           </p>
@@ -90,7 +90,7 @@ export default function CsrPoolsTab({ csrPools, showToast }: CsrPoolsTabProps) {
             value={csrSponsorName}
             onChange={(e) => setCsrSponsorName(e.target.value)}
             required
-            className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
         </div>
 
@@ -102,7 +102,7 @@ export default function CsrPoolsTab({ csrPools, showToast }: CsrPoolsTabProps) {
             value={csrTitle}
             onChange={(e) => setCsrTitle(e.target.value)}
             required
-            className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
         </div>
 
@@ -115,7 +115,7 @@ export default function CsrPoolsTab({ csrPools, showToast }: CsrPoolsTabProps) {
             placeholder="e.g. All, Leukemia, Cardiac, Spinal"
             value={csrFocusDisease}
             onChange={(e) => setCsrFocusDisease(e.target.value)}
-            className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] text-xs focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+            className="w-full px-3.5 py-2 rounded-xl border border-[#E2E8F0] text-xs focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
           />
         </div>
 
@@ -125,7 +125,7 @@ export default function CsrPoolsTab({ csrPools, showToast }: CsrPoolsTabProps) {
             <select
               value={csrMatchRatio}
               onChange={(e) => setCsrMatchRatio(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+              className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
             >
               <option value={1}>1:1 (2x Impact)</option>
               <option value={2}>2:1 (3x Impact)</option>
@@ -139,14 +139,14 @@ export default function CsrPoolsTab({ csrPools, showToast }: CsrPoolsTabProps) {
               value={csrTotalBudget || ""}
               onChange={(e) => setCsrTotalBudget(Number(e.target.value))}
               required
-              className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+              className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0A8571]"
             />
           </div>
         </div>
 
         <button
           type="submit"
-          className="w-full py-2.5 bg-[#0F766E] hover:bg-[#115E59] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+          className="w-full py-2.5 bg-[#0A8571] hover:bg-[#076B5B] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
         >
           Launch CSR Matching Pool
         </button>
@@ -155,12 +155,12 @@ export default function CsrPoolsTab({ csrPools, showToast }: CsrPoolsTabProps) {
       <div className="lg:col-span-2 space-y-4">
         <div className="surface-card p-5 rounded-2xl flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-[#0F172A]">Active Corporate Matching Pools</h3>
+            <h3 className="text-sm font-bold text-[#0E1C31]">Active Corporate Matching Pools</h3>
             <p className="text-[11px] text-[#64748B]">
               Eligible pools automatically match donor contributions at checkout in real time.
             </p>
           </div>
-          <span className="text-xs font-mono font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-3 py-1 rounded-full">
+          <span className="text-xs font-mono font-semibold text-[#0A8571] bg-[#F0FDFA] border border-[#CCFBF1] px-3 py-1 rounded-full">
             {csrPools.filter((p) => p.active && p.remainingBudget > 0).length} Active
           </span>
         </div>
@@ -168,7 +168,7 @@ export default function CsrPoolsTab({ csrPools, showToast }: CsrPoolsTabProps) {
         {csrPools.length === 0 ? (
           <div className="surface-card p-10 rounded-2xl text-center space-y-2">
             <Layers className="w-9 h-9 text-[#94A3B8] mx-auto" />
-            <h4 className="text-sm font-semibold text-[#0F172A]">No CSR Matching Pools Yet</h4>
+            <h4 className="text-sm font-semibold text-[#0E1C31]">No CSR Matching Pools Yet</h4>
             <p className="text-xs text-[#64748B] max-w-md mx-auto">
               Create a corporate matching pool on the left to double donor contributions at checkout.
             </p>
@@ -182,40 +182,40 @@ export default function CsrPoolsTab({ csrPools, showToast }: CsrPoolsTabProps) {
                 <div key={pool.id} className="surface-card p-5 rounded-2xl space-y-4 flex flex-col justify-between">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]">
+                      <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#F0FDFA] text-[#0A8571] border border-[#CCFBF1]">
                         {pool.matchRatio}:1 Match &middot; {pool.focusDisease}
                       </span>
                       <span
                         className={`text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded ${
                           pool.active && pool.remainingBudget > 0
-                            ? "bg-[#ECFDF5] text-[#059669]"
+                            ? "bg-[#ECFDF5] text-[#0FA38A]"
                             : "bg-[#F1F5F9] text-[#64748B]"
                         }`}
                       >
                         {pool.remainingBudget <= 0 ? "Depleted" : pool.active ? "Active" : "Paused"}
                       </span>
                     </div>
-                    <h4 className="text-sm font-bold text-[#0F172A]">{pool.title}</h4>
+                    <h4 className="text-sm font-bold text-[#0E1C31]">{pool.title}</h4>
                     <p className="text-xs text-[#64748B]">Sponsor: {pool.sponsorName}</p>
                   </div>
 
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs tabular-nums">
                       <span className="text-[#64748B]">Remaining</span>
-                      <span className="font-bold text-[#0F172A]">
+                      <span className="font-bold text-[#0E1C31]">
                         ₹{pool.remainingBudget.toLocaleString()} / ₹{pool.totalBudget.toLocaleString()}
                       </span>
                     </div>
                     <div className="w-full bg-[#F1F5F9] h-1.5 rounded-full overflow-hidden">
                       <div
-                        className="bg-[#0F766E] h-full rounded-full"
+                        className="bg-[#0A8571] h-full rounded-full"
                         style={{ width: `${Math.min(100, 100 - usedPct)}%` }}
                       />
                     </div>
                     <button
                       type="button"
                       onClick={() => toggleCsrPool(pool)}
-                      className="w-full mt-2 py-2 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] cursor-pointer"
+                      className="w-full mt-2 py-2 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-semibold text-[#0E1C31] cursor-pointer"
                     >
                       {pool.active ? "Pause Pool" : "Activate Pool"}
                     </button>

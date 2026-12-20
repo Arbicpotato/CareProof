@@ -81,7 +81,7 @@ export async function POST(request: Request) {
 
     const recipients = Array.from(donorMap.values());
     const resendApiKey = process.env.RESEND_API_KEY;
-    const fromEmail = process.env.RESEND_FROM_EMAIL || 'MediTrust <onboarding@resend.dev>';
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'CareProof <onboarding@resend.dev>';
     const webhookUrl = process.env.EMAIL_WEBHOOK_URL;
 
     let emailsSent = 0;
@@ -98,16 +98,16 @@ export async function POST(request: Request) {
       const thankYouNote = `Blessings and heartfelt thanks, ${safeRecipientName}! Your ₹${recipient.totalAmount.toLocaleString()} gift just helped unlock ${safePatient}'s ${milestoneInfo.title} (${milestoneInfo.percent}% Tranche Released) at ${safeHospital}. Because of your compassion, real healing is happening right now.`;
 
       const htmlBody = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0F172A; border: 1px solid #E2E8F0; border-radius: 12px;">
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0E1C31; border: 1px solid #E2E8F0; border-radius: 12px;">
           <div style="border-bottom: 1px solid #E2E8F0; padding-bottom: 16px; margin-bottom: 20px;">
-            <strong style="font-size: 18px; color: #0F766E;">MediTrust Impact Update</strong>
+            <strong style="font-size: 18px; color: #0A8571;">CareProof Impact Update</strong>
             <div style="font-size: 12px; color: #64748B; margin-top: 4px;">Tranche ${
               typeof step === 'number' ? `0${step + 1}` : ''
             } Verified by ${safeHospital}</div>
           </div>
           <h2 style="font-size: 17px; margin: 0 0 12px;">Your ₹${recipient.totalAmount.toLocaleString()} gift unlocked ${safePatient}&rsquo;s ${esc(milestoneInfo.title)}!</h2>
           <p style="font-size: 14px; line-height: 1.65; color: #334155;">${thankYouNote}</p>
-          <div style="background: #F0FDFA; border: 1px solid #CCFBF1; border-radius: 8px; padding: 14px; margin: 18px 0; font-size: 13px; color: #115E59;">
+          <div style="background: #F0FDFA; border: 1px solid #CCFBF1; border-radius: 8px; padding: 14px; margin: 18px 0; font-size: 13px; color: #076B5B;">
             <strong>Clinical Update:</strong> ${esc(milestoneInfo.summary)}
           </div>
           <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px; font-size: 12px; color: #475569;">
@@ -118,7 +118,7 @@ export async function POST(request: Request) {
           </div>
           <p style="font-size: 12px; color: #64748B; margin-top: 20px;">
             May your kindness return to you with health and blessings.<br/>
-            <strong style="color: #0F766E;">Team MediTrust</strong>
+            <strong style="color: #0A8571;">Team CareProof</strong>
           </p>
         </div>
       `;

@@ -16,7 +16,7 @@ const esc = (v: unknown) => String(v ?? '').replace(/[<>&"]/g, (c) => `&#${c.cha
 /** Sends a one-time 100%-funded celebration email to the patient and all campaign donors. */
 export async function sendGoalReachedCelebration(payload: GoalCelebrationPayload) {
   const resendApiKey = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.RESEND_FROM_EMAIL || 'MediTrust <onboarding@resend.dev>';
+  const fromEmail = process.env.RESEND_FROM_EMAIL || 'CareProof <onboarding@resend.dev>';
   const db = adminDb();
 
   const donorsSnap = await db.collection('donor_contacts').where('campaignId', '==', payload.campaignId).get();
@@ -47,14 +47,14 @@ export async function sendGoalReachedCelebration(payload: GoalCelebrationPayload
     const safeName = esc(info.name);
     const intro =
       info.role === 'patient'
-        ? `Wonderful news, ${safeName}! Your MediTrust campaign "${safeTitle}" has reached 100% of its ₹${payload.targetAmount.toLocaleString()} goal (₹${payload.raisedAmount.toLocaleString()} raised) for care at ${safeHospital}.`
+        ? `Wonderful news, ${safeName}! Your CareProof campaign "${safeTitle}" has reached 100% of its ₹${payload.targetAmount.toLocaleString()} goal (₹${payload.raisedAmount.toLocaleString()} raised) for care at ${safeHospital}.`
         : `Blessings and celebration, ${safeName}! Because of your generosity, "${safeTitle}" for ${safePatient} at ${safeHospital} has reached 100% of its ₹${payload.targetAmount.toLocaleString()} goal (₹${payload.raisedAmount.toLocaleString()} raised)!`;
 
     const html = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0F172A; border: 1px solid #E2E8F0; border-radius: 12px;">
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0E1C31; border: 1px solid #E2E8F0; border-radius: 12px;">
         <div style="border-bottom: 1px solid #E2E8F0; padding-bottom: 16px; margin-bottom: 20px;">
-          <strong style="font-size: 18px; color: #0F766E;">MediTrust Milestone Celebration</strong>
-          <div style="font-size: 12px; color: #059669; font-weight: 600; margin-top: 4px;">100% GOAL FUNDED</div>
+          <strong style="font-size: 18px; color: #0A8571;">CareProof Milestone Celebration</strong>
+          <div style="font-size: 12px; color: #0FA38A; font-weight: 600; margin-top: 4px;">100% GOAL FUNDED</div>
         </div>
         <h2 style="font-size: 18px; margin: 0 0 12px;">${safePatient}&rsquo;s campaign is 100% funded!</h2>
         <p style="font-size: 14px; line-height: 1.65; color: #334155;">${intro}</p>
@@ -66,7 +66,7 @@ export async function sendGoalReachedCelebration(payload: GoalCelebrationPayload
         </div>
         <p style="font-size: 12px; color: #64748B; margin-top: 20px;">
           With deepest gratitude and blessings,<br/>
-          <strong style="color: #0F766E;">Team MediTrust</strong>
+          <strong style="color: #0A8571;">Team CareProof</strong>
         </p>
       </div>
     `;

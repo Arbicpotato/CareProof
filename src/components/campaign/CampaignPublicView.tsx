@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import { Logo } from '@/components/brand/Logo';
 import Link from 'next/link';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -164,11 +165,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
         <header className="bg-white border-b border-[#E2E8F0] h-16 px-4 sm:px-8 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <rect width="32" height="32" rx="7" fill="#0F766E" />
-              <path d="M16 8V24M8 16H24" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
-            <span className="text-base font-bold tracking-tight text-[#0F172A]">MediTrust</span>
+            <Logo markSize={26} />
           </Link>
         </header>
         <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -184,14 +181,10 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
 
   if (!campaign) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
+      <div className="min-h-screen bg-[#F8FAFC] text-[#0E1C31] flex flex-col">
         <header className="bg-white border-b border-[#E2E8F0] h-16 px-4 sm:px-8 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <rect width="32" height="32" rx="7" fill="#0F766E" />
-              <path d="M16 8V24M8 16H24" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
-            <span className="text-base font-bold tracking-tight text-[#0F172A]">MediTrust</span>
+            <Logo markSize={26} />
           </Link>
         </header>
         <main className="flex-1 flex items-center justify-center p-4">
@@ -199,14 +192,14 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
             <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
               <ShieldAlert className="w-6 h-6" />
             </div>
-            <h1 className="text-xl font-bold text-[#0F172A]">Campaign Not Found</h1>
+            <h1 className="text-xl font-bold text-[#0E1C31]">Campaign Not Found</h1>
             <p className="text-sm text-[#64748B]">
               We couldn&apos;t locate a public campaign matching ID{' '}
-              <span className="font-mono text-[#0F172A] break-all">{campaignId}</span>.
+              <span className="font-mono text-[#0E1C31] break-all">{campaignId}</span>.
             </p>
             <Link
               href="/"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold transition-colors"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#0A8571] hover:bg-[#076B5B] text-white text-sm font-semibold transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Browse Active Campaigns</span>
@@ -228,26 +221,22 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
   const pct = Math.min(100, Math.round((safeRaised / safeTarget) * 100));
   const coverSrc = campaign.coverImage || campaign.imageUrl;
 
-  const whatsappText = `Support ${campaign.title} at ${campaign.hospitalName} on MediTrust: ${publicUrl}`;
+  const whatsappText = `Support ${campaign.title} at ${campaign.hospitalName} on CareProof: ${publicUrl}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(whatsappText)}`;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col overflow-x-clip pb-24 md:pb-0">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0E1C31] flex flex-col overflow-x-clip pb-24 md:pb-0">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link href="/" className="flex items-center gap-2 shrink-0">
-              <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                <rect width="32" height="32" rx="7" fill="#0F766E" />
-                <path d="M16 8V24M8 16H24" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
-              <span className="text-base font-bold tracking-tight text-[#0F172A]">MediTrust</span>
+              <Logo markSize={26} />
             </Link>
             <span className="hidden sm:inline text-[#CBD5E1]">/</span>
             <Link
               href="/#cases"
-              className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#64748B] hover:text-[#0F172A] truncate"
+              className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#64748B] hover:text-[#0E1C31] truncate"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>All Campaigns</span>
@@ -264,7 +253,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
             <button
               type="button"
               onClick={() => setIsDonateOpen(true)}
-              className="hidden sm:inline-flex min-h-[40px] px-4 py-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold items-center gap-1.5 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex min-h-[40px] px-4 py-2 rounded-lg bg-[#0A8571] hover:bg-[#076B5B] text-white text-xs font-semibold items-center gap-1.5 transition-colors cursor-pointer"
             >
               <HeartHandshake className="w-3.5 h-3.5" />
               <span>Donate Now</span>
@@ -278,7 +267,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
         <div className="sm:hidden">
           <Link
             href="/#cases"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A8571]"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to all campaigns</span>
@@ -287,7 +276,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
 
         {/* Demo notice if fallback */}
         {campaign.isDemo && (
-          <div className="rounded-xl bg-[#F0FDFA] border border-[#99F6E4] px-4 py-3 text-xs text-[#0F766E] flex items-start gap-2.5">
+          <div className="rounded-xl bg-[#F0FDFA] border border-[#99F6E4] px-4 py-3 text-xs text-[#0A8571] flex items-start gap-2.5">
             <Info className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               <strong>Demo Showcase Appeal:</strong> Showing a sample patient record for demonstration because no matching live Firestore campaign was found.
@@ -301,7 +290,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
             {/* Cover + Title Card */}
             <article className="surface-card rounded-2xl overflow-hidden">
               {coverSrc ? (
-                <div className="relative h-52 sm:h-72 w-full bg-[#0F172A]">
+                <div className="relative h-52 sm:h-72 w-full bg-[#0E1C31]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={coverSrc}
@@ -310,7 +299,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
                   />
                 </div>
               ) : (
-                <div className="relative bg-gradient-to-br from-[#0F766E] via-[#115E59] to-[#0B1120] p-6 sm:p-8 text-white">
+                <div className="relative bg-gradient-to-br from-[#0A8571] via-[#076B5B] to-[#0A1526] p-6 sm:p-8 text-white">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-medium">
                       <Stethoscope className="w-3.5 h-3.5" />
@@ -343,7 +332,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
                 {/* Verification & Status Badges */}
                 <div className="flex flex-wrap items-center gap-2">
                   {isVerified ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-xs font-semibold">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#0FA38A] text-xs font-semibold">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Verified by Hospital</span>
                     </span>
@@ -361,13 +350,13 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
                   )}
 
                   {campaign.aiTrustScore ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] text-xs font-mono font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] text-[#0A8571] text-xs font-mono font-semibold">
                       {campaign.aiTrustScore}% Audit Score
                     </span>
                   ) : null}
                 </div>
 
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] leading-snug break-words">
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0E1C31] leading-snug break-words">
                   {campaign.title}
                 </h1>
 
@@ -377,8 +366,8 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
                     <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] block">
                       Treating Hospital
                     </span>
-                    <p className="font-semibold text-[#0F172A] flex items-start gap-1.5 break-words">
-                      <Building2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0 mt-0.5" />
+                    <p className="font-semibold text-[#0E1C31] flex items-start gap-1.5 break-words">
+                      <Building2 className="w-3.5 h-3.5 text-[#0A8571] shrink-0 mt-0.5" />
                       <span>{campaign.hospitalName}</span>
                     </p>
                   </div>
@@ -386,7 +375,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
                     <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] block">
                       Diagnosis / Condition
                     </span>
-                    <p className="font-semibold text-[#0F172A] break-words">
+                    <p className="font-semibold text-[#0E1C31] break-words">
                       {campaign.disease}
                       {campaign.icdCode ? ` (${campaign.icdCode})` : ''}
                     </p>
@@ -395,8 +384,8 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
                     <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] block">
                       Timeline Window
                     </span>
-                    <p className="font-semibold text-[#0F172A] flex items-center gap-1.5">
-                      <CalendarClock className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                    <p className="font-semibold text-[#0E1C31] flex items-center gap-1.5">
+                      <CalendarClock className="w-3.5 h-3.5 text-[#0A8571] shrink-0" />
                       <span>{campaign.daysLeft} days remaining</span>
                     </p>
                   </div>
@@ -404,7 +393,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
 
                 {/* Patient Story (never exposes phone numbers or medical docs) */}
                 <div className="space-y-2.5 pt-1">
-                  <h2 className="text-base font-bold text-[#0F172A]">Patient Story &amp; Treatment Plan</h2>
+                  <h2 className="text-base font-bold text-[#0E1C31]">Patient Story &amp; Treatment Plan</h2>
                   <p className="text-sm text-[#334155] leading-relaxed whitespace-pre-line break-words">
                     {campaign.story || 'Clinical intake summary and patient story will appear here.'}
                   </p>
@@ -419,19 +408,19 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
                     <div className="grid grid-cols-3 gap-2.5 text-xs">
                       <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3">
                         <span className="text-[#64748B] block">Surgery / Care</span>
-                        <span className="text-sm font-bold text-[#0F172A] tabular-nums">
+                        <span className="text-sm font-bold text-[#0E1C31] tabular-nums">
                           {campaign.expenseBreakdown.surgery}%
                         </span>
                       </div>
                       <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3">
                         <span className="text-[#64748B] block">Medicines</span>
-                        <span className="text-sm font-bold text-[#0F172A] tabular-nums">
+                        <span className="text-sm font-bold text-[#0E1C31] tabular-nums">
                           {campaign.expenseBreakdown.medicines}%
                         </span>
                       </div>
                       <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3">
                         <span className="text-[#64748B] block">ICU &amp; Ward</span>
-                        <span className="text-sm font-bold text-[#0F172A] tabular-nums">
+                        <span className="text-sm font-bold text-[#0E1C31] tabular-nums">
                           {campaign.expenseBreakdown.icu}%
                         </span>
                       </div>
@@ -446,7 +435,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
               aria-label="Payment disclosure"
               className="rounded-2xl border border-[#99F6E4] bg-[#F0FDFA] p-5 space-y-2.5"
             >
-              <div className="flex items-center gap-2 text-sm font-bold text-[#0F766E]">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#0A8571]">
                 <Lock className="w-4 h-4 shrink-0" />
                 <span>How Payments Work on This Campaign</span>
               </div>
@@ -483,10 +472,10 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
             <div className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
               <div className="space-y-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-2xl sm:text-3xl font-bold text-[#0F172A] tabular-nums">
+                  <span className="text-2xl sm:text-3xl font-bold text-[#0E1C31] tabular-nums">
                     ₹{safeRaised.toLocaleString()}
                   </span>
-                  <span className="text-xs font-mono font-semibold text-[#0F766E] tabular-nums">
+                  <span className="text-xs font-mono font-semibold text-[#0A8571] tabular-nums">
                     {pct}% funded
                   </span>
                 </div>
@@ -502,7 +491,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
                   aria-label="Campaign funding progress"
                 >
                   <div
-                    className="h-full rounded-full bg-[#0F766E] transition-all duration-300"
+                    className="h-full rounded-full bg-[#0A8571] transition-all duration-300"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -515,7 +504,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
               <button
                 type="button"
                 onClick={() => setIsDonateOpen(true)}
-                className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#0A8571] hover:bg-[#076B5B] text-white text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 <HeartHandshake className="w-4 h-4" />
                 <span>Donate Without Logging In</span>
@@ -528,8 +517,8 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
 
             {/* Share & QR Card */}
             <div className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#0F172A]">
-                <QrCode className="w-4 h-4 text-[#0F766E]" />
+              <div className="flex items-center gap-2 text-sm font-bold text-[#0E1C31]">
+                <QrCode className="w-4 h-4 text-[#0A8571]" />
                 <span>Share Campaign</span>
               </div>
               <p className="text-xs text-[#64748B]">
@@ -547,12 +536,12 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#0F172A] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#0E1C31] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-4 h-4 text-[#059669]" />
-                      <span className="text-[#059669]">Link Copied</span>
+                      <Check className="w-4 h-4 text-[#0FA38A]" />
+                      <span className="text-[#0FA38A]">Link Copied</span>
                     </>
                   ) : (
                     <>
@@ -566,7 +555,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0FA38A] hover:bg-[#047857] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Share on WhatsApp</span>
@@ -583,7 +572,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
           <button
             type="button"
             onClick={() => setIsDonateOpen(true)}
-            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0A8571] hover:bg-[#076B5B] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
           >
             <HeartHandshake className="w-4 h-4" />
             <span>Donate</span>
@@ -593,7 +582,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Share campaign on WhatsApp"
-            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold flex items-center justify-center gap-1.5 shrink-0"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0FA38A] hover:bg-[#047857] text-white text-sm font-semibold flex items-center justify-center gap-1.5 shrink-0"
           >
             <MessageCircle className="w-4 h-4" />
             <span>Share</span>

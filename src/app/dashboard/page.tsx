@@ -1,5 +1,7 @@
 "use client";
 
+import { Logo } from '@/components/brand/Logo';
+import { useBrand } from '@/components/brand/BrandShell';
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { onAuthStateChanged, signOut } from "firebase/auth";
@@ -30,6 +32,7 @@ import BillingInsuranceTab from "@/components/dashboard/BillingInsuranceTab";
 import ReceptionDeskTab from "@/components/dashboard/ReceptionDeskTab";
 
 export default function DashboardPage() {
+  const { navigate } = useBrand();
   const [user, setUser] = useState<DashboardUser | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("donor");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -40,7 +43,7 @@ export default function DashboardPage() {
     () =>
       onAuthStateChanged(auth, async (u) => {
         if (!u) {
-          window.location.href = "/login";
+          navigate("/login");
           return;
         }
         const { role } = (await u.getIdTokenResult(true)).claims;
@@ -110,10 +113,10 @@ export default function DashboardPage() {
   const activeTabMeta = ALL_TABS.find((t) => t.id === activeTab) || ALL_TABS[0];
 
   const kpis = [
-    { label: "Total Raised", value: `₹${totalRaised.toLocaleString()}`, sub: `${fundingProgress}%`, subCls: "font-mono text-[#0F766E]" },
-    { label: "Verified Cases", value: String(totalVerified), sub: "Hospital Signed", subCls: "text-[#059669] font-medium" },
+    { label: "Total Raised", value: `₹${totalRaised.toLocaleString()}`, sub: `${fundingProgress}%`, subCls: "font-mono text-[#0A8571]" },
+    { label: "Verified Cases", value: String(totalVerified), sub: "Hospital Signed", subCls: "text-[#0FA38A] font-medium" },
     { label: "Active Supporters", value: String(uniqueDonorsCount), sub: "Verified", subCls: "text-[#64748B] font-medium" },
-    { label: "Avg. Trust Index", value: `${averageTrust}%`, sub: "AI Audited", subCls: "text-[#059669] font-medium" },
+    { label: "Avg. Trust Index", value: `${averageTrust}%`, sub: "AI Audited", subCls: "text-[#0FA38A] font-medium" },
   ];
 
   const renderSidebarNav = (closeOnClick = false) =>
@@ -135,11 +138,11 @@ export default function DashboardPage() {
               }}
               className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all cursor-pointer ${
                 isActive
-                  ? "bg-[#F0FDFA] text-[#0F766E] font-semibold border border-[#CCFBF1] shadow-2xs"
-                  : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] border border-transparent"
+                  ? "bg-[#F0FDFA] text-[#0A8571] font-semibold border border-[#CCFBF1] shadow-2xs"
+                  : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0E1C31] border border-transparent"
               }`}
             >
-              <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-[#0F766E]" : "text-[#64748B]"}`} />
+              <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-[#0A8571]" : "text-[#64748B]"}`} />
               <span>{tab.label}</span>
             </button>
           );
@@ -148,7 +151,7 @@ export default function DashboardPage() {
     ));
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased font-sans flex">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0E1C31] antialiased font-sans flex">
       <AnimatePresence>
         {toast && (
           <motion.div
@@ -163,15 +166,15 @@ export default function DashboardPage() {
                   ? "bg-[#ECFDF5]/95 border-[#A7F3D0] text-[#065F46]"
                   : toast.type === "error"
                     ? "bg-rose-50/95 border-rose-200 text-rose-800"
-                    : "bg-white/95 border-[#E2E8F0] text-[#0F172A]"
+                    : "bg-white/95 border-[#E2E8F0] text-[#0E1C31]"
               }`}
             >
               {toast.type === "success" ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#059669]" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#0FA38A]" />
               ) : toast.type === "error" ? (
                 <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
               ) : (
-                <Sparkles className="w-4 h-4 shrink-0 text-[#0F766E]" />
+                <Sparkles className="w-4 h-4 shrink-0 text-[#0A8571]" />
               )}
               <span className="flex-1 leading-snug">{toast.message}</span>
               <button type="button" onClick={() => setToast(null)} className="text-current/60 hover:text-current cursor-pointer">
@@ -185,36 +188,32 @@ export default function DashboardPage() {
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-[#E2E8F0] z-40">
         <div className="h-16 px-5 flex items-center border-b border-[#E2E8F0]">
           <Link href="/" className="flex items-center gap-2.5">
-            <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <rect width="32" height="32" rx="7" fill="#0F766E" />
-              <path d="M16 8V24M8 16H24" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
-            <span className="text-base font-bold tracking-tight text-[#0F172A]">MediTrust</span>
+            <Logo markSize={26} />
           </Link>
         </div>
         <nav className="flex-1 px-3 py-5 space-y-6 overflow-y-auto">{renderSidebarNav()}</nav>
         <div className="p-4 border-t border-[#E2E8F0] space-y-2 text-xs">
           {user?.email && (
             <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-              <div className="w-7 h-7 rounded-full bg-[#0F766E] text-white text-[11px] font-bold flex items-center justify-center shrink-0 uppercase">
+              <div className="w-7 h-7 rounded-full bg-[#0A8571] text-white text-[11px] font-bold flex items-center justify-center shrink-0 uppercase">
                 {user.email.slice(0, 2)}
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] font-mono text-[#0F172A] font-medium truncate" title={user.email}>
+                <p className="text-[11px] font-mono text-[#0E1C31] font-medium truncate" title={user.email}>
                   {user.email}
                 </p>
-                <span className="text-[10px] font-mono uppercase text-[#0F766E]">{user.role}</span>
+                <span className="text-[10px] font-mono uppercase text-[#0A8571]">{user.role}</span>
               </div>
             </div>
           )}
-          <Link href="/" className="block px-3 py-2 rounded-lg text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] font-medium">
+          <Link href="/" className="block px-3 py-2 rounded-lg text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0E1C31] font-medium">
             Back to Overview
           </Link>
           <button
             type="button"
             onClick={async () => {
+              navigate("/login", { variant: "farewell" });
               await signOut(auth);
-              window.location.href = "/login";
             }}
             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-rose-700 hover:bg-rose-50 font-medium cursor-pointer"
           >
@@ -226,11 +225,11 @@ export default function DashboardPage() {
 
       <AnimatePresence>
         {sidebarOpen && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 lg:hidden bg-[#0F172A]/40 backdrop-blur-xs flex">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 lg:hidden bg-[#0E1C31]/40 backdrop-blur-xs flex">
             <motion.aside initial={{ x: -260 }} animate={{ x: 0 }} exit={{ x: -260 }} transition={{ duration: 0.2 }} className="w-64 bg-white h-full border-r border-[#E2E8F0] flex flex-col">
               <div className="h-16 px-5 flex items-center justify-between border-b border-[#E2E8F0]">
-                <span className="text-base font-bold tracking-tight text-[#0F172A]">MediTrust</span>
-                <button type="button" onClick={() => setSidebarOpen(false)} className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F172A] cursor-pointer">
+                <Logo markSize={24} />
+                <button type="button" onClick={() => setSidebarOpen(false)} className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0E1C31] cursor-pointer">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -244,11 +243,11 @@ export default function DashboardPage() {
       <div className="flex-1 min-w-0 lg:pl-64 flex flex-col min-h-screen">
         <header className="sticky top-0 z-40 h-16 bg-white/80 backdrop-blur-xl border-b border-[#E2E8F0]/80 px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open navigation" className="lg:hidden p-2 rounded-lg border border-[#E2E8F0] text-[#0F172A] cursor-pointer">
+            <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open navigation" className="lg:hidden p-2 rounded-lg border border-[#E2E8F0] text-[#0E1C31] cursor-pointer">
               <Menu className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-bold text-[#0F172A] truncate">{activeTabMeta.label}</h1>
+              <h1 className="text-sm sm:text-base font-bold text-[#0E1C31] truncate">{activeTabMeta.label}</h1>
               <p className="text-[11px] text-[#64748B] hidden sm:block truncate">{activeTabMeta.subtitle}</p>
             </div>
           </div>
@@ -272,7 +271,7 @@ export default function DashboardPage() {
               <div key={k.label} className="surface-card surface-card-hover rounded-2xl p-4 sm:p-5">
                 <span className="text-[11px] font-medium text-[#64748B] block">{k.label}</span>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 mt-2">
-                  <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] tabular-nums">{k.value}</span>
+                  <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0E1C31] tabular-nums">{k.value}</span>
                   <span className={`text-[11px] whitespace-nowrap ${k.subCls}`}>{k.sub}</span>
                 </div>
               </div>
@@ -311,10 +310,10 @@ export default function DashboardPage() {
         </main>
 
         <footer className="max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
-          <p>&copy; {new Date().getFullYear()} MediTrust Clinical Console &middot; 3-Stage Milestone Tracking</p>
+          <p>&copy; {new Date().getFullYear()} CareProof Clinical Console &middot; 3-Stage Milestone Tracking</p>
           <div className="flex items-center gap-5">
-            <Link href="/" className="hover:text-[#0F172A] transition-colors">Overview</Link>
-            <Link href="/login" className="hover:text-[#0F172A] transition-colors">Portal Sign In</Link>
+            <Link href="/" className="hover:text-[#0E1C31] transition-colors">Overview</Link>
+            <Link href="/login" className="hover:text-[#0E1C31] transition-colors">Portal Sign In</Link>
           </div>
         </footer>
       </div>

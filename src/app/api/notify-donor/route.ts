@@ -40,14 +40,14 @@ export async function POST(request: Request) {
     }. Your compassion brings hope and healing—we are deeply grateful to have you with us on this mission to save more lives.`;
 
     const htmlBody = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0F172A; border: 1px solid #E2E8F0; border-radius: 12px;">
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0E1C31; border: 1px solid #E2E8F0; border-radius: 12px;">
         <div style="border-bottom: 1px solid #E2E8F0; padding-bottom: 16px; margin-bottom: 20px;">
-          <strong style="font-size: 18px; color: #0F766E;">MediTrust</strong>
+          <strong style="font-size: 18px; color: #0A8571;">CareProof</strong>
           <div style="font-size: 12px; color: #64748B; margin-top: 4px;">Heartfelt Gratitude &amp; Donation Receipt (not for tax claims)</div>
         </div>
-        <h2 style="font-size: 18px; margin: 0 0 12px; color: #0F172A;">Blessings &amp; heartfelt thanks, ${donorName || 'Dear Supporter'}!</h2>
+        <h2 style="font-size: 18px; margin: 0 0 12px; color: #0E1C31;">Blessings &amp; heartfelt thanks, ${donorName || 'Dear Supporter'}!</h2>
         <p style="font-size: 14px; line-height: 1.7; color: #334155;">${thankYouMessage}</p>
-        <div style="background: #F0FDFA; border: 1px solid #CCFBF1; border-radius: 8px; padding: 14px 16px; margin: 16px 0; font-size: 13px; color: #115E59;">
+        <div style="background: #F0FDFA; border: 1px solid #CCFBF1; border-radius: 8px; padding: 14px 16px; margin: 16px 0; font-size: 13px; color: #076B5B;">
           Your generosity today lights the path to recovery for ${patientName || 'a patient in need'}. Whenever your heart moves you to give again, our community and patients will always be blessed by your support.
         </div>
         <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; margin: 20px 0; font-size: 13px;">
@@ -59,16 +59,16 @@ export async function POST(request: Request) {
           <div style="word-break: break-all;"><strong>Payment Reference:</strong> ${esc(txHash || 'N/A')}</div>
         </div>
         <div style="margin: 24px 0 20px; text-align: center;">
-          <a href="${esc(donateAgainUrl)}" style="display: inline-block; background: #0F766E; color: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 600; padding: 12px 20px; border-radius: 8px; margin: 4px;">
+          <a href="${esc(donateAgainUrl)}" style="display: inline-block; background: #0A8571; color: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 600; padding: 12px 20px; border-radius: 8px; margin: 4px;">
             Continue Spreading Hope &rarr;
           </a>
-          <a href="${esc(receiptUrl)}" style="display: inline-block; background: #F1F5F9; color: #0F172A; border: 1px solid #CBD5E1; text-decoration: none; font-size: 13px; font-weight: 600; padding: 11px 18px; border-radius: 8px; margin: 4px;">
+          <a href="${esc(receiptUrl)}" style="display: inline-block; background: #F1F5F9; color: #0E1C31; border: 1px solid #CBD5E1; text-decoration: none; font-size: 13px; font-weight: 600; padding: 11px 18px; border-radius: 8px; margin: 4px;">
             View Sample Receipt &rarr;
           </a>
         </div>
         <p style="font-size: 12px; color: #64748B; margin-top: 20px;">
           With warmest blessings &amp; gratitude,<br/>
-          <strong style="color: #0F766E;">Team MediTrust</strong>
+          <strong style="color: #0A8571;">Team CareProof</strong>
         </p>
       </div>
     `;
@@ -77,10 +77,10 @@ export async function POST(request: Request) {
     let providerResponse = 'No external email provider configured; thank-you message & receipt logged to Firestore.';
 
     const resendApiKey = process.env.RESEND_API_KEY;
-    const fromEmail = process.env.RESEND_FROM_EMAIL || 'MediTrust <onboarding@resend.dev>';
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'CareProof <onboarding@resend.dev>';
     const webhookUrl = process.env.EMAIL_WEBHOOK_URL;
 
-    const subject = `Thank you for your ₹${Number(amountInr).toLocaleString()} contribution — MediTrust Receipt ${receiptId || ''}`;
+    const subject = `Thank you for your ₹${Number(amountInr).toLocaleString()} contribution — CareProof Receipt ${receiptId || ''}`;
 
     if (isSesConfigured()) {
       try {

@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
@@ -12,6 +12,9 @@ import {
   calculateTrustScore,
 } from '@/lib/db';
 import { DEMO_CAMPAIGNS, type PublicCampaign } from '@/lib/demoCampaigns';
+import { Logo, LogoMark } from '@/components/brand/Logo';
+import { useBrand } from '@/components/brand/BrandShell';
+import { Reveal, CountUp, GrowBar } from '@/components/motion/Reveal';
 import {
   ArrowRight,
   Building2,
@@ -31,7 +34,7 @@ const ClinicalHuman3D = dynamic(() => import('@/components/ClinicalHuman3D'), {
   loading: () => (
     <div className="rounded-2xl border border-[#E2E8F0] p-8 h-[360px] sm:h-[460px] flex items-center justify-center bg-white">
       <div className="text-center space-y-2">
-        <div className="w-7 h-7 border-2 border-[#0F766E] border-t-transparent rounded-full animate-spin mx-auto" />
+        <div className="w-7 h-7 border-2 border-[#0A8571] border-t-transparent rounded-full animate-spin mx-auto" />
         <p className="text-xs font-mono text-[#64748B]">Loading 3D Clinical Twin...</p>
       </div>
     </div>
@@ -39,6 +42,15 @@ const ClinicalHuman3D = dynamic(() => import('@/components/ClinicalHuman3D'), {
 });
 
 const easeOutExpo = [0.22, 1, 0.36, 1] as const;
+
+const heroStagger = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.09, delayChildren: 0.15 } },
+};
+const heroItem = {
+  hidden: { opacity: 0, y: 18 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: easeOutExpo } },
+};
 
 const RELEASE_STAGES = [
   {
@@ -58,11 +70,16 @@ const RELEASE_STAGES = [
   },
 ];
 
-export default function MediTrustLanding() {
+export default function CareProofLanding() {
   const [liveCampaigns, setLiveCampaigns] = useState<PublicCampaign[]>([]);
   const [donors, setDonors] = useState<Donor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { ready } = useBrand();
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+  const markY = useTransform(scrollYProgress, [0, 1], [0, 120]);
+  const markOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
   useEffect(() => {
     const unsubCampaigns = onSnapshot(
@@ -153,29 +170,30 @@ export default function MediTrustLanding() {
   const showcaseCases = campaigns.slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#0F172A] flex flex-col overflow-x-clip">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#0E1C31] flex flex-col overflow-x-clip">
       {/* Clean Editorial Header */}
-      <header className="sticky top-0 z-40 w-full bg-white/80 backdrop-blur-xl border-b border-[#E2E8F0]/80">
+      <motion.header
+        initial={{ y: -64, opacity: 0 }}
+        animate={ready ? { y: 0, opacity: 1 } : { y: -64, opacity: 0 }}
+        transition={{ duration: 0.6, delay: 0.1, ease: easeOutExpo }}
+        className="sticky top-0 z-40 w-full bg-white/75 backdrop-blur-xl border-b border-[#E2E8F0]/80"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <rect width="32" height="32" rx="7" fill="#0F766E" />
-              <path d="M16 8V24M8 16H24" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
-            <span className="text-base font-bold tracking-tight text-[#0F172A]">MediTrust</span>
+          <Link href="/" className="flex items-center shrink-0" aria-label="CareProof home">
+            <Logo markSize={26} />
           </Link>
 
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8 text-[13px] font-medium text-[#475569]">
-            <a href="#cases" className="hover:text-[#0F172A] transition-colors">
+            <a href="#cases" className="hover:text-[#0E1C31] transition-colors">
               Active Cases
             </a>
-            <a href="#how-it-works" className="hover:text-[#0F172A] transition-colors">
+            <a href="#how-it-works" className="hover:text-[#0E1C31] transition-colors">
               How It Works
             </a>
-            <a href="#metrics" className="hover:text-[#0F172A] transition-colors">
+            <a href="#metrics" className="hover:text-[#0E1C31] transition-colors">
               Transparency
             </a>
-            <Link href="/dashboard" className="hover:text-[#0F172A] transition-colors">
+            <Link href="/dashboard" className="hover:text-[#0E1C31] transition-colors">
               Console
             </Link>
           </nav>
@@ -183,13 +201,13 @@ export default function MediTrustLanding() {
           <div className="flex items-center gap-2.5 shrink-0">
             <Link
               href="/login"
-              className="hidden sm:inline-flex px-3.5 py-2 rounded-lg text-[13px] font-medium text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
+              className="hidden sm:inline-flex px-3.5 py-2 rounded-lg text-[13px] font-medium text-[#334155] hover:text-[#0E1C31] hover:bg-[#F1F5F9] transition-colors"
             >
               Sign in
             </Link>
             <a
               href="#cases"
-              className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-[13px] font-semibold shadow-sm shadow-[#0F766E]/20 transition-all inline-flex items-center gap-1.5"
+              className="sheen min-h-[40px] px-4 py-2 rounded-lg bg-[#0E1C31] hover:bg-[#16294a] text-white text-[13px] font-semibold shadow-sm shadow-[#0E1C31]/20 transition-all inline-flex items-center gap-1.5"
             >
               <span>Browse Cases</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -199,7 +217,7 @@ export default function MediTrustLanding() {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
-              className="md:hidden min-w-[40px] min-h-[40px] p-2 rounded-lg border border-[#E2E8F0] text-[#0F172A] flex items-center justify-center cursor-pointer"
+              className="md:hidden min-w-[40px] min-h-[40px] p-2 rounded-lg border border-[#E2E8F0] text-[#0E1C31] flex items-center justify-center cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -246,7 +264,7 @@ export default function MediTrustLanding() {
                 <Link
                   href="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2.5 rounded-lg text-[#0F766E] font-semibold"
+                  className="block px-3 py-2.5 rounded-lg text-[#0A8571] font-semibold"
                 >
                   Sign in / Register
                 </Link>
@@ -254,70 +272,85 @@ export default function MediTrustLanding() {
             </motion.div>
           )}
         </AnimatePresence>
-      </header>
+      </motion.header>
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="border-b border-[#E2E8F0] bg-grid-clinical">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-24">
+        <section ref={heroRef} className="relative overflow-hidden border-b border-[#E2E8F0] bg-grid-clinical">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            <div className="animate-drift absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-[#0FA38A]/15 blur-3xl" />
+            <div className="animate-drift absolute -bottom-32 -left-16 h-[360px] w-[360px] rounded-full bg-[#0E1C31]/[0.06] blur-3xl [animation-delay:-6s]" />
+            <motion.div style={{ y: markY, opacity: markOpacity }} className="absolute right-[-60px] top-10 hidden lg:block">
+              <LogoMark size={420} ringColor="#0E1C31" checkColor="#0FA38A" className="opacity-[0.045]" />
+            </motion.div>
+          </div>
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-24">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
               <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: easeOutExpo }}
+                variants={heroStagger}
+                initial="hidden"
+                animate={ready ? 'show' : 'hidden'}
                 className="lg:col-span-5 space-y-6"
               >
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F0FDFA] border border-[#99F6E4] text-[11px] font-mono uppercase tracking-wider text-[#0F766E] font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#059669] animate-pulse" />
+                <motion.div variants={heroItem} className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F0FDFA] border border-[#99F6E4] text-[11px] font-mono uppercase tracking-wider text-[#0A8571] font-semibold">
+                  <span className="relative w-1.5 h-1.5 rounded-full bg-[#0FA38A] pulse-ring" />
                   <span>Verified Medical Crowdfunding</span>
-                </div>
+                </motion.div>
 
-                <h1 className="text-3xl sm:text-[46px] font-bold tracking-[-0.025em] text-[#0F172A] leading-[1.08]">
-                  Medical crowdfunding verified at every clinical milestone.
-                </h1>
+                <motion.h1 variants={heroItem} className="text-4xl sm:text-[52px] font-semibold tracking-[-0.03em] text-[#0E1C31] leading-[1.05]">
+                  Medical crowdfunding, <span className="text-gradient-brand">proven</span> at every clinical milestone.
+                </motion.h1>
 
-                <p className="text-[15px] text-[#475569] leading-relaxed max-w-lg">
-                  MediTrust audits hospital admission records with Gemini Vision + RAG and tracks every rupee across three clinical treatment stages.
-                </p>
+                <motion.p variants={heroItem} className="text-[15px] text-[#475569] leading-relaxed max-w-lg">
+                  CareProof audits hospital admission records with Gemini Vision + RAG and tracks every rupee across three clinical treatment stages.
+                </motion.p>
 
-                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+                <motion.div variants={heroItem} className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                   <a
                     href="#cases"
-                    className="min-h-[46px] px-5 py-3 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold shadow-md shadow-[#0F766E]/20 transition-all inline-flex items-center justify-center gap-2"
+                    className="sheen min-h-[46px] px-5 py-3 rounded-xl bg-[#0E1C31] hover:bg-[#16294a] text-white text-sm font-semibold shadow-lg shadow-[#0E1C31]/20 transition-all hover:-translate-y-0.5 inline-flex items-center justify-center gap-2"
                   >
                     <span>Browse Active Cases</span>
                     <ArrowRight className="w-4 h-4" />
                   </a>
                   <Link
                     href="/login"
-                    className="min-h-[46px] px-5 py-3 rounded-xl bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] shadow-2xs text-sm font-medium transition-all inline-flex items-center justify-center"
+                    className="min-h-[46px] px-5 py-3 rounded-xl bg-white hover:bg-[#F8FAFC] text-[#0E1C31] border border-[#E2E8F0] shadow-2xs text-sm font-medium transition-all inline-flex items-center justify-center"
                   >
                     Hospital / Patient Sign In
                   </Link>
-                </div>
+                </motion.div>
 
-                <div className="grid grid-cols-3 gap-4 sm:gap-6 pt-7 border-t border-[#E2E8F0] max-w-md">
+                <motion.div variants={heroItem} className="grid grid-cols-3 gap-4 sm:gap-6 pt-7 border-t border-[#E2E8F0] max-w-md">
                   <div>
-                    <div className="text-xl font-bold text-[#0F172A] tabular-nums">{averageTrust}%</div>
+                    <div className="text-2xl font-semibold font-display text-[#0E1C31] tabular-nums"><CountUp to={averageTrust} suffix="%" /></div>
                     <div className="text-xs text-[#64748B] mt-0.5">Avg. Audit Score</div>
                   </div>
                   <div>
-                    <div className="text-xl font-bold text-[#0F172A] tabular-nums">30/40/30</div>
+                    <div className="text-2xl font-semibold font-display text-[#0E1C31] tabular-nums">30/40/30</div>
                     <div className="text-xs text-[#64748B] mt-0.5">Release Stages</div>
                   </div>
                   <div>
-                    <div className="text-xl font-bold text-[#0F172A] tabular-nums">Sample</div>
+                    <div className="text-2xl font-semibold font-display text-[#0E1C31] tabular-nums">Sample</div>
                     <div className="text-xs text-[#64748B] mt-0.5">Tax Receipt</div>
                   </div>
-                </div>
+                </motion.div>
               </motion.div>
 
               <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.08, ease: easeOutExpo }}
-                className="lg:col-span-7 min-w-0"
+                initial={{ opacity: 0, y: 24, scale: 0.97 }}
+                animate={ready ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 24, scale: 0.97 }}
+                transition={{ duration: 0.8, delay: 0.35, ease: easeOutExpo }}
+                className="relative lg:col-span-7 min-w-0"
               >
+                <div className="animate-float pointer-events-none absolute -top-5 right-6 z-10 hidden md:flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white/90 px-3 py-2 shadow-lg shadow-[#0E1C31]/10 backdrop-blur">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0FA38A]/15"><CheckCircle2 className="h-3.5 w-3.5 text-[#0A8571]" /></span>
+                  <span className="text-[11px] font-semibold text-[#0E1C31]">Hospital verified</span>
+                </div>
+                <div className="animate-float-slow pointer-events-none absolute -bottom-5 left-8 z-10 hidden md:flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white/90 px-3 py-2 shadow-lg shadow-[#0E1C31]/10 backdrop-blur [animation-delay:-3s]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0E1C31]/10"><Lock className="h-3.5 w-3.5 text-[#0E1C31]" /></span>
+                  <span className="text-[11px] font-semibold text-[#0E1C31]">Stage 2 · 40% locked</span>
+                </div>
                 <ClinicalHuman3D
                   patientName={featuredCampaign?.patientName || 'Active Patient Twin'}
                   disease={featuredCampaign?.disease || 'Multi-System Clinical Scan'}
@@ -343,16 +376,18 @@ export default function MediTrustLanding() {
         {partnerHospitals.length > 0 && (
           <section className="border-b border-[#E2E8F0] bg-[#F8FAFC]">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
-              <span className="text-[11px] font-mono uppercase tracking-widest text-[#64748B]">
+              <span className="text-[11px] font-mono uppercase tracking-widest text-[#64748B] shrink-0">
                 Active Hospital Billing Nodes
               </span>
-              <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
-                {partnerHospitals.slice(0, 5).map((hospital) => (
-                  <span key={hospital} className="inline-flex items-center gap-1.5 text-xs font-medium text-[#334155]">
-                    <Building2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
-                    <span>{hospital}</span>
-                  </span>
-                ))}
+              <div className="marquee relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
+                <div className="marquee-track flex items-center gap-10">
+                  {[...partnerHospitals, ...partnerHospitals, ...partnerHospitals, ...partnerHospitals].map((hospital, i) => (
+                    <span key={`${hospital}-${i}`} className="inline-flex items-center gap-1.5 text-xs font-medium text-[#334155] whitespace-nowrap">
+                      <Building2 className="w-3.5 h-3.5 text-[#0A8571] shrink-0" />
+                      <span>{hospital}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           </section>
@@ -362,7 +397,7 @@ export default function MediTrustLanding() {
         <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 border-b border-[#E2E8F0]">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0E1C31]">
                 Active Patient Campaigns
               </h2>
               <p className="text-sm text-[#64748B] mt-1">
@@ -373,7 +408,7 @@ export default function MediTrustLanding() {
             </div>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#115E59] shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0A8571] hover:text-[#076B5B] shrink-0"
             >
               <span>Manage in Console ({campaigns.length})</span>
               <ChevronRight className="w-4 h-4" />
@@ -399,15 +434,19 @@ export default function MediTrustLanding() {
                 const campaignHref = `/campaign/${encodeURIComponent(c.id || `demo-${idx}`)}`;
 
                 return (
-                  <div
+                  <motion.div
                     key={c.id || idx}
-                    className="surface-card surface-card-hover rounded-xl p-5 sm:p-6 flex flex-col justify-between space-y-5"
+                    initial={{ opacity: 0, y: 28 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: '-40px' }}
+                    transition={{ duration: 0.6, delay: (idx % 3) * 0.09, ease: easeOutExpo }}
+                    className="surface-card surface-card-hover rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5"
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-medium text-[#475569] truncate">{c.disease}</span>
                         {isVerified ? (
-                          <span className="inline-flex items-center gap-1 text-[#059669] font-semibold shrink-0">
+                          <span className="inline-flex items-center gap-1 text-[#0FA38A] font-semibold shrink-0">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Verified
                           </span>
@@ -420,7 +459,7 @@ export default function MediTrustLanding() {
                       </div>
 
                       <Link href={campaignHref} className="block group">
-                        <h3 className="font-semibold text-base text-[#0F172A] group-hover:text-[#0F766E] transition-colors leading-snug line-clamp-2">
+                        <h3 className="font-semibold text-base text-[#0E1C31] group-hover:text-[#0A8571] transition-colors leading-snug line-clamp-2">
                           {c.title}
                         </h3>
                       </Link>
@@ -433,30 +472,28 @@ export default function MediTrustLanding() {
 
                     <div className="space-y-4">
                       <div>
-                        <div className="flex justify-between text-xs font-semibold text-[#0F172A] mb-1.5 tabular-nums">
+                        <div className="flex justify-between text-xs font-semibold text-[#0E1C31] mb-1.5 tabular-nums">
                           <span>₹{safeRaised.toLocaleString()}</span>
                           <span className="text-[#64748B] font-normal">
                             of ₹{safeTarget.toLocaleString()} ({pct}%)
                           </span>
                         </div>
-                        <div className="w-full bg-[#F1F5F9] h-2 rounded-full overflow-hidden">
-                          <div className="bg-[#0F766E] h-full rounded-full" style={{ width: `${pct}%` }} />
-                        </div>
+                        <GrowBar percent={pct} className="h-2" barClassName="bg-gradient-to-r from-[#0A8571] to-[#0FA38A]" delay={(idx % 3) * 0.09} />
                         <div className="flex justify-between text-[11px] text-[#64748B] mt-2">
                           <span>{c.daysLeft} days remaining</span>
-                          <span className="font-mono text-[#0F766E]">{trust}% Audit Score</span>
+                          <span className="font-mono text-[#0A8571]">{trust}% Audit Score</span>
                         </div>
                       </div>
 
                       <Link
                         href={campaignHref}
-                        className="w-full min-h-[44px] py-2.5 px-4 rounded-lg border border-[#E2E8F0] hover:border-[#0F766E] hover:bg-[#F0FDFA] hover:text-[#0F766E] text-[#0F172A] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
+                        className="w-full min-h-[44px] py-2.5 px-4 rounded-lg border border-[#E2E8F0] hover:border-[#0A8571] hover:bg-[#F0FDFA] hover:text-[#0A8571] text-[#0E1C31] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
                       >
                         <span>View Campaign &amp; Donate</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -467,21 +504,29 @@ export default function MediTrustLanding() {
         <section id="how-it-works" className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
             <div className="max-w-2xl mb-10 sm:mb-12">
-              <p className="text-xs font-mono uppercase tracking-widest text-[#0F766E] font-semibold">
+              <p className="text-xs font-mono uppercase tracking-widest text-[#0A8571] font-semibold">
                 How It Works
               </p>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] mt-2">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0E1C31] mt-2">
                 How funds move from donor to hospital (30% / 40% / 30%)
               </h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10">
               {RELEASE_STAGES.map((stage) => (
-                <div key={stage.index} className="border-t-2 border-[#0F766E] pt-5 space-y-2.5">
-                  <span className="text-xs font-mono font-semibold text-[#0F766E]">{stage.index}</span>
-                  <h3 className="text-base font-semibold text-[#0F172A]">{stage.title}</h3>
+                <Reveal key={stage.index} delay={Number(stage.index) * 0.08 - 0.08} className="group relative border-t-2 border-[#E2E8F0] pt-5 space-y-2.5">
+                  <motion.span
+                    aria-hidden="true"
+                    className="absolute -top-[2px] left-0 h-[2px] w-full origin-left bg-[#0A8571]"
+                    initial={{ scaleX: 0 }}
+                    whileInView={{ scaleX: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.9, delay: Number(stage.index) * 0.2, ease: easeOutExpo }}
+                  />
+                  <span className="text-xs font-mono font-semibold text-[#0A8571]">{stage.index}</span>
+                  <h3 className="text-base font-semibold text-[#0E1C31]">{stage.title}</h3>
                   <p className="text-sm text-[#475569] leading-relaxed">{stage.body}</p>
-                </div>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -491,57 +536,53 @@ export default function MediTrustLanding() {
         <section id="metrics" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div className="surface-card rounded-xl p-6 space-y-4">
+              <Reveal className="surface-card surface-card-hover rounded-2xl p-6 space-y-4">
                 <div className="flex items-center justify-between text-xs text-[#64748B]">
                   <span>Total Raised Across Cases</span>
-                  <span className="font-mono text-[#0F766E] font-semibold">{fundingProgress}%</span>
+                  <span className="font-mono text-[#0A8571] font-semibold">{fundingProgress}%</span>
                 </div>
-                <div className="text-3xl font-bold text-[#0F172A] tabular-nums">
-                  ₹{totalRaised.toLocaleString()}
+                <div className="text-3xl font-semibold font-display text-[#0E1C31] tabular-nums">
+                  <CountUp to={totalRaised} prefix="₹" />
                 </div>
-                <div className="w-full bg-[#F1F5F9] h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-[#0F766E] h-full rounded-full" style={{ width: `${fundingProgress}%` }} />
-                </div>
+                <GrowBar percent={fundingProgress} className="h-1.5" />
                 <p className="text-xs text-[#64748B] tabular-nums">
                   {uniqueDonorsCount} public donors &middot; Goal ₹{totalTarget.toLocaleString()}
                 </p>
-              </div>
+              </Reveal>
 
-              <div className="surface-card rounded-xl p-6 space-y-4">
+              <Reveal className="surface-card surface-card-hover rounded-2xl p-6 space-y-4">
                 <div className="flex items-center justify-between text-xs text-[#64748B]">
                   <span>Hospital Verification</span>
-                  <span className="font-mono text-[#059669] font-semibold">Live</span>
+                  <span className="font-mono text-[#0FA38A] font-semibold">Live</span>
                 </div>
-                <div className="text-3xl font-bold text-[#0F172A] tabular-nums">{verificationRate}%</div>
-                <div className="w-full bg-[#F1F5F9] h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-[#059669] h-full rounded-full" style={{ width: `${verificationRate}%` }} />
-                </div>
+                <div className="text-3xl font-semibold font-display text-[#0E1C31] tabular-nums"><CountUp to={verificationRate} suffix="%" /></div>
+                <GrowBar percent={verificationRate} className="h-1.5" barClassName="bg-[#0FA38A]" />
                 <p className="text-xs text-[#64748B] tabular-nums">
                   {totalVerified} of {campaigns.length} active appeals verified
                 </p>
-              </div>
+              </Reveal>
             </div>
 
             <div className="lg:col-span-5 space-y-4">
-              <h2 className="text-xl font-bold text-[#0F172A]">Clinical Governance &amp; Disclosures</h2>
+              <h2 className="text-xl font-semibold text-[#0E1C31]">Clinical Governance &amp; Disclosures</h2>
               <div className="divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]">
                 {[
                   { icon: FileCheck2, label: 'ICD-10 Document Auditing', desc: 'Prescriptions and bills cross-checked before publishing.' },
                   { icon: Lock, label: 'Milestone Tracking', desc: 'Releases are recorded in three treatment stages.' },
                   { icon: ReceiptText, label: 'Sample Receipts', desc: 'For reference only; not valid for tax claims.' },
                   { icon: ShieldCheck, label: 'Hospital Authority Sign-Off', desc: 'Direct billing node confirmation for each tranche.' },
-                ].map((item) => {
+                ].map((item, idx) => {
                   const Icon = item.icon;
                   return (
-                    <div key={item.label} className="py-3.5 flex items-start gap-3.5">
+                    <Reveal key={item.label} delay={0.06 * idx} y={14} className="py-3.5 flex items-start gap-3.5">
                       <div className="w-8 h-8 rounded-lg bg-[#F0FDFA] border border-[#CCFBF1] flex items-center justify-center shrink-0 mt-0.5">
-                        <Icon className="w-4 h-4 text-[#0F766E]" />
+                        <Icon className="w-4 h-4 text-[#0A8571]" />
                       </div>
                       <div>
-                        <div className="text-sm font-semibold text-[#0F172A]">{item.label}</div>
+                        <div className="text-sm font-semibold text-[#0E1C31]">{item.label}</div>
                         <div className="text-xs text-[#64748B] mt-0.5 leading-relaxed">{item.desc}</div>
                       </div>
-                    </div>
+                    </Reveal>
                   );
                 })}
               </div>
@@ -554,26 +595,26 @@ export default function MediTrustLanding() {
       <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-4 gap-8 text-xs">
           <div className="md:col-span-2 space-y-3">
-            <span className="font-bold text-sm text-[#0F172A] block">MediTrust</span>
+            <Logo markSize={22} textClassName="text-[17px]" />
             <p className="text-[#64748B] max-w-md leading-relaxed">
               Verified medical crowdfunding connecting patients, hospitals, and donors. Funds are released in 30% / 40% / 30% stages, tracked by the platform.
             </p>
           </div>
 
           <div className="space-y-2.5">
-            <span className="font-semibold text-[#0F172A] block">Platform</span>
+            <span className="font-semibold text-[#0E1C31] block">Platform</span>
             <ul className="space-y-2 text-[#64748B]">
-              <li><a href="#cases" className="hover:text-[#0F172A]">Active Cases</a></li>
-              <li><Link href="/dashboard" className="hover:text-[#0F172A]">Clinical Console</Link></li>
-              <li><Link href="/login" className="hover:text-[#0F172A]">Sign In</Link></li>
+              <li><a href="#cases" className="hover:text-[#0E1C31]">Active Cases</a></li>
+              <li><Link href="/dashboard" className="hover:text-[#0E1C31]">Clinical Console</Link></li>
+              <li><Link href="/login" className="hover:text-[#0E1C31]">Sign In</Link></li>
             </ul>
           </div>
 
           <div className="space-y-2.5">
-            <span className="font-semibold text-[#0F172A] block">Compliance</span>
+            <span className="font-semibold text-[#0E1C31] block">Compliance</span>
             <ul className="space-y-2 text-[#64748B]">
-              <li><a href="#how-it-works" className="hover:text-[#0F172A]">30/40/30 Release Stages</a></li>
-              <li><a href="#metrics" className="hover:text-[#0F172A]">Live Metrics</a></li>
+              <li><a href="#how-it-works" className="hover:text-[#0E1C31]">30/40/30 Release Stages</a></li>
+              <li><a href="#metrics" className="hover:text-[#0E1C31]">Live Metrics</a></li>
               <li><span>Sample Receipts</span></li>
             </ul>
           </div>
@@ -581,7 +622,7 @@ export default function MediTrustLanding() {
 
         <div className="border-t border-[#E2E8F0] py-5">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#64748B]">
-            <p>&copy; {new Date().getFullYear()} MediTrust. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} CareProof. All rights reserved.</p>
             <span className="font-mono text-[11px]">ICD-10 &middot; AI Audit &middot; 3-Stage Tracking</span>
           </div>
         </div>
