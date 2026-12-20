@@ -91,7 +91,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setScanError(data.error || "CNN pre-screening failed.");
+        setScanError(data.error || "Medical scan check failed.");
       } else {
         setScanResult({
           engine: data.engine,
@@ -356,7 +356,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
             </div>
 
             <label className="flex items-center justify-between p-3 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] cursor-pointer">
-              <span className="text-xs font-medium text-[#0E1C31]">Zero-Knowledge Privacy Mask</span>
+              <span className="text-xs font-medium text-[#0E1C31]">Hide Patient Identity</span>
               <input
                 type="checkbox"
                 checked={isZkAnonymous}
@@ -410,7 +410,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                   </div>
                   <h3 className="text-lg font-bold text-[#0E1C31] mt-2">
                     {isZkAnonymous
-                      ? `ZK-Verified Patient (#${
+                      ? `Anonymous Patient (#${
                           (((triageResult.patientName || "Anon")
                             .split("")
                             .reduce((acc: number, c: string) => acc + c.charCodeAt(0), 0) *
@@ -534,7 +534,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                     });
                     onConvertToAppeal({
                       patientName: isZkAnonymous
-                        ? `ZK-Verified Patient (#${Math.floor(1000 + Math.random() * 9000)})`
+                        ? `Anonymous Patient (#${Math.floor(1000 + Math.random() * 9000)})`
                         : triageResult.patientName,
                       title: `Urgent Medical Treatment & Surgery for ${triageResult.disease}`,
                       disease: triageResult.disease,
@@ -566,7 +566,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
               <div>
                 <h3 className="text-sm font-bold text-[#0E1C31] flex items-center gap-2">
                   <Scan className="w-4 h-4 text-[#0A8571]" />
-                  <span>CNN Medical Scan Pre-Screening</span>
+                  <span>AI Medical Scan Check</span>
                 </h3>
                 <p className="text-xs text-[#6B7280] mt-0.5">
                   Upload a Chest X-Ray, Skin Lesion photo, or Brain MRI slice for pre-screening confidence scores before doctor review.

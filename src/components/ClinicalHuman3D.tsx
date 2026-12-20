@@ -567,7 +567,7 @@ export default function ClinicalHuman3D({
                 3D Clinical Digital Twin
               </h2>
               <span className="text-[10px] font-mono font-semibold text-[#0A8571] bg-[#F0FDFA] border border-[#99F6E4] px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                Interactive WebGL
+                Interactive 3D
               </span>
             </div>
             <p className="text-xs text-[#6B7280] mt-0.5 truncate">
@@ -609,7 +609,7 @@ export default function ClinicalHuman3D({
         <div className="lg:col-span-7 relative bg-gradient-to-b from-[#040D1E] via-[#081A38] to-[#040E21] min-h-[380px] sm:min-h-[440px] flex items-center justify-center border-b lg:border-b-0 lg:border-r border-[#E5E7EB] overflow-hidden">
           {webglError ? (
             <div className="p-6 text-center text-xs text-sky-200">
-              WebGL 3D context unavailable in this browser environment.
+              3D preview is unavailable in this browser environment.
             </div>
           ) : (
             <>
@@ -700,7 +700,7 @@ export default function ClinicalHuman3D({
           </div>
 
           <div className="pt-3 border-t border-[#E5E7EB] text-[11px] text-[#6B7280] leading-relaxed">
-            Real-time WebGL holographic mesh with concentric MRI scan rings, 72 BPM cardiac telemetry, neural cortex, and spinal alignment.
+            Interactive 3D body view showing heart rate (72 BPM), brain, and spinal alignment.
           </div>
         </div>
       </div>
