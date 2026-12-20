@@ -12,13 +12,15 @@ export default async function CampaignDetailPage({
 
   // Return a real HTTP 404 for unknown non-demo campaign IDs when Firestore Admin is available
   if (!decodedId.startsWith('demo-')) {
+    let missing = false;
     try {
       const snap = await adminDb().collection('campaigns').doc(decodedId).get();
-      if (!snap.exists) {
-        notFound();
-      }
+      missing = !snap.exists;
     } catch {
       // Allow client-side fallback when Admin SDK credentials are absent (e.g. isolated builds)
+    }
+    if (missing) {
+      notFound();
     }
   }
 

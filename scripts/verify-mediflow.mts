@@ -4,7 +4,8 @@ import { extractClinicalEntities, retrieveGuidelines } from "../src/lib/rag.ts";
 import { runBiGruVitalsModel, runLstmAdherenceModel } from "../src/lib/sequenceModel.ts";
 import { detectFraudRings } from "../src/lib/fraudGraph.ts";
 import { toFhirBundle } from "../src/lib/fhirAdapter.ts";
-import { calculateTrustScore, calculateUrgencyScore } from "../src/lib/db.ts";
+import { calculateTrustScore, calculateUrgencyScore, getPredictiveIndicator } from "../src/lib/db.ts";
+import { generateQrMatrix } from "../src/lib/qr.ts";
 
 test("Clinical Scoring: Trust & Urgency bounds check", () => {
   const trust = calculateTrustScore({
@@ -185,4 +186,51 @@ test("HL7 FHIR R4 Bundle Adapter produces valid Patient, AllergyIntolerance & Di
   assert.equal(bundle.entry[0].resource.resourceType, "Patient");
   assert.equal(bundle.entry[1].resource.resourceType, "AllergyIntolerance");
   assert.equal(bundle.entry[2].resource.resourceType, "DiagnosticReport");
+  const ids = bundle.entry[0].resource.identifier as { system: string }[];
+  assert.equal(ids[0].system, "https://meditrust.health/uhid");
+  assert.ok(bundle.meta.source.includes("MediTrust"));
+});
+
+test("LSTM Adherence Model guards malformed scheduledTime (#6)", () => {
+  const res = runLstmAdherenceModel([
+    {
+      id: "bad-time",
+      medicineName: "Aspirin",
+      dosage: "75mg",
+      scheduledTime: "bogus",
+      mealTiming: "After Food",
+      takenToday: false,
+    },
+  ]);
+  assert.equal(Number.isNaN(res.forecasts[0].missProbability), false);
+  assert.equal(res.forecasts[0].scheduledTime, "08:00");
+  assert.ok(res.forecasts[0].missProbability >= 0 && res.forecasts[0].missProbability <= 100);
+});
+
+test("QR Generator supports 207-char URL with timing-line alignment (#7)", () => {
+  const url207 = "https://meditrust.health/verify/" + "A".repeat(174);
+  const mat = generateQrMatrix(url207);
+  assert.equal(mat.length, 53);
+  assert.equal(mat[6][22], true);
+  assert.equal(mat[22][6], true);
+});
+
+test("getPredictiveIndicator uses honest heuristic estimate copy (#8)", () => {
+  const msg = getPredictiveIndicator({
+    id: "p1",
+    patientName: "Patient",
+    title: "Test",
+    disease: "Cardiac Bypass",
+    hospitalName: "Apollo",
+    targetAmount: 500000,
+    raisedAmount: 100000,
+    story: "Test",
+    daysLeft: 5,
+    isHospitalVerified: true,
+    hasDocument: true,
+    hasAIStory: true,
+    createdAt: new Date().toISOString(),
+  });
+  assert.ok(msg.toLowerCase().includes("heuristic"));
+  assert.equal(/within \d+ days/i.test(msg), false);
 });
