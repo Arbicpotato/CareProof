@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import { Sparkles, Plus, AlertTriangle, Loader2, Activity, Scan, UploadCloud, Mic } from "lucide-react";
 import { HospitalNode, calculateTriageMetrics } from "@/lib/db";
@@ -49,7 +49,19 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
   const [triageResult, setTriageResult] = useState<TriageResultState | null>(null);
   const [voiceLang, setVoiceLang] = useState<SpeechLangCode>("en-IN");
   const [isListening, setIsListening] = useState(false);
-  const voiceSupported = isSpeechRecognitionSupported();
+  const voiceSupported = useSyncExternalStore(
+    () => () => {},
+    isSpeechRecognitionSupported,
+    () => false
+  );
+  const [voiceError, setVoiceError] = useState("");
+  const stopVoiceRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      stopVoiceRef.current?.();
+    };
+  }, []);
   const [applyPmjayGap, setApplyPmjayGap] = useState(true);
   const [scanType, setScanType] = useState<"chest_xray" | "skin_lesion" | "brain_mri">("chest_xray");
   const [isScanLoading, setIsScanLoading] = useState(false);
@@ -242,15 +254,38 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                   <button
                     type="button"
                     disabled={!voiceSupported}
-                    title={voiceSupported ? "Speak symptoms" : "Voice input requires Chrome or Edge"}
+                    title={
+                      !voiceSupported
+                        ? "Voice input requires Chrome or Edge"
+                        : isListening
+                        ? "Stop listening"
+                        : "Speak symptoms"
+                    }
                     onClick={() => {
                       if (!voiceSupported) return;
+                      if (isListening) {
+                        stopVoiceRef.current?.();
+                        stopVoiceRef.current = null;
+                        setIsListening(false);
+                        return;
+                      }
+                      setVoiceError("");
                       setIsListening(true);
-                      startVoiceRecognition({
+                      stopVoiceRef.current = startVoiceRecognition({
                         lang: voiceLang,
-                        onResult: (txt) => setTriageSymptoms((prev) => (prev ? `${prev}, ${txt}` : txt)),
-                        onEnd: () => setIsListening(false),
-                        onError: () => setIsListening(false),
+                        onResult: (txt) => {
+                          setVoiceError("");
+                          setTriageSymptoms((prev) => (prev ? `${prev}, ${txt}` : txt));
+                        },
+                        onEnd: () => {
+                          stopVoiceRef.current = null;
+                          setIsListening(false);
+                        },
+                        onError: (reason) => {
+                          stopVoiceRef.current = null;
+                          setVoiceError(reason);
+                          setIsListening(false);
+                        },
                       });
                     }}
                     className={`px-2 py-0.5 rounded text-[10px] font-semibold inline-flex items-center gap-1 ${
@@ -262,10 +297,15 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                     }`}
                   >
                     <Mic className="w-3 h-3" />
-                    <span>{!voiceSupported ? "Type Only" : isListening ? "Listening..." : "Speak"}</span>
+                    <span>{!voiceSupported ? "Type Only" : isListening ? "Stop" : "Speak"}</span>
                   </button>
                 </div>
               </div>
+              {voiceError && (
+                <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-lg mb-1.5">
+                  {voiceError}
+                </p>
+              )}
               <textarea
                 rows={2}
                 placeholder="e.g. Crushing chest pain, SpO2 88%, BP 90/60"
