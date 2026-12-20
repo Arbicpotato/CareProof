@@ -637,9 +637,20 @@ export default function MedicineRemindersTab({ showToast }: MedicineRemindersTab
                   </h4>
                   {item.notes && <p className="text-xs text-[#64748B]">{item.notes}</p>}
                   {item.plainExplanation && (
-                    <p className="text-xs text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-1.5 rounded-lg mt-1">
-                      <strong>{item.preferredLanguage || preferredLanguage}:</strong> {item.plainExplanation}
-                    </p>
+                    <div className="flex items-start justify-between gap-2 text-xs text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-1.5 rounded-lg mt-1">
+                      <p className="leading-relaxed">
+                        <strong>{item.preferredLanguage || preferredLanguage}:</strong> {item.plainExplanation}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => speakText(item.plainExplanation!, item.preferredLanguage || preferredLanguage)}
+                        className="px-2 py-0.5 rounded bg-[#0F766E] text-white text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        title={`Listen in ${item.preferredLanguage || preferredLanguage}`}
+                      >
+                        <Volume2 className="w-3 h-3" />
+                        <span>Listen</span>
+                      </button>
+                    </div>
                   )}
                 </div>
 

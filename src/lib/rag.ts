@@ -1,5 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { embedWithTitanV2, isAwsIamConfigured } from './aws';
+import { embedWithTitanV2, isBedrockConfigured } from './aws';
 
 export interface MedicalGuideline {
   id: string;
@@ -452,13 +452,13 @@ export async function retrieveGuidelines(
   const idfMap = buildKeywordIdfMap();
 
   // --- FALLBACK MODE: Stage-1 BM25 + Stage-2 Entity Cross-Encoder if neither Bedrock nor Gemini is set ---
-  if (!isAwsIamConfigured() && (!apiKey || apiKey === "mock-key" || apiKey.trim() === "")) {
+  if (!isBedrockConfigured() && (!apiKey || apiKey === "mock-key" || apiKey.trim() === "")) {
     console.log("Clinical RAG operating in 2-stage BM25 + Entity Cross-Encoder mode.");
     return retrieveGuidelinesByKeyword(disease, ocrText, ner);
   }
 
   // --- STAGE 1A: AWS Bedrock Titan Text Embeddings V2 (amazon.titan-embed-text-v2:0) + BM25 Recall ---
-  if (isAwsIamConfigured()) {
+  if (isBedrockConfigured()) {
     try {
       const queryVector = await embedWithTitanV2(enrichedQuery);
       if (queryVector.length > 0) {

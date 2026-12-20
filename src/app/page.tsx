@@ -153,7 +153,7 @@ export default function MediTrustLanding() {
   const showcaseCases = campaigns.slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#0F172A] flex flex-col overflow-x-hidden">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#0F172A] flex flex-col overflow-x-clip">
       {/* Clean Editorial Header */}
       <header className="sticky top-0 z-40 w-full bg-white/80 backdrop-blur-xl border-b border-[#E2E8F0]/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">

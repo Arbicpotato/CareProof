@@ -232,7 +232,7 @@ export default function CampaignPublicView({ campaignId }: CampaignPublicViewPro
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(whatsappText)}`;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col overflow-x-hidden pb-24 md:pb-0">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col overflow-x-clip pb-24 md:pb-0">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">

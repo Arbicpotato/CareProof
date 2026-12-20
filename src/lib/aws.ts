@@ -25,7 +25,9 @@ export function isS3Configured(): boolean {
 }
 
 export function isBedrockConfigured(): boolean {
-  return Boolean(isAwsIamConfigured() || process.env.AWS_BEARER_TOKEN_BEDROCK?.trim());
+  const hasAuth = Boolean(isAwsIamConfigured() || process.env.AWS_BEARER_TOKEN_BEDROCK?.trim());
+  const hasModel = Boolean(process.env.BEDROCK_MODEL_ID?.trim());
+  return hasAuth && hasModel;
 }
 
 export function isSesConfigured(): boolean {

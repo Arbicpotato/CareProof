@@ -200,7 +200,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Text or medical term is required." }, { status: 400 });
       }
 
-      const glossary: Record<string, string> = {
+      const glossaryEn: Record<string, string> = {
         od: "Once a day",
         bd: "Twice a day (morning & night)",
         bid: "Twice a day (morning & night)",
@@ -214,6 +214,36 @@ export async function POST(request: Request) {
         prn: "Only when needed",
         stat: "Immediately (single urgent dose)",
       };
+      const glossaryHi: Record<string, string> = {
+        od: "दिन में एक बार लें",
+        bd: "दिन में दो बार लें (सुबह और रात)",
+        bid: "दिन में दो बार लें (सुबह और रात)",
+        tid: "दिन में तीन बार लें",
+        tds: "दिन में तीन बार लें",
+        qid: "दिन में चार बार लें",
+        hs: "रात को सोने से पहले लें",
+        ac: "खाना खाने से पहले (खाली पेट) लें",
+        pc: "खाना खाने के बाद लें",
+        sos: "केवल ज़रूरत पड़ने पर लें (जैसे दर्द या बुखार)",
+        prn: "केवल ज़रूरत पड़ने पर लें",
+        stat: "तुरंत (एक बार) लें",
+      };
+      const glossaryMr: Record<string, string> = {
+        od: "दिवसातून एकदा घ्या",
+        bd: "दिवसातून दोनदा घ्या (सकाळी आणि रात्री)",
+        bid: "दिवसातून दोनदा घ्या (सकाळी आणि रात्री)",
+        tid: "दिवसातून तीनदा घ्या",
+        tds: "दिवसातून तीनदा घ्या",
+        qid: "दिवसातून चारदा घ्या",
+        hs: "रात्री झोपण्यापूर्वी घ्या",
+        ac: "जेवणापूर्वी (रिकाम्या पोटी) घ्या",
+        pc: "जेवणानंतर घ्या",
+        sos: "फक्त गरज असेल तेव्हा घ्या (उदा. वेदना/ताप)",
+        prn: "फक्त गरज असेल तेव्हा घ्या",
+        stat: "तात्काळ (एका वेळेस) घ्या",
+      };
+      const langLower = language.toLowerCase();
+      const glossary = langLower === "hindi" ? glossaryHi : langLower === "marathi" ? glossaryMr : glossaryEn;
 
       const tokens = text.toLowerCase().split(/[\s,./;()]+/);
       const matchedTerms = Array.from(new Set(tokens.filter((t) => glossary[t]))).map((t) => ({
@@ -224,6 +254,10 @@ export async function POST(request: Request) {
       let plainExplanation =
         matchedTerms.length > 0
           ? matchedTerms.map((m) => `${m.term}: ${m.simpleMeaning}`).join(" · ")
+          : langLower === "hindi"
+          ? `सरल निर्देश (${language}): ${text}`
+          : langLower === "marathi"
+          ? `सोपी सूचना (${language}): ${text}`
           : `Plain-language guide (${language}): ${text}`;
 
       const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -234,8 +268,14 @@ export async function POST(request: Request) {
             model: "gemini-3.5-flash-lite",
             generationConfig: { responseMimeType: "application/json" },
           });
+          const scriptNote =
+            langLower === "hindi"
+              ? "Use simple, natural Hindi in Devanagari script (हिंदी), NOT English or Roman Hinglish."
+              : langLower === "marathi"
+              ? "Use simple, natural Marathi in Devanagari script (मराठी), NOT English."
+              : `Use simple, everyday ${language}.`;
           const prompt = `
-            A patient struggles with medical terminology. Translate and explain the following prescription/medical note in simple, everyday ${language} (avoiding complex jargon; write clearly for a layperson).
+            A patient struggles with medical terminology. Translate and explain the following prescription/medical note in simple, everyday ${language}. ${scriptNote}
             Return strict JSON:
             {
               "plainExplanation": "clear 1-2 sentence instruction in ${language}",

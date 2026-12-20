@@ -63,7 +63,7 @@ export default function LiveMap({
   const position: [number, number] = [lat, lng];
 
   return (
-    <div className="w-full h-96 rounded-2xl overflow-hidden border border-[#E5E7EB] shadow-sm relative z-0">
+    <div className="w-full h-96 rounded-2xl overflow-hidden border border-[#E5E7EB] shadow-sm relative z-0 isolate">
       <MapContainer
         center={position}
         zoom={13}

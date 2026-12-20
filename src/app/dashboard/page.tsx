@@ -182,7 +182,7 @@ export default function DashboardPage() {
         )}
       </AnimatePresence>
 
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-[#E2E8F0] z-30">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-[#E2E8F0] z-40">
         <div className="h-16 px-5 flex items-center border-b border-[#E2E8F0]">
           <Link href="/" className="flex items-center gap-2.5">
             <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -241,8 +241,8 @@ export default function DashboardPage() {
         )}
       </AnimatePresence>
 
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
-        <header className="sticky top-0 z-30 h-16 bg-white/80 backdrop-blur-xl border-b border-[#E2E8F0]/80 px-4 sm:px-8 flex items-center justify-between gap-4">
+      <div className="flex-1 min-w-0 lg:pl-64 flex flex-col min-h-screen">
+        <header className="sticky top-0 z-40 h-16 bg-white/80 backdrop-blur-xl border-b border-[#E2E8F0]/80 px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open navigation" className="lg:hidden p-2 rounded-lg border border-[#E2E8F0] text-[#0F172A] cursor-pointer">
               <Menu className="w-4 h-4" />
@@ -271,9 +271,9 @@ export default function DashboardPage() {
             {kpis.map((k) => (
               <div key={k.label} className="surface-card surface-card-hover rounded-2xl p-4 sm:p-5">
                 <span className="text-[11px] font-medium text-[#64748B] block">{k.label}</span>
-                <div className="flex items-baseline justify-between mt-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 mt-2">
                   <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] tabular-nums">{k.value}</span>
-                  <span className={`text-[11px] ${k.subCls}`}>{k.sub}</span>
+                  <span className={`text-[11px] whitespace-nowrap ${k.subCls}`}>{k.sub}</span>
                 </div>
               </div>
             ))}
