@@ -370,11 +370,11 @@ export function getPredictiveIndicator(campaign: Campaign): string {
   }
 
   if (urgency >= 80) {
-    return `Critical high-need case. High donor visibility. Estimated to complete within 4 days.`;
+    return "High-urgency case. Illustrative heuristic estimate — live funding pace depends on donor activity.";
   } else if (urgency >= 50) {
-    return `Healthy funding velocity. Estimated to reach the goal within 9 days.`;
+    return "Moderate-urgency case. Illustrative heuristic estimate — live pacing requires recent donor history.";
   } else {
-    return `Stable timeline. Projecting full funding within 15 days based on local search volume.`;
+    return "Standard timeline. Illustrative heuristic estimate — no real-time completion guarantee.";
   }
 }
 

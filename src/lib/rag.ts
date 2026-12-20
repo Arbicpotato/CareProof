@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { embedWithTitanV2, isAwsIamConfigured } from './aws';
 
 export interface MedicalGuideline {
   id: string;
@@ -450,13 +451,64 @@ export async function retrieveGuidelines(
     .toLowerCase();
   const idfMap = buildKeywordIdfMap();
 
-  // --- FALLBACK MODE: Stage-1 BM25 + Stage-2 Entity Cross-Encoder ---
-  if (!apiKey || apiKey === "mock-key" || apiKey.trim() === "") {
+  // --- FALLBACK MODE: Stage-1 BM25 + Stage-2 Entity Cross-Encoder if neither Bedrock nor Gemini is set ---
+  if (!isAwsIamConfigured() && (!apiKey || apiKey === "mock-key" || apiKey.trim() === "")) {
     console.log("Clinical RAG operating in 2-stage BM25 + Entity Cross-Encoder mode.");
     return retrieveGuidelinesByKeyword(disease, ocrText, ner);
   }
 
-  // --- STAGE 1: Hybrid Bi-Encoder (text-embedding-004) + BM25 Recall (Top-6) ---
+  // --- STAGE 1A: AWS Bedrock Titan Text Embeddings V2 (amazon.titan-embed-text-v2:0) + BM25 Recall ---
+  if (isAwsIamConfigured()) {
+    try {
+      const queryVector = await embedWithTitanV2(enrichedQuery);
+      if (queryVector.length > 0) {
+        const stage1Candidates = (
+          await Promise.all(
+            medicalGuidelines.map(async (guide) => {
+              const cacheKey = `titan:${guide.id}`;
+              let guideVector = embeddingsCache[cacheKey];
+              if (!guideVector) {
+                guideVector = await embedWithTitanV2(
+                  `${guide.disease} ${guide.category} ${guide.icdCode} ${guide.guidelineText}`
+                );
+                embeddingsCache[cacheKey] = guideVector;
+              }
+              const vectorScore = Math.max(0, cosineSimilarity(queryVector, guideVector));
+              const bm25Score = computeBm25KeywordScore(guide, disease, enrichedQuery, idfMap);
+              const stage1Score = vectorScore * 0.65 + bm25Score * 0.35;
+              return { guideline: guide, stage1Score };
+            })
+          )
+        )
+          .sort((a, b) => b.stage1Score - a.stage1Score)
+          .slice(0, 6);
+
+        return stage1Candidates
+          .map((c) => {
+            const rerankScore = computeEntityCrossEncoderScore(c.guideline, disease, enrichedQuery, ner);
+            const score = Number((c.stage1Score * 0.55 + rerankScore * 0.45).toFixed(4));
+            return {
+              guideline: c.guideline,
+              score,
+              stage1Score: Number(c.stage1Score.toFixed(4)),
+              rerankScore,
+              rerankMethod: "entity-cross-encoder" as const,
+              nerEntities: ner,
+            };
+          })
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3);
+      }
+    } catch (titanErr) {
+      console.warn("Titan V2 embeddings unavailable, falling back to Gemini/BM25:", titanErr);
+    }
+  }
+
+  if (!apiKey || apiKey === "mock-key" || apiKey.trim() === "") {
+    return retrieveGuidelinesByKeyword(disease, ocrText, ner);
+  }
+
+  // --- STAGE 1B: Hybrid Bi-Encoder (text-embedding-004) + BM25 Recall (Top-6) ---
   try {
     const genAI = new GoogleGenerativeAI(apiKey);
     const embeddingModel = genAI.getGenerativeModel({ model: "text-embedding-004" });

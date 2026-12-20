@@ -355,7 +355,7 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
               const url = URL.createObjectURL(blob);
               const a = document.createElement("a");
               a.href = url;
-              a.download = `mediflow-fhir-bundle-${patientProfile?.uhid || "patient"}.json`;
+              a.download = `meditrust-fhir-bundle-${patientProfile?.uhid || "patient"}.json`;
               a.click();
               URL.revokeObjectURL(url);
               showToast("HL7 FHIR R4 / ABDM Bundle exported!", "success");

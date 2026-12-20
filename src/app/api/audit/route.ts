@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminDb, requireUser } from '@/lib/server';
+import { extractTextWithTextract, invokeBedrockNovaLite, isAwsIamConfigured, isBedrockConfigured } from '@/lib/aws';
 import {
   retrieveGuidelines,
   queryOllamaLocal,
@@ -322,6 +323,22 @@ export async function POST(request: Request) {
     };
 
     if (!apiKey || apiKey === 'mock-key') {
+      if (isAwsIamConfigured() && isBedrockConfigured()) {
+        try {
+          const textractText = await extractTextWithTextract(Buffer.from(imageBase64, 'base64'));
+          const novaRaw = await invokeBedrockNovaLite({
+            prompt: `Extract strict JSON { "hospitalName": string, "patientName": string, "disease": string, "icd10Code": string, "lineItems": [{ "item": string, "amount": number }], "totalAmount": number, "clinicalSummary": string } from this Textract OCR:\n${textractText}`,
+          });
+          const s = novaRaw.indexOf('{');
+          const e = novaRaw.lastIndexOf('}');
+          if (s !== -1 && e > s) {
+            const extracted = JSON.parse(novaRaw.substring(s, e + 1));
+            return NextResponse.json({ success: true, source: 'aws-textract-bedrock', extracted });
+          }
+        } catch {
+          // Fall through to local fallback
+        }
+      }
       return NextResponse.json(
         buildFallbackExtraction('Gemini Vision key not configured on server; local attachment & ELA forensics completed')
       );

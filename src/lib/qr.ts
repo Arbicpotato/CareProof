@@ -321,10 +321,13 @@ export function generateQrMatrix(text: string): boolean[][] {
     }
   }
 
-  // Alignment patterns
+  // Alignment patterns (skip only when overlapping the three 7x7 finder patterns, NOT the timing line)
   for (const r of spec.alignment) {
     for (const c of spec.alignment) {
-      if (reserved[r][c]) continue;
+      const overlapsTopLeft = r <= 8 && c <= 8;
+      const overlapsTopRight = r <= 8 && c >= size - 8;
+      const overlapsBottomLeft = r >= size - 8 && c <= 8;
+      if (overlapsTopLeft || overlapsTopRight || overlapsBottomLeft) continue;
       placeAlignment(modules, reserved, r, c);
     }
   }

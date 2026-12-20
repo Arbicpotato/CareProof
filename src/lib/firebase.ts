@@ -2,6 +2,18 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore';
 
+const hasFirebaseEnv = Boolean(
+  process.env.NEXT_PUBLIC_FIREBASE_API_KEY &&
+  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID &&
+  process.env.NEXT_PUBLIC_FIREBASE_APP_ID
+);
+
+if (!hasFirebaseEnv && typeof window !== 'undefined') {
+  console.warn(
+    '[MediTrust] Missing NEXT_PUBLIC_FIREBASE_* environment variables. Falling back to default project configuration (careproof-7da0b).'
+  );
+}
+
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyBce69ACm0TAdoJWLF4bY_0tcANssY1-Qg",
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "careproof-7da0b.firebaseapp.com",

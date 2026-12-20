@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminDb, requireUser, isStaff } from '@/lib/server';
+import { isAwsIamConfigured, sendSnsSms } from '@/lib/aws';
 
 export async function POST(request: Request) {
   const user = await requireUser(request);
@@ -61,9 +62,9 @@ export async function POST(request: Request) {
     const twilioToken = process.env.TWILIO_AUTH_TOKEN;
     const twilioFrom = process.env.TWILIO_FROM_NUMBER;
 
-    let deliveryChannel: 'whatsapp' | 'twilio_sms' | 'logged_only' = 'logged_only';
+    let deliveryChannel: 'whatsapp' | 'twilio_sms' | 'aws_sns' | 'logged_only' = 'logged_only';
     let deliveryStatus: 'sent' | 'logged_only' | 'failed' = 'logged_only';
-    let providerDetails = 'No WhatsApp/Twilio credentials configured; alert logged to Firestore.';
+    let providerDetails = 'No WhatsApp/Twilio/AWS SNS credentials configured; alert logged to Firestore.';
 
     // 1. Try WhatsApp Cloud API if configured
     if (waToken && waPhoneId) {
@@ -126,6 +127,18 @@ export async function POST(request: Request) {
       } catch (err) {
         deliveryStatus = 'failed';
         providerDetails = err instanceof Error ? err.message : 'Twilio SMS error.';
+      }
+    }
+    // 3. Otherwise try AWS SNS SMS if IAM credentials are configured
+    else if (isAwsIamConfigured()) {
+      try {
+        const snsRes = await sendSnsSms({ phoneNumber: cleanPhone, message: alertMessage });
+        deliveryChannel = 'aws_sns';
+        deliveryStatus = 'sent';
+        providerDetails = `Delivered via AWS SNS SMS (MessageId: ${snsRes.messageId || 'ok'}).`;
+      } catch (err) {
+        deliveryStatus = 'failed';
+        providerDetails = err instanceof Error ? err.message : 'AWS SNS SMS error.';
       }
     }
 

@@ -281,9 +281,16 @@ export function runLstmAdherenceModel(
   let c = 0.0;
 
   const forecasts: DoseAdherenceForecast[] = sorted.map((item) => {
-    const [hh, mm] = item.scheduledTime.split(":").map(Number);
-    const schedMinutes = (Number.isNaN(hh) ? 8 : hh) * 60 + (Number.isNaN(mm) ? 0 : mm);
-    const hour = Number.isNaN(hh) ? 8 : hh;
+    const timeMatch = typeof item.scheduledTime === "string"
+      ? item.scheduledTime.trim().match(/^(\d{1,2}):(\d{2})$/)
+      : null;
+    const parsedH = timeMatch ? Number(timeMatch[1]) : 8;
+    const parsedM = timeMatch ? Number(timeMatch[2]) : 0;
+    const isValidTime = timeMatch && parsedH >= 0 && parsedH <= 23 && parsedM >= 0 && parsedM <= 59;
+    const hour = isValidTime ? parsedH : 8;
+    const minute = isValidTime ? parsedM : 0;
+    const normalizedTime = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+    const schedMinutes = hour * 60 + minute;
 
     // Feature 1: Evening/late-night adherence drop-off (peak risk 19:00 - 23:59)
     const isEvening = hour >= 19 || hour <= 5;
@@ -324,13 +331,13 @@ export function runLstmAdherenceModel(
       rawMissProb >= 65 ? "High" : rawMissProb >= 40 ? "Elevated" : "Low";
 
     const leadMinutes = riskBand === "High" ? -30 : riskBand === "Elevated" ? -20 : -10;
-    const recommendedNudgeTime = shiftMinutesHHMM(item.scheduledTime, leadMinutes);
+    const recommendedNudgeTime = shiftMinutesHHMM(normalizedTime, leadMinutes);
 
     let reason = "Consistent adherence window.";
     if (item.takenToday) {
       reason = "Dose already logged today; maintaining streak.";
     } else if (overdueMinutes > 30) {
-      reason = `Already ${overdueMinutes}m past ${item.scheduledTime} scheduled window.`;
+      reason = `Already ${overdueMinutes}m past ${normalizedTime} scheduled window.`;
     } else if (isEvening && hoursSinceLastTaken > 24) {
       reason = "Evening dose + >24h since lastTakenAt increases forgetfulness risk.";
     } else if (isEvening) {
@@ -343,7 +350,7 @@ export function runLstmAdherenceModel(
       id: item.id,
       medicineName: item.medicineName,
       dosage: item.dosage,
-      scheduledTime: item.scheduledTime,
+      scheduledTime: normalizedTime,
       missProbability: rawMissProb,
       riskBand,
       recommendedNudgeTime,

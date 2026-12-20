@@ -35,7 +35,7 @@ export function toFhirBundle(params: {
         resourceType: "Patient",
         id: patient.uid,
         identifier: [
-          { system: "https://mediflow.health/uhid", value: patient.uhid },
+          { system: "https://meditrust.health/uhid", value: patient.uhid },
           ...(patient.abhaId
             ? [{ system: "https://abdm.gov.in/abha", value: patient.abhaId }]
             : []),
@@ -102,7 +102,7 @@ export function toFhirBundle(params: {
     timestamp: new Date().toISOString(),
     meta: {
       profile: ["https://nrces.in/ndhm/fhir/r4/StructureDefinition/DocumentBundle"],
-      source: "MediFlow AI (ABDM-Ready Export)",
+      source: "MediTrust AI (ABDM-Ready Export)",
     },
     entry,
   };

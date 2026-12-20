@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminDb, requireUser } from '@/lib/server';
+import { isSesConfigured, sendSesEmail } from '@/lib/aws';
 
 const MILESTONE_LABELS: Record<number, { title: string; percent: number; summary: string }> = {
   0: {
@@ -123,7 +124,19 @@ export async function POST(request: Request) {
       `;
 
       let status = 'logged_only';
-      if (resendApiKey) {
+      const subject = `Your ₹${recipient.totalAmount.toLocaleString()} gift unlocked ${milestoneInfo.title} for ${patientName || 'a patient'}`;
+
+      if (isSesConfigured()) {
+        try {
+          await sendSesEmail({ to: recipient.email, subject, html: htmlBody });
+          status = 'sent';
+          emailsSent++;
+        } catch (err) {
+          console.warn('Amazon SES milestone send failed, trying Resend/webhook:', err);
+        }
+      }
+
+      if (status !== 'sent' && resendApiKey) {
         try {
           const res = await fetch('https://api.resend.com/emails', {
             method: 'POST',
@@ -134,7 +147,7 @@ export async function POST(request: Request) {
             body: JSON.stringify({
               from: fromEmail,
               to: [recipient.email],
-              subject: `Your ₹${recipient.totalAmount.toLocaleString()} gift unlocked ${milestoneInfo.title} for ${patientName || 'a patient'}`,
+              subject,
               html: htmlBody,
             }),
           });
@@ -147,7 +160,7 @@ export async function POST(request: Request) {
         } catch {
           status = 'failed';
         }
-      } else if (webhookUrl) {
+      } else if (status !== 'sent' && webhookUrl) {
         try {
           const res = await fetch(webhookUrl, {
             method: 'POST',
