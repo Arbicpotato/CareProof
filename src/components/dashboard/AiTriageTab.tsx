@@ -7,7 +7,7 @@ import { HospitalNode, calculateTriageMetrics } from "@/lib/db";
 import { authFetch } from "@/lib/authFetch";
 import { extractScanConvolutionFeatures } from "@/lib/visionCnn";
 import { estimatePmjayGap } from "@/lib/pmjayEstimator";
-import { startVoiceRecognition, type SpeechLangCode } from "@/lib/voiceSpeech";
+import { isSpeechRecognitionSupported, startVoiceRecognition, type SpeechLangCode } from "@/lib/voiceSpeech";
 import ClinicalHuman3D, { type AnatomicalSystem } from "@/components/ClinicalHuman3D";
 import { AppealPrefill } from "./PatientAppealTab";
 
@@ -48,6 +48,7 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
   const [triageResult, setTriageResult] = useState<TriageResultState | null>(null);
   const [voiceLang, setVoiceLang] = useState<SpeechLangCode>("en-IN");
   const [isListening, setIsListening] = useState(false);
+  const voiceSupported = isSpeechRecognitionSupported();
   const [applyPmjayGap, setApplyPmjayGap] = useState(true);
   const [scanType, setScanType] = useState<"chest_xray" | "skin_lesion" | "brain_mri">("chest_xray");
   const [isScanLoading, setIsScanLoading] = useState(false);
@@ -232,7 +233,10 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                   </select>
                   <button
                     type="button"
+                    disabled={!voiceSupported}
+                    title={voiceSupported ? "Speak symptoms" : "Voice input requires Chrome or Edge"}
                     onClick={() => {
+                      if (!voiceSupported) return;
                       setIsListening(true);
                       startVoiceRecognition({
                         lang: voiceLang,
@@ -241,12 +245,16 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                         onError: () => setIsListening(false),
                       });
                     }}
-                    className={`px-2 py-0.5 rounded text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                      isListening ? "bg-rose-600 text-white" : "bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]"
+                    className={`px-2 py-0.5 rounded text-[10px] font-semibold inline-flex items-center gap-1 ${
+                      !voiceSupported
+                        ? "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
+                        : isListening
+                        ? "bg-rose-600 text-white cursor-pointer"
+                        : "bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1] cursor-pointer"
                     }`}
                   >
                     <Mic className="w-3 h-3" />
-                    <span>{isListening ? "Listening..." : "Speak"}</span>
+                    <span>{!voiceSupported ? "Type Only" : isListening ? "Listening..." : "Speak"}</span>
                   </button>
                 </div>
               </div>

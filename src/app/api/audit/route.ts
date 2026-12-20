@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminDb, requireUser } from '@/lib/server';
-import { extractTextWithTextract, invokeBedrockNovaLite, isAwsIamConfigured, isBedrockConfigured } from '@/lib/aws';
+import { embedWithTitanV2, extractTextWithTextract, invokeBedrockNovaLite, isAwsIamConfigured, isBedrockConfigured } from '@/lib/aws';
 import {
   retrieveGuidelines,
   queryOllamaLocal,
@@ -204,11 +204,39 @@ async function detectDuplicateAppeal(params: {
     return { isDuplicate: false, similarityPercent: 0, matchedCampaign: null, method: 'lexical-cosine' as const };
   }
 
+  if (isAwsIamConfigured()) {
+    try {
+      const queryVec = await embedWithTitanV2(candidateText);
+      if (queryVec.length > 0) {
+        let bestScore = 0;
+        let bestMatch: { id: string; title: string; patientName: string } | null = null;
+        await Promise.all(
+          existing.map(async (c) => {
+            const vec = await embedWithTitanV2(c.text);
+            const sim = cosineSimilarity(queryVec, vec);
+            if (sim > bestScore) {
+              bestScore = sim;
+              bestMatch = { id: c.id, title: c.title, patientName: c.patientName };
+            }
+          })
+        );
+        return {
+          isDuplicate: bestScore >= 0.86,
+          similarityPercent: Math.round(bestScore * 100),
+          matchedCampaign: bestScore >= 0.86 ? bestMatch : null,
+          method: 'aws-titan-v2' as const,
+        };
+      }
+    } catch {
+      // Fall through to Gemini / lexical cosine
+    }
+  }
+
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (apiKey && apiKey !== 'mock-key') {
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
-      const embedModel = genAI.getGenerativeModel({ model: 'text-embedding-004' });
+      const embedModel = genAI.getGenerativeModel({ model: 'gemini-embedding-001' });
       const queryVec = (await embedModel.embedContent(candidateText)).embedding.values;
 
       let bestScore = 0;

@@ -224,9 +224,17 @@ export default function PatientAppealTab({
         setIpfsUrl(result.url);
         setIpfsCid(result.cid);
         setHasDocument(true);
-        showToast("Medical scan pinned permanently to IPFS.", "success");
+        showToast(
+          result.storage === "aws-s3"
+            ? "Medical proof uploaded securely to private AWS S3 (presigned link)."
+            : "Medical scan pinned permanently to IPFS.",
+          "success"
+        );
       } else {
-        showToast(result.error || "IPFS gateway rejected upload.", "error");
+        showToast(
+          result.error || "Storage upload failed. Configure PINATA_JWT or AWS S3_BUCKET on the server.",
+          "error"
+        );
       }
     } catch (err: unknown) {
       console.error("IPFS network fail:", err);

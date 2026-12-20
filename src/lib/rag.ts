@@ -508,10 +508,10 @@ export async function retrieveGuidelines(
     return retrieveGuidelinesByKeyword(disease, ocrText, ner);
   }
 
-  // --- STAGE 1B: Hybrid Bi-Encoder (text-embedding-004) + BM25 Recall (Top-6) ---
+  // --- STAGE 1B: Hybrid Bi-Encoder (gemini-embedding-001) + BM25 Recall (Top-6) ---
   try {
     const genAI = new GoogleGenerativeAI(apiKey);
-    const embeddingModel = genAI.getGenerativeModel({ model: "text-embedding-004" });
+    const embeddingModel = genAI.getGenerativeModel({ model: "gemini-embedding-001" });
 
     const queryResponse = await embeddingModel.embedContent(enrichedQuery);
     const queryVector = queryResponse.embedding.values;
