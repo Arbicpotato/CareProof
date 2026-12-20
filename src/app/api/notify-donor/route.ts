@@ -5,7 +5,11 @@ export async function POST(request: Request) {
   const user = await requireUser(request);
   if (user instanceof NextResponse) return user;
   try {
-    const { receiptId } = await request.json();
+    const parsed = await request.json().catch(() => null);
+    if (!parsed || typeof parsed !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
+    const { receiptId } = parsed as { receiptId?: string };
     const receipt = (await adminDb().collection('receipts').doc(String(receiptId)).get()).data();
     const donorEmail = user.email;
     if (!receipt || receipt.donorUid !== user.uid || !donorEmail) {

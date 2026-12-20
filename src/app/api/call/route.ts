@@ -5,6 +5,10 @@ export async function POST(request: Request) {
   const user = await requireUser(request, { staff: true });
   if (user instanceof NextResponse) return user;
   try {
+    const parsed = await request.json().catch(() => null);
+    if (!parsed || typeof parsed !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
     const {
       targetName,
       targetPhone,
@@ -12,7 +16,14 @@ export async function POST(request: Request) {
       contextLabel,
       ambulanceVehicle,
       hospitalName,
-    } = await request.json();
+    } = parsed as {
+      targetName?: string;
+      targetPhone?: string;
+      callerName?: string;
+      contextLabel?: string;
+      ambulanceVehicle?: string;
+      hospitalName?: string;
+    };
 
     if (!targetPhone) {
       return NextResponse.json({ error: 'Target phone number is required.' }, { status: 400 });

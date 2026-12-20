@@ -5,7 +5,10 @@ export async function POST(request: Request) {
   const user = await requireUser(request);
   if (user instanceof NextResponse) return user;
   try {
-    let body = await request.json();
+    let body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
 
     // Donors may only trigger the alert for their own receipt, with every field read from the server.
     if (!isStaff(user.role)) {

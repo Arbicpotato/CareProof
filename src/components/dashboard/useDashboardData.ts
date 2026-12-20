@@ -61,14 +61,16 @@ export function useDashboardData(user: DashboardUser | null) {
       () => setReceipts([])
     );
 
-    const unsubNotifications = onSnapshot(
-      query(collection(db, "notifications"), orderBy("timestamp", "desc")),
-      (snap) =>
-        setNotifications(
-          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<NotificationItem, "id">) })).slice(0, 25)
-        ),
-      () => setNotifications([])
-    );
+    const unsubNotifications = user.staff
+      ? onSnapshot(
+          query(collection(db, "notifications"), orderBy("timestamp", "desc")),
+          (snap) =>
+            setNotifications(
+              snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<NotificationItem, "id">) })).slice(0, 25)
+            ),
+          () => setNotifications([])
+        )
+      : () => {};
 
     const unsubCsrPools = onSnapshot(
       query(collection(db, "csr_pools"), orderBy("createdAt", "desc")),

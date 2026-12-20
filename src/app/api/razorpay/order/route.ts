@@ -6,7 +6,15 @@ export async function POST(request: Request) {
   const user = request.headers.get('authorization') ? await requireUser(request) : { uid: '', email: '' };
   if (user instanceof NextResponse) return user;
   try {
-    const { amountInr, campaignId, donorName } = await request.json();
+    const parsed = await request.json().catch(() => null);
+    if (!parsed || typeof parsed !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
+    const { amountInr, campaignId, donorName } = parsed as {
+      amountInr?: unknown;
+      campaignId?: string;
+      donorName?: string;
+    };
 
     const amountPaise = Math.round(Number(amountInr) * 100);
     if (!Number.isFinite(amountPaise) || amountPaise < 100) {
@@ -67,7 +75,7 @@ export async function POST(request: Request) {
       keyId,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Razorpay order creation failed.';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('Razorpay order creation failed:', err);
+    return NextResponse.json({ error: 'Could not create payment order. Please try again.' }, { status: 500 });
   }
 }

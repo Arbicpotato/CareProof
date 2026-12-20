@@ -23,6 +23,10 @@ export async function POST(request: Request) {
   const user = await requireUser(request, { staff: true });
   if (user instanceof NextResponse) return user;
   try {
+    const parsed = await request.json().catch(() => null);
+    if (!parsed || typeof parsed !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
     const {
       campaignId,
       step,
@@ -31,7 +35,15 @@ export async function POST(request: Request) {
       hospitalName,
       disease,
       customStatus,
-    } = await request.json();
+    } = parsed as {
+      campaignId?: string;
+      step?: number;
+      txHash?: string;
+      patientName?: string;
+      hospitalName?: string;
+      disease?: string;
+      customStatus?: string;
+    };
 
     if (!campaignId) {
       return NextResponse.json({ error: 'campaignId is required.' }, { status: 400 });

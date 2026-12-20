@@ -76,9 +76,10 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
       try {
         const token = await auth.currentUser?.getIdToken();
         if (!token || !active) return;
-        const [res, eqRes] = await Promise.all([
+        const [res, eqRes, taskRes] = await Promise.all([
           fetch("/api/nursing", { headers: { Authorization: `Bearer ${token}` } }),
           fetch("/api/equipment", { headers: { Authorization: `Bearer ${token}` } }),
+          fetch("/api/care-tasks", { headers: { Authorization: `Bearer ${token}` } }),
         ]);
         if (!active) return;
         if (res.ok) {
@@ -88,6 +89,10 @@ export default function NurseStationTab({ showToast }: NurseStationTabProps) {
         if (eqRes.ok) {
           const eqData = await eqRes.json();
           if (Array.isArray(eqData.equipment)) setEquipment(eqData.equipment);
+        }
+        if (taskRes.ok) {
+          const tData = await taskRes.json();
+          if (Array.isArray(tData.tasks)) setCareTasks(tData.tasks);
         }
       } catch {
         // Silent load
