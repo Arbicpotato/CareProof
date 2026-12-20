@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/server";
+import { isS3Configured, uploadAppealToS3 } from "@/lib/aws";
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -8,10 +9,13 @@ export async function POST(request: Request) {
   if (user instanceof NextResponse) return user;
 
   const pinataJwt = process.env.PINATA_JWT?.trim();
-  if (!pinataJwt || pinataJwt === "mock-jwt-presentation-bypass") {
+  const hasPinata = Boolean(pinataJwt && pinataJwt !== "mock-jwt-presentation-bypass");
+  const hasS3 = isS3Configured();
+
+  if (!hasPinata && !hasS3) {
     return NextResponse.json(
-      { error: "PINATA_JWT is not configured on the server." },
-      { status: 500 }
+      { error: "Neither PINATA_JWT nor AWS S3 (S3_BUCKET + AWS credentials) is configured on the server." },
+      { status: 503 }
     );
   }
 
@@ -31,6 +35,20 @@ export async function POST(request: Request) {
         { error: "File size must be between 1 byte and 10 MB." },
         { status: 400 }
       );
+    }
+
+    if (!hasPinata && hasS3) {
+      const arrayBuf = await file.arrayBuffer();
+      const s3Res = await uploadAppealToS3({
+        buffer: Buffer.from(arrayBuf),
+        fileName: file.name,
+        contentType: file.type || "application/octet-stream",
+      });
+      return NextResponse.json({
+        cid: s3Res.key,
+        url: s3Res.url,
+        storage: "aws-s3",
+      });
     }
 
     const forwardForm = new FormData();
