@@ -24,15 +24,16 @@ import {
   FileCheck2,
   Lock,
   ReceiptText,
+  Stethoscope,
 } from 'lucide-react';
 
 const ClinicalHuman3D = dynamic(() => import('@/components/ClinicalHuman3D'), {
   ssr: false,
   loading: () => (
-    <div className="rounded-2xl border border-[#E2E8F0] p-8 h-[360px] sm:h-[460px] flex items-center justify-center bg-white">
+    <div className="rounded-2xl border border-[#E5E7EB] p-8 h-[360px] sm:h-[460px] flex items-center justify-center bg-white shadow-xs">
       <div className="text-center space-y-2">
         <div className="w-7 h-7 border-2 border-[#0F766E] border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-xs font-mono text-[#64748B]">Loading 3D Clinical Twin...</p>
+        <p className="text-xs font-mono text-[#6B7280]">Loading 3D Clinical Twin...</p>
       </div>
     </div>
   ),
@@ -43,18 +44,24 @@ const easeOutExpo = [0.22, 1, 0.36, 1] as const;
 const ESCROW_STAGES = [
   {
     index: '01',
+    tag: 'Verification',
+    icon: ShieldCheck,
     title: 'Hospital Verification First',
-    body: 'Admission records and treatment estimates are reviewed by the hospital before milestone escrow tranches can be unlocked.',
+    body: 'Admission sheets and treatment cost estimates are audited by the treating hospital before milestone escrow tranches can unlock.',
   },
   {
     index: '02',
-    title: 'Wallet Escrow vs. Razorpay Transparency',
-    body: 'Web3 wallet donations lock in our smart contract and generate a sample 80G tax receipt. Razorpay payments (UPI/card) are NOT held by the smart contract.',
+    tag: 'Dual-Rail Clarity',
+    icon: Lock,
+    title: 'Wallet Escrow vs. Razorpay',
+    body: 'Web3 wallet donations lock inside our smart contract and issue a sample 80G receipt. Razorpay payments (UPI/card) are NOT held by the smart contract.',
   },
   {
     index: '03',
-    title: 'Three-Stage Release (30% / 40% / 30%)',
-    body: 'Escrowed wallet funds disburse in three verified stages: 30% on admission, 40% during surgical/therapy execution, and 30% at discharge.',
+    tag: '30% / 40% / 30%',
+    icon: CheckCircle2,
+    title: 'Three-Stage Hospital Release',
+    body: 'Escrowed wallet funds disburse directly to the hospital in three verified milestones: 30% admission, 40% surgery/therapy, and 30% discharge.',
   },
 ];
 
@@ -87,7 +94,10 @@ export default function MediTrustLanding() {
             hasAIStory: Boolean(raw.hasAIStory),
             createdAt: String(raw.createdAt || ''),
             chainCampaignId: typeof raw.chainCampaignId === 'number' ? raw.chainCampaignId : undefined,
+            icdCode: typeof raw.icdCode === 'string' ? raw.icdCode : undefined,
             aiTrustScore: typeof raw.aiTrustScore === 'number' ? raw.aiTrustScore : undefined,
+            coverImage: typeof raw.coverImage === 'string' ? raw.coverImage : undefined,
+            imageUrl: typeof raw.imageUrl === 'string' ? raw.imageUrl : undefined,
             verificationStatus:
               raw.verificationStatus === 'verified' ||
               raw.verificationStatus === 'pending' ||
@@ -154,29 +164,29 @@ export default function MediTrustLanding() {
   const showcaseCases = campaigns.slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#0F172A] flex flex-col overflow-x-hidden">
+    <div className="min-h-screen bg-[#FAF9F6] text-[#111827] flex flex-col overflow-x-hidden">
       {/* Clean Editorial Header */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-[#E5E7EB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
               <rect width="32" height="32" rx="7" fill="#0F766E" />
               <path d="M16 8V24M8 16H24" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
             </svg>
-            <span className="text-base font-bold tracking-tight text-[#0F172A]">MediTrust</span>
+            <span className="text-base font-bold tracking-tight text-[#111827]">MediTrust</span>
           </Link>
 
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8 text-[13px] font-medium text-[#475569]">
-            <a href="#cases" className="hover:text-[#0F172A] transition-colors">
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8 text-[13px] font-medium text-[#6B7280]">
+            <a href="#cases" className="hover:text-[#111827] transition-colors">
               Active Cases
             </a>
-            <a href="#how-it-works" className="hover:text-[#0F172A] transition-colors">
+            <a href="#how-it-works" className="hover:text-[#111827] transition-colors">
               Escrow Model
             </a>
-            <a href="#metrics" className="hover:text-[#0F172A] transition-colors">
+            <a href="#metrics" className="hover:text-[#111827] transition-colors">
               Transparency
             </a>
-            <Link href="/dashboard" className="hover:text-[#0F172A] transition-colors">
+            <Link href="/dashboard" className="hover:text-[#111827] transition-colors">
               Console
             </Link>
           </nav>
@@ -184,13 +194,13 @@ export default function MediTrustLanding() {
           <div className="flex items-center gap-2.5 shrink-0">
             <Link
               href="/login"
-              className="hidden sm:inline-flex px-3.5 py-2 rounded-lg text-[13px] font-medium text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
+              className="hidden sm:inline-flex min-h-[40px] items-center px-3.5 py-2 rounded-xl text-[13px] font-medium text-[#374151] hover:text-[#111827] hover:bg-[#F3F1EC] transition-colors"
             >
               Sign in
             </Link>
             <a
               href="#cases"
-              className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-[13px] font-semibold transition-colors inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-[13px] font-semibold transition-colors inline-flex items-center gap-1.5 shadow-2xs"
             >
               <span>Browse Cases</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -200,7 +210,7 @@ export default function MediTrustLanding() {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
-              className="md:hidden min-w-[40px] min-h-[40px] p-2 rounded-lg border border-[#E2E8F0] text-[#0F172A] flex items-center justify-center cursor-pointer"
+              className="md:hidden min-w-[40px] min-h-[40px] p-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] text-[#111827] flex items-center justify-center cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -213,41 +223,41 @@ export default function MediTrustLanding() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="md:hidden border-t border-[#E2E8F0] bg-white overflow-hidden"
+              className="md:hidden border-t border-[#E5E7EB] bg-white overflow-hidden"
             >
               <div className="px-4 py-3 space-y-1 text-sm font-medium">
                 <a
                   href="#cases"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2.5 rounded-lg text-[#334155] hover:bg-[#F8FAFC]"
+                  className="block px-3 py-2.5 rounded-xl text-[#374151] hover:bg-[#FAF9F6]"
                 >
                   Active Cases
                 </a>
                 <a
                   href="#how-it-works"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2.5 rounded-lg text-[#334155] hover:bg-[#F8FAFC]"
+                  className="block px-3 py-2.5 rounded-xl text-[#374151] hover:bg-[#FAF9F6]"
                 >
                   Escrow Model (30/40/30)
                 </a>
                 <a
                   href="#metrics"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2.5 rounded-lg text-[#334155] hover:bg-[#F8FAFC]"
+                  className="block px-3 py-2.5 rounded-xl text-[#374151] hover:bg-[#FAF9F6]"
                 >
-                  Transparency
+                  Transparency &amp; Privacy
                 </a>
                 <Link
                   href="/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2.5 rounded-lg text-[#334155] hover:bg-[#F8FAFC]"
+                  className="block px-3 py-2.5 rounded-xl text-[#374151] hover:bg-[#FAF9F6]"
                 >
                   Clinical Console
                 </Link>
                 <Link
                   href="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2.5 rounded-lg text-[#0F766E] font-semibold"
+                  className="block px-3 py-2.5 rounded-xl text-[#0F766E] font-semibold"
                 >
                   Sign in / Register
                 </Link>
@@ -259,8 +269,8 @@ export default function MediTrustLanding() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-20">
+        <section className="border-b border-[#E5E7EB] bg-gradient-to-b from-white to-[#FAF9F6]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
@@ -268,46 +278,55 @@ export default function MediTrustLanding() {
                 transition={{ duration: 0.45, ease: easeOutExpo }}
                 className="lg:col-span-5 space-y-6"
               >
-                <p className="text-xs font-mono uppercase tracking-widest text-[#0F766E] font-semibold">
-                  Milestone Escrow Medical Crowdfunding
-                </p>
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F0FDFA] border border-[#99F6E4] text-[11px] font-mono uppercase tracking-widest text-[#0F766E] font-semibold">
+                  <Lock className="w-3 h-3" />
+                  <span>30 / 40 / 30 Milestone Escrow</span>
+                </span>
 
-                <h1 className="text-3xl sm:text-[44px] font-bold tracking-tight text-[#0F172A] leading-[1.1]">
-                  Medical crowdfunding verified at every clinical milestone.
+                <h1 className="text-3xl sm:text-[44px] font-bold tracking-tight text-[#111827] leading-[1.08]">
+                  Zero-fraud medical crowdfunding verified at every milestone.
                 </h1>
 
-                <p className="text-[15px] text-[#475569] leading-relaxed max-w-lg">
-                  Web3 wallet donations are held in smart contract escrow and released in three verified stages (<strong>30%</strong> admission, <strong>40%</strong> surgery, <strong>30%</strong> discharge). Razorpay payments are processed directly and are not held by the smart contract.
+                <p className="text-[15px] text-[#4B5563] leading-relaxed max-w-lg">
+                  Backed by hospital verification and <strong>30% / 40% / 30%</strong> smart contract milestone escrow for Web3 wallet donations (admission, surgery, and discharge). Razorpay INR payments are processed directly and are not held by the smart contract.
                 </p>
 
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                   <a
                     href="#cases"
-                    className="min-h-[46px] px-5 py-3 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
+                    className="min-h-[48px] px-6 py-3 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 shadow-xs"
                   >
                     <span>Browse Active Cases</span>
                     <ArrowRight className="w-4 h-4" />
                   </a>
                   <Link
                     href="/login"
-                    className="min-h-[46px] px-5 py-3 rounded-lg bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#0F172A] border border-[#E2E8F0] text-sm font-medium transition-colors inline-flex items-center justify-center"
+                    className="min-h-[48px] px-5 py-3 rounded-xl bg-white hover:bg-[#F3F1EC] text-[#111827] border border-[#E5E7EB] text-sm font-semibold transition-colors inline-flex items-center justify-center shadow-2xs"
                   >
                     Hospital / Patient Sign In
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-3 gap-4 sm:gap-6 pt-7 border-t border-[#E2E8F0] max-w-md">
-                  <div>
-                    <div className="text-xl font-bold text-[#0F172A] tabular-nums">{averageTrust}%</div>
-                    <div className="text-xs text-[#64748B] mt-0.5">Avg. Audit Score</div>
+                {/* Trust Telemetry Strip */}
+                <div className="rounded-2xl bg-white border border-[#E5E7EB] p-4 shadow-2xs space-y-3 max-w-md">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <div className="text-xl font-bold text-[#111827] tabular-nums">{averageTrust}%</div>
+                      <div className="text-[11px] text-[#6B7280] mt-0.5">Avg. Audit Score</div>
+                    </div>
+                    <div>
+                      <div className="text-xl font-bold text-[#0F766E] tabular-nums">30/40/30</div>
+                      <div className="text-[11px] text-[#6B7280] mt-0.5">Wallet Escrow</div>
+                    </div>
+                    <div>
+                      <div className="text-xl font-bold text-[#111827] tabular-nums">Sample</div>
+                      <div className="text-[11px] text-[#6B7280] mt-0.5">80G Tax Receipt</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="text-xl font-bold text-[#0F172A] tabular-nums">30/40/30</div>
-                    <div className="text-xs text-[#64748B] mt-0.5">Wallet Escrow</div>
-                  </div>
-                  <div>
-                    <div className="text-xl font-bold text-[#0F172A] tabular-nums">Sample</div>
-                    <div className="text-xs text-[#64748B] mt-0.5">80G Tax Receipt</div>
+                  <div className="grid grid-cols-10 gap-1 h-1.5 rounded-full overflow-hidden" aria-hidden="true">
+                    <div className="col-span-3 bg-[#0F766E] rounded-l-full" />
+                    <div className="col-span-4 bg-[#059669]" />
+                    <div className="col-span-3 bg-[#0F766E]/40 rounded-r-full" />
                   </div>
                 </div>
               </motion.div>
@@ -341,14 +360,14 @@ export default function MediTrustLanding() {
 
         {/* Hospital Network Bar */}
         {partnerHospitals.length > 0 && (
-          <section className="border-b border-[#E2E8F0] bg-[#F8FAFC]">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
-              <span className="text-[11px] font-mono uppercase tracking-widest text-[#64748B]">
+          <section className="border-b border-[#E5E7EB] bg-[#F3F1EC]/70">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row items-center justify-between gap-3">
+              <span className="text-[11px] font-mono uppercase tracking-widest text-[#6B7280]">
                 Active Hospital Billing Nodes
               </span>
-              <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
+              <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-2">
                 {partnerHospitals.slice(0, 5).map((hospital) => (
-                  <span key={hospital} className="inline-flex items-center gap-1.5 text-xs font-medium text-[#334155]">
+                  <span key={hospital} className="inline-flex items-center gap-1.5 text-xs font-medium text-[#374151]">
                     <Building2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
                     <span>{hospital}</span>
                   </span>
@@ -359,21 +378,24 @@ export default function MediTrustLanding() {
         )}
 
         {/* Active Cases Showcase */}
-        <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 border-b border-[#E2E8F0]">
+        <section id="cases" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 border-b border-[#E5E7EB]">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
+              <span className="text-[11px] font-mono uppercase tracking-widest text-[#0F766E] font-semibold block">
+                Public Appeals
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] mt-1">
                 Active Patient Campaigns
               </h2>
-              <p className="text-sm text-[#64748B] mt-1">
+              <p className="text-sm text-[#6B7280] mt-1.5 max-w-2xl leading-relaxed">
                 {isUsingDemo
-                  ? 'Showing demo patient cases until live appeals are published in Firestore.'
-                  : 'Select any campaign to inspect milestone escrow progress, donor ledger, and donate without logging in.'}
+                  ? 'Showing demo patient appeals until live campaigns are published in Firestore.'
+                  : 'Inspect hospital verification status, 30/40/30 milestone progress, and donate without logging in.'}
               </p>
             </div>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#115E59] shrink-0"
+              className="inline-flex min-h-[40px] items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F3F1EC] text-xs font-semibold text-[#0F766E] shrink-0 shadow-2xs transition-colors"
             >
               <span>Manage in Console ({campaigns.length})</span>
               <ChevronRight className="w-4 h-4" />
@@ -381,9 +403,9 @@ export default function MediTrustLanding() {
           </div>
 
           {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="surface-card rounded-xl p-6 h-64 animate-pulse bg-[#F8FAFC]" />
+                <div key={i} className="rounded-2xl border border-[#E5E7EB] p-6 h-80 animate-pulse bg-white" />
               ))}
             </div>
           ) : (
@@ -397,92 +419,162 @@ export default function MediTrustLanding() {
                   c.verificationStatus === 'verified' ||
                   (c.verificationStatus !== 'pending' && c.isHospitalVerified);
                 const campaignHref = `/campaign/${encodeURIComponent(c.id || `demo-${idx}`)}`;
+                const coverSrc = c.coverImage || c.imageUrl;
 
                 return (
-                  <div
+                  <article
                     key={c.id || idx}
-                    className="surface-card surface-card-hover rounded-xl p-5 sm:p-6 flex flex-col justify-between space-y-5"
+                    className="bg-white rounded-2xl border border-[#E5E7EB] shadow-xs hover:shadow-md hover:border-[#D1D5DB] transition-all flex flex-col justify-between overflow-hidden"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-[#475569] truncate">{c.disease}</span>
-                        {isVerified ? (
-                          <span className="inline-flex items-center gap-1 text-[#059669] font-semibold shrink-0">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            Verified
-                          </span>
+                    {/* Aspect-Ratio Cover Header */}
+                    <div>
+                      <Link href={campaignHref} className="block relative aspect-[16/9] bg-[#111827] overflow-hidden">
+                        {coverSrc ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={coverSrc}
+                            alt={`${c.title} cover`}
+                            className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                          />
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-amber-700 font-medium shrink-0">
-                            <Clock className="w-3.5 h-3.5" />
-                            Pending
-                          </span>
+                          <div className="w-full h-full bg-gradient-to-br from-[#0F766E] via-[#115E59] to-[#0B1120] p-4 flex flex-col justify-between text-white">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-xs text-[11px] font-medium truncate max-w-[65%]">
+                                <Stethoscope className="w-3 h-3 shrink-0" />
+                                <span className="truncate">{c.disease}</span>
+                              </span>
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-black/25 border border-white/15 text-teal-100 tabular-nums shrink-0">
+                                {trust}% Audit
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-[10px] font-mono uppercase tracking-widest text-teal-200 block">
+                                Patient Beneficiary
+                              </span>
+                              <p className="text-base font-bold tracking-tight truncate mt-0.5">
+                                {c.patientName}
+                              </p>
+                            </div>
+                          </div>
                         )}
-                      </div>
-
-                      <Link href={campaignHref} className="block group">
-                        <h3 className="font-semibold text-base text-[#0F172A] group-hover:text-[#0F766E] transition-colors leading-snug line-clamp-2">
-                          {c.title}
-                        </h3>
                       </Link>
 
-                      <p className="text-xs text-[#64748B] flex items-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">{c.hospitalName}</span>
-                      </p>
+                      <div className="p-5 pb-0 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          {isVerified ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-[11px] font-semibold">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>Hospital Verified</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                              <Clock className="w-3 h-3 text-amber-600" />
+                              <span>Pending Audit</span>
+                            </span>
+                          )}
+                          <span className="text-[11px] font-mono text-[#6B7280] tabular-nums">
+                            {c.daysLeft}d left
+                          </span>
+                        </div>
+
+                        <Link href={campaignHref} className="block group">
+                          <h3 className="font-bold text-base text-[#111827] group-hover:text-[#0F766E] transition-colors leading-snug line-clamp-2">
+                            {c.title}
+                          </h3>
+                        </Link>
+
+                        <p className="text-xs text-[#6B7280] flex items-center gap-1.5">
+                          <Building2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                          <span className="truncate">{c.hospitalName}</span>
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="p-5 space-y-4">
                       <div>
-                        <div className="flex justify-between text-xs font-semibold text-[#0F172A] mb-1.5 tabular-nums">
+                        <div className="flex justify-between text-xs font-bold text-[#111827] mb-1.5 tabular-nums">
                           <span>₹{safeRaised.toLocaleString()}</span>
-                          <span className="text-[#64748B] font-normal">
+                          <span className="text-[#6B7280] font-normal">
                             of ₹{safeTarget.toLocaleString()} ({pct}%)
                           </span>
                         </div>
-                        <div className="w-full bg-[#F1F5F9] h-2 rounded-full overflow-hidden">
+                        <div className="w-full bg-[#F3F1EC] h-2 rounded-full overflow-hidden">
                           <div className="bg-[#0F766E] h-full rounded-full" style={{ width: `${pct}%` }} />
-                        </div>
-                        <div className="flex justify-between text-[11px] text-[#64748B] mt-2">
-                          <span>{c.daysLeft} days remaining</span>
-                          <span className="font-mono text-[#0F766E]">{trust}% Audit Score</span>
                         </div>
                       </div>
 
                       <Link
                         href={campaignHref}
-                        className="w-full min-h-[44px] py-2.5 px-4 rounded-lg border border-[#E2E8F0] hover:border-[#0F766E] hover:bg-[#F0FDFA] hover:text-[#0F766E] text-[#0F172A] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
+                        className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#FAF9F6] border border-[#E5E7EB] hover:border-[#0F766E] hover:bg-[#0F766E] hover:text-white text-[#111827] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
                       >
                         <span>View Campaign &amp; Donate</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
           )}
         </section>
 
-        {/* How It Works — Editorial Top-Ruled Layout */}
-        <section id="how-it-works" className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-            <div className="max-w-2xl mb-10 sm:mb-12">
-              <p className="text-xs font-mono uppercase tracking-widest text-[#0F766E] font-semibold">
-                Escrow Architecture
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] mt-2">
-                How funds move from donor to hospital (30% / 40% / 30%)
-              </h2>
+        {/* How Escrow Works — 3-Step Visual Strip */}
+        <section id="how-it-works" className="bg-[#F3F1EC]/65 border-b border-[#E5E7EB]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-2xl">
+                <p className="text-xs font-mono uppercase tracking-widest text-[#0F766E] font-semibold">
+                  Escrow Architecture
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] mt-2">
+                  How Escrow Works: 30% / 40% / 30% Milestone Release
+                </h2>
+              </div>
+
+              {/* Horizontal 30 / 40 / 30 Breakdown Pill */}
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-3.5 shadow-2xs w-full lg:w-96 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-mono text-[#6B7280] tabular-nums">
+                  <span>30% Admission</span>
+                  <span>40% Surgery</span>
+                  <span>30% Discharge</span>
+                </div>
+                <div className="grid grid-cols-10 gap-1 h-2.5 rounded-full overflow-hidden">
+                  <div className="col-span-3 bg-[#0F766E] rounded-l-full" />
+                  <div className="col-span-4 bg-[#059669]" />
+                  <div className="col-span-3 bg-[#0F766E]/55 rounded-r-full" />
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10">
-              {ESCROW_STAGES.map((stage) => (
-                <div key={stage.index} className="border-t-2 border-[#0F766E] pt-5 space-y-2.5">
-                  <span className="text-xs font-mono font-semibold text-[#0F766E]">{stage.index}</span>
-                  <h3 className="text-base font-semibold text-[#0F172A]">{stage.title}</h3>
-                  <p className="text-sm text-[#475569] leading-relaxed">{stage.body}</p>
-                </div>
-              ))}
+            <div className="relative grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+              {ESCROW_STAGES.map((stage, i) => {
+                const Icon = stage.icon;
+                return (
+                  <div
+                    key={stage.index}
+                    className="relative bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-2xs space-y-3.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] text-[#0F766E] flex items-center justify-center">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-[#FAF9F6] border border-[#E5E7EB] text-[11px] font-mono font-semibold text-[#0F766E]">
+                        {stage.index} &middot; {stage.tag}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-[#111827]">{stage.title}</h3>
+                    <p className="text-sm text-[#4B5563] leading-relaxed">{stage.body}</p>
+                    {i < ESCROW_STAGES.length - 1 && (
+                      <div
+                        aria-hidden="true"
+                        className="hidden md:flex absolute -right-5 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-white border border-[#E5E7EB] items-center justify-center text-[#0F766E] shadow-2xs"
+                      >
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -490,70 +582,74 @@ export default function MediTrustLanding() {
         {/* Live Platform Metrics & Governance */}
         <section id="metrics" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div className="surface-card rounded-xl p-6 space-y-4">
-                <div className="flex items-center justify-between text-xs text-[#64748B]">
+            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-xs p-6 space-y-4">
+                <div className="flex items-center justify-between text-xs text-[#6B7280]">
                   <span>Total Raised Across Cases</span>
-                  <span className="font-mono text-[#0F766E] font-semibold">{fundingProgress}%</span>
+                  <span className="font-mono text-[#0F766E] font-semibold tabular-nums">{fundingProgress}%</span>
                 </div>
-                <div className="text-3xl font-bold text-[#0F172A] tabular-nums">
+                <div className="text-3xl font-bold tracking-tight text-[#111827] tabular-nums">
                   ₹{totalRaised.toLocaleString()}
                 </div>
-                <div className="w-full bg-[#F1F5F9] h-1.5 rounded-full overflow-hidden">
+                <div className="w-full bg-[#F3F1EC] h-2 rounded-full overflow-hidden">
                   <div className="bg-[#0F766E] h-full rounded-full" style={{ width: `${fundingProgress}%` }} />
                 </div>
-                <p className="text-xs text-[#64748B] tabular-nums">
+                <p className="text-xs text-[#6B7280] tabular-nums">
                   {uniqueDonorsCount} public donors &middot; Goal ₹{totalTarget.toLocaleString()}
                 </p>
               </div>
 
-              <div className="surface-card rounded-xl p-6 space-y-4">
-                <div className="flex items-center justify-between text-xs text-[#64748B]">
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-xs p-6 space-y-4">
+                <div className="flex items-center justify-between text-xs text-[#6B7280]">
                   <span>Hospital Verification</span>
                   <span className="font-mono text-[#059669] font-semibold">Live</span>
                 </div>
-                <div className="text-3xl font-bold text-[#0F172A] tabular-nums">{verificationRate}%</div>
-                <div className="w-full bg-[#F1F5F9] h-1.5 rounded-full overflow-hidden">
+                <div className="text-3xl font-bold tracking-tight text-[#111827] tabular-nums">{verificationRate}%</div>
+                <div className="w-full bg-[#F3F1EC] h-2 rounded-full overflow-hidden">
                   <div className="bg-[#059669] h-full rounded-full" style={{ width: `${verificationRate}%` }} />
                 </div>
-                <p className="text-xs text-[#64748B] tabular-nums">
+                <p className="text-xs text-[#6B7280] tabular-nums">
                   {totalVerified} of {campaigns.length} active appeals verified
                 </p>
               </div>
             </div>
 
-            <div className="lg:col-span-5 space-y-4">
-              <h2 className="text-xl font-bold text-[#0F172A]">Clinical Governance &amp; Disclosures</h2>
-              <div className="divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]">
+            <div className="lg:col-span-6 bg-white rounded-2xl border border-[#E5E7EB] shadow-xs p-6 sm:p-7 space-y-4">
+              <h2 className="text-xl font-bold tracking-tight text-[#111827]">
+                Clinical Governance &amp; Privacy Guarantees
+              </h2>
+              <div className="divide-y divide-[#E5E7EB]">
                 {[
                   {
                     icon: FileCheck2,
-                    label: 'ICD-10 Clinical Verification',
-                    desc: 'Prescriptions and hospital cost estimates are checked privately before verification.',
+                    label: 'Donor & Patient Privacy Protected',
+                    desc: 'Phone numbers, donor emails, and clinical documents are never exposed on public campaign pages.',
                   },
                   {
                     icon: Lock,
                     label: '30% / 40% / 30% Wallet Smart Escrow',
-                    desc: 'Web3 wallet donations release in three verified stages; Razorpay payments are not held by the smart contract.',
+                    desc: 'Web3 wallet donations release in three verified stages; Razorpay payments are NOT held by the smart contract.',
                   },
                   {
                     icon: ReceiptText,
                     label: 'Sample 80G Tax Receipts',
-                    desc: 'Generated 80G receipts are labelled as sample certificates unless issued by a registered organisation.',
+                    desc: 'Generated 80G receipts are clearly labelled as sample certificates unless issued by a registered organisation.',
                   },
                   {
                     icon: ShieldCheck,
                     label: 'Hospital Authority Sign-Off',
-                    desc: 'Direct billing node confirmation for each on-chain milestone tranche.',
+                    desc: 'Direct billing node confirmation required before releasing each on-chain milestone tranche.',
                   },
                 ].map((item) => {
                   const Icon = item.icon;
                   return (
-                    <div key={item.label} className="py-3.5 flex items-start gap-3">
-                      <Icon className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+                    <div key={item.label} className="py-3.5 first:pt-1 last:pb-1 flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-[#F0FDFA] border border-[#99F6E4] text-[#0F766E] flex items-center justify-center shrink-0 mt-0.5">
+                        <Icon className="w-4 h-4" />
+                      </div>
                       <div>
-                        <div className="text-sm font-medium text-[#0F172A]">{item.label}</div>
-                        <div className="text-xs text-[#64748B] mt-0.5 leading-relaxed">{item.desc}</div>
+                        <div className="text-sm font-semibold text-[#111827]">{item.label}</div>
+                        <div className="text-xs text-[#6B7280] mt-0.5 leading-relaxed">{item.desc}</div>
                       </div>
                     </div>
                   );
@@ -565,36 +661,36 @@ export default function MediTrustLanding() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC]">
+      <footer className="border-t border-[#E5E7EB] bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-4 gap-8 text-xs">
           <div className="md:col-span-2 space-y-3">
-            <span className="font-bold text-sm text-[#0F172A] block">MediTrust</span>
-            <p className="text-[#64748B] max-w-md leading-relaxed">
+            <span className="font-bold text-sm text-[#111827] block">MediTrust</span>
+            <p className="text-[#6B7280] max-w-md leading-relaxed">
               Verified medical crowdfunding connecting patients, hospitals, and donors. Wallet donations follow 30% / 40% / 30% smart contract milestone escrow; Razorpay payments are not held by the smart contract.
             </p>
           </div>
 
           <div className="space-y-2.5">
-            <span className="font-semibold text-[#0F172A] block">Platform</span>
-            <ul className="space-y-2 text-[#64748B]">
-              <li><a href="#cases" className="hover:text-[#0F172A]">Active Cases</a></li>
-              <li><Link href="/dashboard" className="hover:text-[#0F172A]">Clinical Console</Link></li>
-              <li><Link href="/login" className="hover:text-[#0F172A]">Sign In</Link></li>
+            <span className="font-semibold text-[#111827] block">Platform</span>
+            <ul className="space-y-2 text-[#6B7280]">
+              <li><a href="#cases" className="hover:text-[#111827]">Active Cases</a></li>
+              <li><Link href="/dashboard" className="hover:text-[#111827]">Clinical Console</Link></li>
+              <li><Link href="/login" className="hover:text-[#111827]">Sign In</Link></li>
             </ul>
           </div>
 
           <div className="space-y-2.5">
-            <span className="font-semibold text-[#0F172A] block">Compliance</span>
-            <ul className="space-y-2 text-[#64748B]">
-              <li><a href="#how-it-works" className="hover:text-[#0F172A]">30/40/30 Escrow Model</a></li>
-              <li><a href="#metrics" className="hover:text-[#0F172A]">Live Metrics</a></li>
+            <span className="font-semibold text-[#111827] block">Compliance</span>
+            <ul className="space-y-2 text-[#6B7280]">
+              <li><a href="#how-it-works" className="hover:text-[#111827]">30/40/30 Escrow Model</a></li>
+              <li><a href="#metrics" className="hover:text-[#111827]">Live Metrics &amp; Privacy</a></li>
               <li><span>Sample 80G Tax Receipts</span></li>
             </ul>
           </div>
         </div>
 
-        <div className="border-t border-[#E2E8F0] py-5">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#64748B]">
+        <div className="border-t border-[#E5E7EB] py-5 bg-[#FAF9F6]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#6B7280]">
             <p>&copy; {new Date().getFullYear()} MediTrust. All rights reserved.</p>
             <span className="font-mono text-[11px]">30% / 40% / 30% Wallet Escrow &middot; Sample 80G</span>
           </div>

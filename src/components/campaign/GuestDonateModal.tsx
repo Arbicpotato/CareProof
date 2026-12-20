@@ -228,18 +228,18 @@ export default function GuestDonateModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0F172A]/60 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#111827]/60 backdrop-blur-xs p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="guest-donate-title"
     >
-      <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl border border-[#E2E8F0] shadow-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-5">
-        <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+      <div className="w-full sm:max-w-lg bg-[#FAF9F6] rounded-t-2xl sm:rounded-2xl border border-[#E5E7EB] shadow-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-5">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E5E7EB] pb-4">
           <div className="min-w-0">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-[#0F766E] font-semibold block">
-              No Login Required to Donate
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F0FDFA] border border-[#99F6E4] text-[10px] font-mono uppercase tracking-wider text-[#0F766E] font-semibold">
+              No Login Required
             </span>
-            <h2 id="guest-donate-title" className="text-lg font-bold text-[#0F172A] truncate mt-0.5">
+            <h2 id="guest-donate-title" className="text-lg font-bold tracking-tight text-[#111827] truncate mt-1.5">
               Support {campaign.title}
             </h2>
           </div>
@@ -247,7 +247,7 @@ export default function GuestDonateModal({
             type="button"
             onClick={onClose}
             aria-label="Close donation dialog"
-            className="w-10 h-10 rounded-xl border border-[#E2E8F0] flex items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] shrink-0 cursor-pointer"
+            className="w-11 h-11 rounded-xl bg-white border border-[#E5E7EB] flex items-center justify-center text-[#6B7280] hover:text-[#111827] hover:bg-[#F3F1EC] shrink-0 cursor-pointer shadow-2xs"
           >
             <X className="w-4 h-4" />
           </button>
@@ -255,19 +255,21 @@ export default function GuestDonateModal({
 
         {completedTxHash ? (
           <div className="space-y-4 py-2">
-            <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-4 flex items-start gap-3">
+            <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-4 flex items-start gap-3 shadow-2xs">
               <CheckCircle2 className="w-5 h-5 text-[#059669] shrink-0 mt-0.5" />
               <div className="space-y-1 text-xs text-[#065F46]">
                 <p className="font-bold text-sm">Thank you, {effectiveName}!</p>
-                <p>Your contribution of ₹{amountInr.toLocaleString()} has been recorded.</p>
+                <p className="tabular-nums">
+                  Your contribution of ₹{amountInr.toLocaleString()} has been recorded.
+                </p>
                 <p className="font-mono break-all text-[11px] pt-1">Ref: {completedTxHash}</p>
               </div>
             </div>
 
             {guestNote && (
-              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 text-xs text-[#475569] flex items-start gap-2">
+              <div className="rounded-xl bg-white border border-[#E5E7EB] p-3.5 text-xs text-[#4B5563] flex items-start gap-2">
                 <Info className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
-                <span>{guestNote}</span>
+                <span className="leading-relaxed">{guestNote}</span>
               </div>
             )}
 
@@ -275,7 +277,7 @@ export default function GuestDonateModal({
               {completedReceiptId && (
                 <Link
                   href={`/verify/${encodeURIComponent(completedReceiptId)}`}
-                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-xs"
                 >
                   <span>View Sample 80G Receipt</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -286,7 +288,7 @@ export default function GuestDonateModal({
                   href={getEtherscanTxUrl(completedTxHash)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-white border border-[#E5E7EB] hover:bg-[#F3F1EC] text-[#111827] text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-2xs"
                 >
                   <span>View On-Chain Tx</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -295,7 +297,7 @@ export default function GuestDonateModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F172A] text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F3F1EC] hover:bg-[#E5E7EB] text-[#111827] text-xs font-semibold cursor-pointer"
               >
                 Done
               </button>
@@ -304,82 +306,84 @@ export default function GuestDonateModal({
         ) : (
           <div className="space-y-4">
             {/* Donor details */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="guest-donor-name" className="block text-xs font-medium text-[#334155] mb-1">
-                  Display Name (optional)
-                </label>
-                <input
-                  id="guest-donor-name"
-                  type="text"
-                  value={donorName}
-                  onChange={(e) => setDonorName(e.target.value)}
-                  placeholder="Anonymous"
-                  className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
-                />
+            <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 shadow-2xs space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="guest-donor-name" className="block text-xs font-medium text-[#374151] mb-1">
+                    Display Name (optional)
+                  </label>
+                  <input
+                    id="guest-donor-name"
+                    type="text"
+                    value={donorName}
+                    onChange={(e) => setDonorName(e.target.value)}
+                    placeholder="Anonymous"
+                    className="w-full min-h-[44px] rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] px-3 py-2 text-sm text-[#111827] placeholder-[#9CA3AF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="guest-donor-email" className="block text-xs font-medium text-[#374151] mb-1">
+                    Email for Sample 80G (optional)
+                  </label>
+                  <input
+                    id="guest-donor-email"
+                    type="email"
+                    value={donorEmail}
+                    onChange={(e) => setDonorEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full min-h-[44px] rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] px-3 py-2 text-sm text-[#111827] placeholder-[#9CA3AF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
+                  />
+                </div>
               </div>
-              <div>
-                <label htmlFor="guest-donor-email" className="block text-xs font-medium text-[#334155] mb-1">
-                  Email for Sample Receipt (optional)
-                </label>
-                <input
-                  id="guest-donor-email"
-                  type="email"
-                  value={donorEmail}
-                  onChange={(e) => setDonorEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
-                />
-              </div>
-            </div>
 
-            {/* Amount selector */}
-            <div className="space-y-2">
-              <label htmlFor="guest-donation-amount" className="block text-xs font-medium text-[#334155]">
-                Contribution Amount (INR)
-              </label>
-              <div className="grid grid-cols-4 gap-2">
-                {PRESET_AMOUNTS.map((amt) => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => setAmountInr(amt)}
-                    className={`min-h-[40px] rounded-xl text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
-                      amountInr === amt
-                        ? 'bg-[#0F766E] border-[#0F766E] text-white'
-                        : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#0F172A] hover:bg-[#F1F5F9]'
-                    }`}
-                  >
-                    ₹{amt.toLocaleString()}
-                  </button>
-                ))}
+              {/* Amount selector */}
+              <div className="space-y-2">
+                <label htmlFor="guest-donation-amount" className="block text-xs font-medium text-[#374151]">
+                  Contribution Amount (INR)
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {PRESET_AMOUNTS.map((amt) => (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => setAmountInr(amt)}
+                      className={`min-h-[42px] rounded-xl text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
+                        amountInr === amt
+                          ? 'bg-[#0F766E] border-[#0F766E] text-white shadow-2xs'
+                          : 'bg-[#FAF9F6] border-[#E5E7EB] text-[#111827] hover:bg-[#F3F1EC]'
+                      }`}
+                    >
+                      ₹{amt.toLocaleString()}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  id="guest-donation-amount"
+                  type="number"
+                  min={100}
+                  value={amountInr || ''}
+                  onChange={(e) => setAmountInr(Math.max(0, Number(e.target.value)))}
+                  className="w-full min-h-[44px] rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5 text-sm font-bold tabular-nums text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
+                />
               </div>
-              <input
-                id="guest-donation-amount"
-                type="number"
-                min={100}
-                value={amountInr || ''}
-                onChange={(e) => setAmountInr(Math.max(0, Number(e.target.value)))}
-                className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm font-semibold tabular-nums text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
-              />
             </div>
 
             {/* Payment method switch */}
             <div className="space-y-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold block">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[#6B7280] font-semibold block">
                 Payment Channel
               </span>
-              <div className="grid grid-cols-2 gap-1.5 bg-[#F1F5F9] p-1 rounded-xl">
+              <div className="grid grid-cols-2 gap-1.5 bg-[#F3F1EC] border border-[#E5E7EB] p-1 rounded-xl">
                 <button
                   type="button"
                   onClick={() => {
                     setChannel('blockchain');
                     setErrorMsg('');
                   }}
-                  className={`min-h-[40px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`min-h-[42px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     channel === 'blockchain'
-                      ? 'bg-white text-[#0F766E] shadow-2xs'
-                      : 'text-[#64748B] hover:text-[#0F172A]'
+                      ? 'bg-white text-[#0F766E] shadow-2xs border border-[#E5E7EB]'
+                      : 'text-[#6B7280] hover:text-[#111827]'
                   }`}
                 >
                   <Link2 className="w-3.5 h-3.5" />
@@ -391,10 +395,10 @@ export default function GuestDonateModal({
                     setChannel('razorpay');
                     setErrorMsg('');
                   }}
-                  className={`min-h-[40px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`min-h-[42px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     channel === 'razorpay'
-                      ? 'bg-white text-[#0F766E] shadow-2xs'
-                      : 'text-[#64748B] hover:text-[#0F172A]'
+                      ? 'bg-white text-[#0F766E] shadow-2xs border border-[#E5E7EB]'
+                      : 'text-[#6B7280] hover:text-[#111827]'
                   }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
@@ -406,11 +410,11 @@ export default function GuestDonateModal({
             {errorMsg && (
               <div
                 role="alert"
-                className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800 space-y-2"
+                className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-800 space-y-2"
               >
                 <div className="flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                  <span>{errorMsg}</span>
+                  <span className="leading-relaxed">{errorMsg}</span>
                 </div>
                 {!user && (
                   <Link
@@ -425,16 +429,16 @@ export default function GuestDonateModal({
 
             {channel === 'blockchain' ? (
               campaign.isDemo ? (
-                <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 text-xs text-[#475569] space-y-1.5">
-                  <p className="font-semibold text-[#0F172A]">Demo Showcase Campaign</p>
-                  <p>
+                <div className="rounded-2xl bg-white border border-[#E5E7EB] p-4 text-xs text-[#4B5563] space-y-1.5 shadow-2xs">
+                  <p className="font-semibold text-[#111827]">Demo Showcase Campaign</p>
+                  <p className="leading-relaxed">
                     Wallet donations execute on Hardhat/Sepolia for live Firestore campaigns registered on-chain.
                   </p>
                 </div>
               ) : campaign.chainCampaignId ? (
                 <div className="space-y-3">
-                  <p className="text-[11px] text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl px-3 py-2">
-                    Wallet donations enter the smart contract and release in three verified stages (30%, 40%, 30%).
+                  <p className="text-[11px] text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl px-3.5 py-2.5 leading-relaxed">
+                    <strong>Escrow Protected:</strong> Wallet donations lock in the MediTrust smart contract and release in three verified stages (30%, 40%, 30%).
                   </p>
                   <DonateOnChain
                     campaignId={campaign.chainCampaignId}
@@ -443,27 +447,27 @@ export default function GuestDonateModal({
                   />
                 </div>
               ) : (
-                <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-800 space-y-1">
+                <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-900 space-y-1">
                   <p className="font-semibold">Not Yet Registered On-Chain</p>
-                  <p>
-                    The hospital has not linked this campaign to a smart contract ID yet. You can check back after verification or use Razorpay.
+                  <p className="leading-relaxed">
+                    The hospital has not linked this campaign to a smart contract ID yet. Check back after verification or use Razorpay.
                   </p>
                 </div>
               )
             ) : (
-              <div className="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 space-y-3">
-                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900 leading-relaxed">
-                  <strong>Honest Escrow Notice:</strong> Razorpay payments (UPI / Card / NetBanking) are <strong>NOT held by the smart contract</strong>. Only Web3 wallet donations use 30% / 40% / 30% milestone escrow.
+              <div className="rounded-2xl bg-white border border-[#E5E7EB] p-4 space-y-3 shadow-2xs">
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[11px] text-amber-900 leading-relaxed">
+                  <strong>Honest Escrow Notice:</strong> Razorpay payments (UPI / Card / NetBanking) are <strong>NOT held by the smart contract</strong>. Only Web3 wallet donations enter 30% / 40% / 30% milestone escrow.
                 </div>
 
                 <button
                   type="button"
                   onClick={handleRazorpayGuestFlow}
                   disabled={isProcessing}
-                  className="w-full min-h-[44px] bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white py-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+                  className="w-full min-h-[46px] bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white py-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shadow-xs"
                 >
                   <Lock className="w-3.5 h-3.5" />
-                  <span>
+                  <span className="tabular-nums">
                     {isProcessing
                       ? 'Initializing Razorpay...'
                       : `Donate ₹${amountInr.toLocaleString()} via Razorpay`}
@@ -472,9 +476,12 @@ export default function GuestDonateModal({
               </div>
             )}
 
-            <p className="text-[11px] text-[#64748B] text-center">
-              Any 80G tax receipt generated on MediTrust is a <strong>sample</strong> certificate unless issued by a registered organisation.
-            </p>
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#6B7280] text-center">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+              <span>
+                Any 80G tax receipt generated on MediTrust is a <strong>sample</strong> certificate unless issued by a registered organisation.
+              </span>
+            </div>
           </div>
         )}
       </div>

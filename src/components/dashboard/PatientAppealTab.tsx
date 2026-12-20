@@ -56,6 +56,7 @@ export default function PatientAppealTab({
   const [isIpfsUploading, setIsIpfsUploading] = useState(false);
   const [ipfsUrl, setIpfsUrl] = useState("");
   const [ipfsCid, setIpfsCid] = useState("");
+  const [s3ObjectKey, setS3ObjectKey] = useState("");
 
   const handleDocumentParse = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -133,6 +134,7 @@ export default function PatientAppealTab({
     setIsIpfsUploading(true);
     setIpfsCid("");
     setIpfsUrl("");
+    setS3ObjectKey("");
 
     const formData = new FormData();
     formData.append("file", file);
@@ -149,8 +151,14 @@ export default function PatientAppealTab({
       if (response.ok && result.cid && result.url) {
         setIpfsUrl(result.url);
         setIpfsCid(result.cid);
+        setS3ObjectKey(result.s3Key || "");
         setHasDocument(true);
-        showToast("Medical scan pinned permanently to IPFS.", "success");
+        showToast(
+          result.s3Key
+            ? "Medical scan pinned to IPFS and copied to S3."
+            : "Medical scan pinned permanently to IPFS.",
+          "success"
+        );
       } else {
         showToast(result.error || "IPFS gateway rejected upload.", "error");
       }
@@ -404,6 +412,7 @@ export default function PatientAppealTab({
                       onClick={() => {
                         setIpfsUrl("");
                         setIpfsCid("");
+                        setS3ObjectKey("");
                         setHasDocument(false);
                       }}
                       className="text-rose-700 hover:underline font-semibold cursor-pointer"
@@ -412,6 +421,9 @@ export default function PatientAppealTab({
                     </button>
                   </div>
                   <div className="truncate">CID: {ipfsCid}</div>
+                  {s3ObjectKey && (
+                    <div className="truncate">S3 object: {s3ObjectKey}</div>
+                  )}
                   <a
                     href={ipfsUrl}
                     target="_blank"

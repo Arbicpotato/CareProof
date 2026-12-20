@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Heart, Link2, ShieldCheck, Users } from 'lucide-react';
+import { Heart, Link2, Lock, ShieldCheck, Users } from 'lucide-react';
 import type { PublicDonor } from '@/lib/demoCampaigns';
 
 interface DonorListProps {
@@ -19,7 +19,7 @@ function formatPaymentBadge(donor: PublicDonor): {
     return { label: 'Web3 Escrow', isEscrow: true };
   }
   if (raw === 'upi' || raw === 'card' || raw === 'razorpay' || raw === 'netbanking') {
-    return { label: 'Razorpay (Non-Escrow)', isEscrow: false };
+    return { label: 'Razorpay · Non-Escrow', isEscrow: false };
   }
   return { label: raw.toUpperCase(), isEscrow: false };
 }
@@ -40,23 +40,23 @@ export default function DonorList({ donors, loading = false }: DonorListProps) {
   return (
     <section
       aria-labelledby="donor-list-heading"
-      className="surface-card rounded-2xl p-5 sm:p-6 space-y-4"
+      className="bg-white rounded-2xl border border-[#E5E7EB] shadow-xs p-5 sm:p-7 space-y-5"
     >
-      <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#F0FDFA] border border-[#99F6E4] text-[#0F766E] flex items-center justify-center shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] text-[#0F766E] flex items-center justify-center shrink-0">
             <Users className="w-4 h-4" />
           </div>
           <div>
-            <h2 id="donor-list-heading" className="text-base font-bold text-[#0F172A]">
-              Recent Supporters
+            <h2 id="donor-list-heading" className="text-base sm:text-lg font-bold tracking-tight text-[#111827]">
+              Verified Public Donor Ledger
             </h2>
-            <p className="text-xs text-[#64748B]">
-              Public donor ledger &middot; Private contact details are never shared
+            <p className="text-xs text-[#6B7280]">
+              Transparent contribution log &middot; Phone, email &amp; medical docs stay private
             </p>
           </div>
         </div>
-        <span className="text-xs font-mono font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-1 rounded-full tabular-nums">
+        <span className="text-xs font-mono font-semibold text-[#0F766E] bg-[#F0FDFA] border border-[#99F6E4] px-3 py-1 rounded-full tabular-nums">
           {donors.length} {donors.length === 1 ? 'donor' : 'donors'}
         </span>
       </div>
@@ -64,19 +64,19 @@ export default function DonorList({ donors, loading = false }: DonorListProps) {
       {loading ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-14 rounded-xl bg-[#F8FAFC] animate-pulse border border-[#E2E8F0]" />
+            <div key={i} className="h-14 rounded-xl bg-[#FAF9F6] animate-pulse border border-[#E5E7EB]" />
           ))}
         </div>
       ) : donors.length === 0 ? (
-        <div className="rounded-xl bg-[#F8FAFC] border border-dashed border-[#CBD5E1] p-6 text-center space-y-1.5">
+        <div className="rounded-xl bg-[#FAF9F6] border border-dashed border-[#D1D5DB] p-6 text-center space-y-1.5">
           <Heart className="w-5 h-5 text-[#0F766E] mx-auto" />
-          <p className="text-sm font-semibold text-[#0F172A]">Be the first to support this campaign</p>
-          <p className="text-xs text-[#64748B]">
-            Your contribution name (or &ldquo;Anonymous&rdquo;) and amount will appear here transparently.
+          <p className="text-sm font-semibold text-[#111827]">Be the first to support this campaign</p>
+          <p className="text-xs text-[#6B7280] leading-relaxed">
+            Your display name (or &ldquo;Anonymous&rdquo;) and contribution amount appear here transparently.
           </p>
         </div>
       ) : (
-        <ul className="divide-y divide-[#E2E8F0]">
+        <ul className="divide-y divide-[#E5E7EB]">
           {donors.map((donor, idx) => {
             const displayName = donor.name?.trim() || 'Anonymous';
             const badge = formatPaymentBadge(donor);
@@ -87,20 +87,20 @@ export default function DonorList({ donors, loading = false }: DonorListProps) {
                 className="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] text-[#0F766E] font-semibold text-xs flex items-center justify-center shrink-0 uppercase">
+                  <div className="w-9 h-9 rounded-full bg-[#FAF9F6] border border-[#E5E7EB] text-[#0F766E] font-mono font-bold text-xs flex items-center justify-center shrink-0 uppercase">
                     {displayName.slice(0, 2)}
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[#0F172A] truncate">
+                      <span className="text-sm font-semibold text-[#111827] truncate">
                         {displayName}
                       </span>
                       {badge && (
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-medium ${
                             badge.isEscrow
                               ? 'bg-[#F0FDFA] text-[#0F766E] border border-[#99F6E4]'
-                              : 'bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0]'
+                              : 'bg-[#FAF9F6] text-[#6B7280] border border-[#E5E7EB]'
                           }`}
                         >
                           {badge.isEscrow ? (
@@ -112,14 +112,14 @@ export default function DonorList({ donors, loading = false }: DonorListProps) {
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-[#64748B] mt-0.5">
+                    <p className="text-[11px] font-mono text-[#6B7280] mt-0.5 tabular-nums">
                       {formatTimestamp(donor.timestamp)}
                     </p>
                   </div>
                 </div>
 
                 <div className="text-right shrink-0">
-                  <span className="text-sm font-bold text-[#0F172A] tabular-nums">
+                  <span className="text-sm font-bold text-[#111827] tabular-nums">
                     ₹{(donor.amount || 0).toLocaleString()}
                   </span>
                 </div>
@@ -128,6 +128,14 @@ export default function DonorList({ donors, loading = false }: DonorListProps) {
           })}
         </ul>
       )}
+
+      {/* Donor & Patient Privacy Guarantee Strip */}
+      <div className="rounded-xl bg-[#FAF9F6] border border-[#E5E7EB] px-3.5 py-2.5 flex items-center gap-2.5 text-[11px] text-[#6B7280]">
+        <Lock className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+        <span>
+          <strong className="text-[#111827]">Privacy Protected:</strong> Donor emails, patient phone numbers, and clinical documents are never exposed on public campaign pages.
+        </span>
+      </div>
     </section>
   );
 }
