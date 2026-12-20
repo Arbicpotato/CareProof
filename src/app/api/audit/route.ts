@@ -204,7 +204,7 @@ async function detectDuplicateAppeal(params: {
     return { isDuplicate: false, similarityPercent: 0, matchedCampaign: null, method: 'lexical-cosine' as const };
   }
 
-  if (isAwsIamConfigured()) {
+  if (isBedrockConfigured()) {
     try {
       const queryVec = await embedWithTitanV2(candidateText);
       if (queryVec.length > 0) {
