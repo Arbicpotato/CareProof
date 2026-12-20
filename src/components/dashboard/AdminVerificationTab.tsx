@@ -7,7 +7,9 @@ import { db, auth } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
 import { TRANCHES } from "@/lib/escrow";
 import { detectFraudRings, type FraudGraphReport } from "@/lib/fraudGraph";
-import { Building2, CheckCircle2, Network, AlertTriangle, Loader2, Sparkles, BarChart3 } from "lucide-react";
+import { Building2, CheckCircle2, Network, AlertTriangle, Loader2, Sparkles, BarChart3, Play } from "lucide-react";
+import FraudRingGraphSvg from "./FraudRingGraphSvg";
+import type { PatientFeedbackRecord } from "@/app/api/feedback/route";
 import { ActivityLog, calculateTrustScore, calculateUrgencyScore, getUrgencyCategory, type UserProfile } from "@/lib/db";
 import { AuditedCampaign, NotificationItem, ShowToastFn } from "./types";
 
@@ -45,6 +47,44 @@ export default function AdminVerificationTab({
   const [isNlLoading, setIsNlLoading] = useState(false);
   const [staffUsers, setStaffUsers] = useState<UserProfile[]>([]);
   const [loadingStaff, setLoadingStaff] = useState(false);
+  const [demoOutcome, setDemoOutcome] = useState<{ title: string; summary: string } | null>(null);
+  const [demoRunning, setDemoRunning] = useState<string | null>(null);
+  const [complaints, setComplaints] = useState<PatientFeedbackRecord[]>([]);
+
+  const runDemoScenario = async (scenario: "ela_tamper" | "bigru_alert" | "fraud_ring" | "tranche_email") => {
+    setDemoRunning(scenario);
+    try {
+      const res = await authFetch("/api/demo/scenarios", { scenario });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setDemoOutcome({ title: data.title, summary: data.summary });
+        if (scenario === "fraud_ring" && data.data) {
+          setGraphReport(data.data);
+        }
+        showToast(`${data.title} executed.`, "success");
+      } else {
+        showToast(data.error || "Demo scenario failed.", "error");
+      }
+    } finally {
+      setDemoRunning(null);
+    }
+  };
+
+  const loadComplaints = async () => {
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) return;
+    const res = await fetch("/api/feedback", { headers: { Authorization: `Bearer ${token}` } });
+    const data = await res.json();
+    if (res.ok && Array.isArray(data.items)) setComplaints(data.items);
+  };
+
+  const updateComplaintStatus = async (id: string, status: PatientFeedbackRecord["status"]) => {
+    const res = await authFetch("/api/feedback", { action: "update_status", id, status });
+    if (res.ok) {
+      setComplaints((p) => p.map((c) => (c.id === id ? { ...c, status } : c)));
+      showToast(`Complaint marked ${status}.`, "success");
+    }
+  };
 
   const loadStaffUsers = async () => {
     setLoadingStaff(true);
@@ -579,8 +619,88 @@ export default function AdminVerificationTab({
                 ))}
               </div>
             )}
+            <FraudRingGraphSvg nodes={graphReport.nodes || []} edges={graphReport.edges || []} />
           </div>
         )}
+      </div>
+
+      {/* 1-Click Judge Demo Mode & Patient Complaint Tracker */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="surface-card p-6 rounded-2xl space-y-3">
+          <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+            <Play className="w-4 h-4 text-[#0F766E]" />
+            <span>1-Click Judge Demo Scenarios</span>
+          </h3>
+          <p className="text-[11px] text-[#6B7280]">
+            Run realistic AI/ML walkthroughs without altering real patient campaigns.
+          </p>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            {[
+              { id: "ela_tamper", label: "CNN ELA Forgery" },
+              { id: "bigru_alert", label: "Bi-GRU ER Alert" },
+              { id: "fraud_ring", label: "Graph Fraud Ring" },
+              { id: "tranche_email", label: "Tranche + Email" },
+            ].map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                disabled={demoRunning === sc.id}
+                onClick={() => runDemoScenario(sc.id as "ela_tamper" | "bigru_alert" | "fraud_ring" | "tranche_email")}
+                className="px-3 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] hover:bg-[#F0FDFA] hover:border-[#0F766E] font-semibold text-left cursor-pointer"
+              >
+                {demoRunning === sc.id ? "Running..." : sc.label}
+              </button>
+            ))}
+          </div>
+          {demoOutcome && (
+            <div className="p-3 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-xs space-y-0.5">
+              <div className="font-bold text-[#0F766E]">{demoOutcome.title}</div>
+              <div className="text-[#0F172A]">{demoOutcome.summary}</div>
+            </div>
+          )}
+        </div>
+
+        <div className="surface-card p-6 rounded-2xl space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-[#111827]">Patient Feedback &amp; Complaint Escalations</h3>
+            <button
+              type="button"
+              onClick={loadComplaints}
+              className="px-3 py-1.5 rounded-lg border border-[#E5E7EB] text-xs font-semibold cursor-pointer"
+            >
+              Load Feedback
+            </button>
+          </div>
+          {complaints.length === 0 ? (
+            <p className="text-xs text-[#6B7280]">Click Load Feedback to review patient submissions and clinical escalations.</p>
+          ) : (
+            <div className="space-y-2 max-h-48 overflow-y-auto text-xs">
+              {complaints.map((c) => (
+                <div key={c.id} className="p-3 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#111827]">{c.subject} ({c.category})</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ${c.severity === "escalated_clinical_review" ? "bg-rose-100 text-rose-800" : "bg-white border border-[#E5E7EB]"}`}>
+                      {c.status}
+                    </span>
+                  </div>
+                  <p className="text-[#475569]">{c.message}</p>
+                  <div className="flex gap-1.5">
+                    {(["investigating", "resolved"] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => updateComplaintStatus(c.id, st)}
+                        className="px-2.5 py-1 rounded bg-white border border-[#E5E7EB] font-semibold cursor-pointer capitalize"
+                      >
+                        Mark {st}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Operational Analytics & Natural-Language Admin Assistant */}

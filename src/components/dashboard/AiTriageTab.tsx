@@ -2,10 +2,12 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Sparkles, Plus, AlertTriangle, Loader2, Activity, Scan, UploadCloud } from "lucide-react";
+import { Sparkles, Plus, AlertTriangle, Loader2, Activity, Scan, UploadCloud, Mic } from "lucide-react";
 import { HospitalNode, calculateTriageMetrics } from "@/lib/db";
 import { authFetch } from "@/lib/authFetch";
 import { extractScanConvolutionFeatures } from "@/lib/visionCnn";
+import { estimatePmjayGap } from "@/lib/pmjayEstimator";
+import { startVoiceRecognition, type SpeechLangCode } from "@/lib/voiceSpeech";
 import ClinicalHuman3D, { type AnatomicalSystem } from "@/components/ClinicalHuman3D";
 import { AppealPrefill } from "./PatientAppealTab";
 
@@ -44,6 +46,9 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
   const [isLoading, setIsLoading] = useState(false);
   const [selectedSystem, setSelectedSystem] = useState<AnatomicalSystem>("all");
   const [triageResult, setTriageResult] = useState<TriageResultState | null>(null);
+  const [voiceLang, setVoiceLang] = useState<SpeechLangCode>("en-IN");
+  const [isListening, setIsListening] = useState(false);
+  const [applyPmjayGap, setApplyPmjayGap] = useState(true);
   const [scanType, setScanType] = useState<"chest_xray" | "skin_lesion" | "brain_mri">("chest_xray");
   const [isScanLoading, setIsScanLoading] = useState(false);
   const [scanFileName, setScanFileName] = useState("");
@@ -211,9 +216,40 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
             </div>
 
             <div>
-              <label className="text-[11px] font-semibold text-[#4B5563] block mb-1.5">
-                Symptoms &amp; Vitals (For ESI Classification)
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-[11px] font-semibold text-[#4B5563]">
+                  Symptoms &amp; Vitals (For ESI Classification)
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={voiceLang}
+                    onChange={(e) => setVoiceLang(e.target.value as SpeechLangCode)}
+                    className="px-2 py-0.5 rounded border border-[#E5E7EB] text-[10px] bg-white"
+                  >
+                    <option value="en-IN">EN</option>
+                    <option value="hi-IN">HI</option>
+                    <option value="mr-IN">MR</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsListening(true);
+                      startVoiceRecognition({
+                        lang: voiceLang,
+                        onResult: (txt) => setTriageSymptoms((prev) => (prev ? `${prev}, ${txt}` : txt)),
+                        onEnd: () => setIsListening(false),
+                        onError: () => setIsListening(false),
+                      });
+                    }}
+                    className={`px-2 py-0.5 rounded text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                      isListening ? "bg-rose-600 text-white" : "bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]"
+                    }`}
+                  >
+                    <Mic className="w-3 h-3" />
+                    <span>{isListening ? "Listening..." : "Speak"}</span>
+                  </button>
+                </div>
+              </div>
               <textarea
                 rows={2}
                 placeholder="e.g. Crushing chest pain, SpO2 88%, BP 90/60"
@@ -371,10 +407,48 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                 </p>
               </div>
 
+              {(() => {
+                const pmjay = estimatePmjayGap({
+                  totalEstimatedInr: triageResult.suggestedTarget,
+                  icd10Code: triageResult.icdCode,
+                  disease: triageResult.disease,
+                  eligibleForPmjay: applyPmjayGap,
+                });
+                return (
+                  <div className="p-4 bg-[#FAF9F6] rounded-xl border border-[#E5E7EB] space-y-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-[#0F766E] uppercase text-[11px]">
+                        PM-JAY / Govt Scheme Gap-Funding Estimator
+                      </span>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+                        <input
+                          type="checkbox"
+                          checked={applyPmjayGap}
+                          onChange={(e) => setApplyPmjayGap(e.target.checked)}
+                        />
+                        Apply Scheme Cover
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 font-mono">
+                      <div>Total: ₹{pmjay.totalEstimatedInr.toLocaleString()}</div>
+                      <div className="text-[#059669]">Govt Cover: -₹{pmjay.govtCoverInr.toLocaleString()}</div>
+                      <div className="font-bold text-[#111827]">Net Gap: ₹{pmjay.netCrowdfundingGapInr.toLocaleString()}</div>
+                    </div>
+                    <p className="text-[11px] text-[#6B7280]">{pmjay.schemeName} — {pmjay.notes}</p>
+                  </div>
+                );
+              })()}
+
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    const pmjay = estimatePmjayGap({
+                      totalEstimatedInr: triageResult.suggestedTarget,
+                      icd10Code: triageResult.icdCode,
+                      disease: triageResult.disease,
+                      eligibleForPmjay: applyPmjayGap,
+                    });
                     onConvertToAppeal({
                       patientName: isZkAnonymous
                         ? `ZK-Verified Patient (#${Math.floor(1000 + Math.random() * 9000)})`
@@ -382,9 +456,9 @@ export default function AiTriageTab({ hospitals, onConvertToAppeal }: AiTriageTa
                       title: `Urgent Medical Treatment & Surgery for ${triageResult.disease}`,
                       disease: triageResult.disease,
                       hospitalName: triageResult.hospitalName,
-                      targetAmount: triageResult.suggestedTarget,
-                    })
-                  }
+                      targetAmount: pmjay.netCrowdfundingGapInr > 0 ? pmjay.netCrowdfundingGapInr : triageResult.suggestedTarget,
+                    });
+                  }}
                   className="px-5 py-2.5 bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-xs rounded-xl shadow-sm transition-colors cursor-pointer inline-flex items-center gap-2"
                 >
                   <Plus className="w-4 h-4" />

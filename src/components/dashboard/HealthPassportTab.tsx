@@ -69,6 +69,32 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
   const [consents, setConsents] = useState<ConsentRecord[]>([]);
   const [consentRole, setConsentRole] = useState<UserRole>("doctor");
   const [consentGranteeName, setConsentGranteeName] = useState("Attending Physician");
+  const [fbSubject, setFbSubject] = useState("");
+  const [fbMessage, setFbMessage] = useState("");
+  const [fbRating, setFbRating] = useState(5);
+
+  const submitFeedback = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await authFetch("/api/feedback", {
+      action: "submit",
+      subject: fbSubject,
+      message: fbMessage,
+      rating: fbRating,
+    });
+    const data = await res.json();
+    if (res.ok && data.item) {
+      setFbSubject("");
+      setFbMessage("");
+      showToast(
+        data.item.severity === "escalated_clinical_review"
+          ? `Complaint classified (${data.item.category}) & escalated for clinical review.`
+          : `Feedback submitted (${data.item.category}). Thank you!`,
+        data.item.severity === "escalated_clinical_review" ? "info" : "success"
+      );
+    } else {
+      showToast(data.error || "Could not submit feedback.", "error");
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -814,6 +840,48 @@ export default function HealthPassportTab({ showToast }: HealthPassportTabProps)
             </div>
           );
         })()}
+      </div>
+
+      {/* Patient Feedback & Complaint Escalation */}
+      <div className="surface-card p-6 rounded-2xl space-y-3">
+        <h3 className="text-sm font-bold text-[#0F172A]">Hospital Feedback &amp; Complaint Escalation</h3>
+        <form onSubmit={submitFeedback} className="space-y-2.5 text-xs">
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="text"
+              placeholder="Subject (e.g. OPD Wait Time or Billing Query)"
+              value={fbSubject}
+              onChange={(e) => setFbSubject(e.target.value)}
+              required
+              className="flex-1 px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
+            />
+            <select
+              value={fbRating}
+              onChange={(e) => setFbRating(Number(e.target.value))}
+              className="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white"
+            >
+              {[5, 4, 3, 2, 1].map((n) => (
+                <option key={n} value={n}>
+                  {n} Stars
+                </option>
+              ))}
+            </select>
+          </div>
+          <textarea
+            rows={2}
+            placeholder="Describe your experience or clinical concern..."
+            value={fbMessage}
+            onChange={(e) => setFbMessage(e.target.value)}
+            required
+            className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
+          />
+          <button
+            type="submit"
+            className="px-4 py-2 rounded-xl bg-[#0F766E] text-white font-semibold cursor-pointer"
+          >
+            Submit Feedback
+          </button>
+        </form>
       </div>
     </motion.section>
   );

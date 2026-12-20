@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
-import { FlaskConical, CheckCircle2, AlertTriangle, Barcode } from "lucide-react";
+import Link from "next/link";
+import { FlaskConical, CheckCircle2, AlertTriangle, Barcode, Printer } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
 import type { LabOrderRecord } from "@/app/api/lab/route";
@@ -199,17 +200,26 @@ export default function LabPortalTab({ showToast }: LabPortalTabProps) {
                 )}
 
                 {ord.status === "verified_published" && (
-                  <div className="flex items-center gap-2 text-emerald-800 font-medium">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>
-                      Result: <strong>{ord.resultValue} {ord.unit}</strong>
-                      {ord.referenceRange ? ` (Ref: ${ord.referenceRange})` : ""}
-                    </span>
-                    {ord.isCritical && (
-                      <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold inline-flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3" /> Critical
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-emerald-800 font-medium">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span>
+                        Result: <strong>{ord.resultValue} {ord.unit}</strong>
+                        {ord.referenceRange ? ` (Ref: ${ord.referenceRange})` : ""}
                       </span>
-                    )}
+                      {ord.isCritical && (
+                        <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold inline-flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3" /> Critical
+                        </span>
+                      )}
+                    </div>
+                    <Link
+                      href={`/print/lab/${ord.id}`}
+                      className="px-2.5 py-1 rounded-lg border border-[#E5E7EB] bg-white text-[#111827] font-semibold inline-flex items-center gap-1"
+                    >
+                      <Printer className="w-3 h-3" />
+                      <span>Print Report</span>
+                    </Link>
                   </div>
                 )}
               </div>

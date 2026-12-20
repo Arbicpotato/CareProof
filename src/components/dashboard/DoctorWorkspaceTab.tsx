@@ -33,6 +33,31 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
   const [rxMed, setRxMed] = useState("Tab Paracetamol 500mg");
   const [rxDosage, setRxDosage] = useState("1 tablet");
   const [rxTime, setRxTime] = useState("09:00");
+  const [taskKind, setTaskKind] = useState<"nursing_task" | "referral">("nursing_task");
+  const [taskWard, setTaskWard] = useState("ICU Ward A");
+  const [taskInstruction, setTaskInstruction] = useState("");
+  const [taskPriority, setTaskPriority] = useState<"routine" | "urgent" | "stat">("urgent");
+
+  const handleAssignCareTask = async () => {
+    if (!taskInstruction.trim()) {
+      showToast("Enter nursing task or referral instruction.", "error");
+      return;
+    }
+    const res = await authFetch("/api/care-tasks", {
+      action: "create",
+      kind: taskKind,
+      patientName: patientName || "Patient",
+      wardOrDepartment: taskWard,
+      instruction: taskInstruction,
+      priority: taskPriority,
+    });
+    if (res.ok) {
+      setTaskInstruction("");
+      showToast(taskKind === "referral" ? "Department referral sent!" : "Nursing task assigned!", "success");
+    } else {
+      showToast("Could not assign care task.", "error");
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -376,6 +401,51 @@ export default function DoctorWorkspaceTab({ showToast }: DoctorWorkspaceTabProp
             ))}
           </div>
         )}
+      </div>
+
+      {/* Doctor-to-Nurse Care Tasks & Referrals */}
+      <div className="surface-card p-5 rounded-2xl space-y-3">
+        <h3 className="text-sm font-bold text-[#111827]">Assign Nursing Task / Department Referral</h3>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <select
+            value={taskKind}
+            onChange={(e) => setTaskKind(e.target.value as "nursing_task" | "referral")}
+            className="px-3 py-2 rounded-xl border border-[#E5E7EB] bg-white"
+          >
+            <option value="nursing_task">Nursing Care Task</option>
+            <option value="referral">Dept Referral</option>
+          </select>
+          <input
+            type="text"
+            placeholder="Ward / Dept (e.g. Cardiology)"
+            value={taskWard}
+            onChange={(e) => setTaskWard(e.target.value)}
+            className="w-40 px-3 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6]"
+          />
+          <input
+            type="text"
+            placeholder="Instruction (e.g. 2-hourly SpO2 + IV Ceftriaxone)"
+            value={taskInstruction}
+            onChange={(e) => setTaskInstruction(e.target.value)}
+            className="flex-1 px-3 py-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6]"
+          />
+          <select
+            value={taskPriority}
+            onChange={(e) => setTaskPriority(e.target.value as "routine" | "urgent" | "stat")}
+            className="px-3 py-2 rounded-xl border border-[#E5E7EB] bg-white"
+          >
+            <option value="routine">Routine</option>
+            <option value="urgent">Urgent</option>
+            <option value="stat">STAT</option>
+          </select>
+          <button
+            type="button"
+            onClick={handleAssignCareTask}
+            className="px-4 py-2 rounded-xl bg-[#0F766E] text-white font-semibold cursor-pointer"
+          >
+            Assign
+          </button>
+        </div>
       </div>
     </motion.section>
   );

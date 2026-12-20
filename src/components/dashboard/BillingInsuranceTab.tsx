@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Receipt, ShieldCheck, AlertTriangle, CheckCircle2 } from "lucide-react";
+import Link from "next/link";
+import { Receipt, ShieldCheck, AlertTriangle, CheckCircle2, Printer } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { authFetch } from "@/lib/authFetch";
 import type { InvoiceRecord, InsuranceClaimRecord } from "@/app/api/billing/route";
@@ -218,6 +219,13 @@ export default function BillingInsuranceTab({ showToast }: BillingInsuranceTabPr
                   >
                     File Claim
                   </button>
+                  <Link
+                    href={`/print/invoice/${inv.id}`}
+                    className="px-2.5 py-1 rounded-lg border border-[#E5E7EB] bg-white font-semibold inline-flex items-center gap-1"
+                  >
+                    <Printer className="w-3 h-3" />
+                    <span>Print</span>
+                  </Link>
                 </div>
               </div>
             </div>

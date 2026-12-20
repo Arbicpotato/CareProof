@@ -31,11 +31,27 @@ export interface FraudRingCluster {
   evidence: string;
 }
 
+export interface FraudGraphNode {
+  id: string;
+  label: string;
+  type: "campaign" | "phone" | "donor" | "hospital";
+  flagged: boolean;
+}
+
+export interface FraudGraphEdge {
+  source: string;
+  target: string;
+  relation: "shared_phone" | "donated_to" | "self_donation" | "at_hospital";
+  flagged: boolean;
+}
+
 export interface FraudGraphReport {
   totalNodes: number;
   totalEdges: number;
   campaignCount: number;
   suspiciousRings: FraudRingCluster[];
+  nodes: FraudGraphNode[];
+  edges: FraudGraphEdge[];
   analyzedAt: string;
 }
 
@@ -211,11 +227,68 @@ export function detectFraudRings(campaigns: GraphCampaignInput[]): FraudGraphRep
 
   suspiciousRings.sort((a, b) => b.riskScore - a.riskScore);
 
+  const flaggedCampaignIds = new Set(suspiciousRings.flatMap((r) => r.campaignIds));
+  const nodeMap = new Map<string, FraudGraphNode>();
+  const edges: FraudGraphEdge[] = [];
+
+  for (const c of campaigns) {
+    if (!c.id) continue;
+    const cId = `campaign:${c.id}`;
+    const isFlagged = flaggedCampaignIds.has(c.id);
+    nodeMap.set(cId, {
+      id: cId,
+      label: c.title || c.patientName || c.id.slice(0, 8),
+      type: "campaign",
+      flagged: isFlagged,
+    });
+
+    const phone = normalizePhone(c.patientPhone);
+    if (phone.length >= 7) {
+      const pId = `phone:${phone}`;
+      if (!nodeMap.has(pId)) {
+        nodeMap.set(pId, { id: pId, label: `***${phone.slice(-4)}`, type: "phone", flagged: isFlagged });
+      } else if (isFlagged) {
+        nodeMap.get(pId)!.flagged = true;
+      }
+      edges.push({ source: pId, target: cId, relation: "shared_phone", flagged: isFlagged });
+    }
+
+    const hosp = normalizeText(c.hospitalName);
+    if (hosp) {
+      const hId = `hospital:${hosp}`;
+      if (!nodeMap.has(hId)) {
+        nodeMap.set(hId, { id: hId, label: c.hospitalName || hosp, type: "hospital", flagged: false });
+      }
+      edges.push({ source: cId, target: hId, relation: "at_hospital", flagged: false });
+    }
+
+    const patientNorm = normalizeText(c.patientName);
+    for (const d of c.donors || []) {
+      const donorKey = normalizeText(d.email) || normalizeText(d.name);
+      if (!donorKey || donorKey === "anonymous" || donorKey === "well-wisher") continue;
+      const dId = `donor:${donorKey}`;
+      const isSelf = Boolean(patientNorm && donorKey.includes(patientNorm));
+      if (!nodeMap.has(dId)) {
+        nodeMap.set(dId, { id: dId, label: d.name || d.email || donorKey, type: "donor", flagged: isFlagged || isSelf });
+      } else if (isFlagged || isSelf) {
+        nodeMap.get(dId)!.flagged = true;
+      }
+      edges.push({
+        source: dId,
+        target: cId,
+        relation: isSelf ? "self_donation" : "donated_to",
+        flagged: isFlagged || isSelf,
+      });
+    }
+  }
+
   return {
     totalNodes: identityAdj.size + hospitalCounts.size,
     totalEdges,
     campaignCount: campaigns.length,
     suspiciousRings,
+    nodes: Array.from(nodeMap.values()).slice(0, 40),
+    edges: edges.slice(0, 60),
     analyzedAt: new Date().toISOString(),
   };
 }
